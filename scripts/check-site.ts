@@ -89,7 +89,7 @@ function findContactDetails(file: string, content: string): Problem[] {
 /** Every address a page points to, with where it was found. */
 function findLinks(html: string): { address: string; index: number }[] {
   const links: { address: string; index: number }[] = [];
-  const tag = /<[a-z][^\s>/]*((?:\s+|\/|[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)>/gi;
+  const tag = /<[a-z]((?:[^"'>]|"[^"]*"|'[^']*')*)>/gi;
   const attribute = /([^\s"'>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
 
   for (const { 1: attributes, index } of html.matchAll(tag)) {

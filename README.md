@@ -41,6 +41,7 @@ dashboard:
 | Source | `aakarshsingh/me-aakarsh-app`, branch `main` |
 | Website type | Static site |
 | Output directory | `dist` |
+| Fallback file | `none`, so an unknown address returns 404 |
 | Wait for CI | On |
 | PR environments | On |
 
