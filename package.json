@@ -1,0 +1,25 @@
+{
+  "name": "me-aakarsh-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "check": "astro check",
+    "test": "vitest run",
+    "build": "astro build",
+    "check:site": "node scripts/check-site.ts",
+    "test:pages": "playwright test",
+    "verify": "npm run check && npm test && npm run build && npm run check:site && npm run test:pages"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "astro": "^7.5.3",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
