@@ -1,0 +1,27 @@
+name: Dependency review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Fails a pull request that adds a dependency with a known high-severity
+      # vulnerability. Every package here is a development dependency, and the
+      # action ignores those unless told otherwise.
+      - uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development
+          # Both are in domutils, which Astro uses through svgo. It only reads
+          # our own SVG files during the build. Remove these once Astro updates.
+          allow-ghsas: GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr
