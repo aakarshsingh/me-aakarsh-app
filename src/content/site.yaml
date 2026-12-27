@@ -2,10 +2,10 @@
 
 site:
   name: Aakarsh Singh
-  description: A changelog of my life and work. I'm Aakarsh Singh, a principal engineer in Bengaluru.
+  description: A changelog of my life and work. I'm a principal application software engineer in Bengaluru.
 
   intro:
-    - I'm a principal engineer in Bengaluru. I've worked on healthcare software since 2016, mostly in Java, at Oracle Health, which was called Cerner when I joined. In the evenings I write quizzes, and build [small things for friends and family](/not-work/). You can find me on [LinkedIn](https://www.linkedin.com/in/aakarshsingh/).
+    - I'm a principal application software engineer in Bengaluru. I've worked on healthcare software since 2016, mostly in Java, at Oracle Health, which was called Cerner when I joined. In the evenings I write quizzes, and build [small things for friends and family](/not-work/). You can find me on [LinkedIn](https://www.linkedin.com/in/aakarshsingh/).
     - Software usually comes with a changelog, which is a list of what changed in each version. This one is mine, for my life and my work.
 
   howChangesGetMade:

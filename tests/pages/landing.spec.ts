@@ -43,7 +43,7 @@ test.describe('with JavaScript off', () => {
     await expect.poll(width).toBeGreaterThan(0);
     // Both come before the first section.
     const text = await main(page).innerText();
-    expect(text.indexOf('principal engineer in Bengaluru')).toBeLessThan(text.indexOf('How I work'));
+    expect(text.indexOf('principal application software engineer in Bengaluru')).toBeLessThan(text.indexOf('How I work'));
     expect((await photo.boundingBox())!.y).toBeLessThan(
       (await page.locator('#work').boundingBox())!.y,
     );
@@ -71,11 +71,19 @@ test.describe('with JavaScript off', () => {
     await expect(projects.locator('img')).toHaveCount(projectFiles.length - 1);
     const drawing = projects.locator('svg[role="img"]').filter({ visible: true });
     await expect(drawing).toHaveCount(1);
-    const isPhone = page.viewportSize()!.width < 768;
-    await expect(drawing).toHaveAttribute('aria-label', isPhone ? /^The first three/ : /^Five steps/);
-    await expect(drawing).toContainText('Plan');
-    // Both can be read. A phone has room for only the first three steps.
-    await expect(drawing.getByText('Check')).toHaveCount(isPhone ? 0 : 1);
+    await expect(drawing).toHaveAttribute('aria-label', /^Five steps/);
+    // A phone has its own drawing, with the same steps and notes as the wide one.
+    const said = (await drawing.locator('text').allTextContents()).join(' ').replace(/\s+/g, ' ');
+    for (const words of ['Design', 'Plan', 'Build', 'Check', "What's needed"]) {
+      expect(said).toContain(words);
+    }
+    for (const note of [
+      'I craft and lock these first',
+      'then the AI does the typing',
+      'then I try to break it',
+    ]) {
+      expect(said).toContain(note);
+    }
     const edge = (await drawing.boundingBox())!;
     for (const word of await drawing.locator('text').all()) {
       const box = (await word.boundingBox())!;
@@ -89,31 +97,94 @@ test.describe('with JavaScript off', () => {
     }
   });
 
-  test('on a phone, the small pictures start at their left edge', async ({ page }) => {
+  test('on a phone, every picture is as wide as the section', async ({ page }) => {
+    test.skip(page.viewportSize()!.width >= 768, 'A wide screen has the words beside the pictures.');
     await page.goto('/');
-    const isPhone = page.viewportSize()!.width < 768;
-    const small = page.locator('#projects li:not(:first-child) img');
-    await expect(small).not.toHaveCount(0);
-    for (const picture of await small.all()) {
-      await expect(picture).toHaveCSS('object-position', isPhone ? '0% 0%' : '50% 0%');
+    const width = (await page.locator('#projects ul').boundingBox())!.width;
+    const pictures = page.locator('#projects li :is(img, svg)').filter({ visible: true });
+    await expect(pictures).toHaveCount(projectFiles.length);
+    for (const picture of await pictures.all()) {
+      // Each has a line of 1px on both sides.
+      expect((await picture.boundingBox())!.width).toBeGreaterThanOrEqual(width - 2.5);
     }
   });
 
-  test('on a phone, QUI7 has the closer crop from its own page, and all of it shows', async ({ page }) => {
+  for (const project of ['qui7', 'bill-splitter']) {
+    test(`on a phone, ${project} has the closer crop from its own page, and all of it shows`, async ({ page }) => {
+      await page.goto('/');
+      const picture = page.locator(`#projects li:has(a[href="/projects/${project}/"]) img`);
+      await picture.scrollIntoViewIfNeeded();
+      const shown = () => picture.evaluate((img: HTMLImageElement) => img.complete && img.currentSrc);
+      if (page.viewportSize()!.width < 560) {
+        await expect.poll(shown).toMatch(new RegExp(`/${project}-phone\\.`));
+        const shapes = await picture.evaluate((img: HTMLImageElement) => [
+          img.clientWidth / img.clientHeight,
+          img.naturalWidth / img.naturalHeight,
+        ]);
+        expect(shapes[0]).toBeCloseTo(shapes[1], 1);
+      } else {
+        await expect.poll(shown).toMatch(new RegExp(`/${project}\\.`));
+      }
+    });
+  }
+
+  test("each project's picture is clearly nearer to its own words than to another's", async ({ page }) => {
     await page.goto('/');
-    const picture = page.locator('#projects li:first-child img');
-    await picture.scrollIntoViewIfNeeded();
-    const shown = () => picture.evaluate((img: HTMLImageElement) => img.complete && img.currentSrc);
-    if (page.viewportSize()!.width < 560) {
-      await expect.poll(shown).toMatch(/\/qui7-phone\./);
-      const shapes = await picture.evaluate((img: HTMLImageElement) => [
-        img.clientWidth / img.clientHeight,
-        img.naturalWidth / img.naturalHeight,
-      ]);
-      expect(shapes[0]).toBeCloseTo(shapes[1], 1);
-    } else {
-      await expect.poll(shown).toMatch(/\/qui7\./);
+    const gaps = await page.locator('#projects li').evaluateAll((projects) => {
+      const gap = (a: DOMRect, b: DOMRect) =>
+        Math.hypot(
+          Math.max(0, a.left - b.right, b.left - a.right),
+          Math.max(0, a.top - b.bottom, b.top - a.bottom),
+        );
+      const parts = projects.map((project) => ({
+        name: project.querySelector('h3')!.textContent!.trim(),
+        picture: project.querySelector('.picture')!.getBoundingClientRect(),
+        words: [...project.querySelectorAll('h3, p')].map((part) => part.getBoundingClientRect()),
+      }));
+      return parts.map(({ name, picture, words }) => ({
+        name,
+        // The far one of its name and its text, and the near one of everyone else's.
+        own: Math.max(...words.map((part) => gap(picture, part))),
+        other: Math.min(
+          ...parts
+            .filter((project) => project.name !== name)
+            .flatMap((project) => project.words.map((part) => gap(picture, part))),
+        ),
+      }));
+    });
+    expect(gaps).toHaveLength(projectFiles.length);
+    for (const { name, own, other } of gaps) {
+      expect(other, `${name}: ${own}px from its own words`).toBeGreaterThanOrEqual(own * 2);
     }
+  });
+
+  test('each part of Work and How I work stays with its own heading', async ({ page }) => {
+    await page.goto('/');
+    const edges = async (selector: string) => {
+      const box = (await page.locator(selector).boundingBox())!;
+      return { top: box.y, bottom: box.y + box.height };
+    };
+    const story = (at: number, part: string) => edges(`#work .two > :nth-child(${at}) ${part}`);
+    const [firstWords, secondHeading, secondWords, since] = [
+      await story(1, 'p'),
+      await story(2, 'h3'),
+      await story(2, 'p'),
+      await edges('#work .since'),
+    ];
+    const toOwnWords = secondWords.top - secondHeading.bottom;
+    // The sentence about the job is about all of Work, so a line keeps it apart.
+    expect(since.top - secondWords.bottom).toBeGreaterThanOrEqual(toOwnWords * 2);
+    await expect(page.locator('#work .since')).toHaveCSS('border-top-style', 'solid');
+
+    // The two parts are side by side on a wide screen.
+    if (page.viewportSize()!.width >= 768) return;
+    expect(secondHeading.top - firstWords.bottom).toBeGreaterThanOrEqual(toOwnWords * 2);
+    const howIWork = await edges('#how-i-work p:last-child');
+    const knownIssues = await edges('#how-i-work .two > :nth-child(2) .head');
+    const issues = await edges('#how-i-work .issues');
+    expect(knownIssues.top - howIWork.bottom).toBeGreaterThanOrEqual(
+      (issues.top - knownIssues.bottom) * 2,
+    );
   });
 
   test('the short changelog repeats nothing from the rest of the page', async ({ page }) => {
