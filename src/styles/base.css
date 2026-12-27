@@ -35,6 +35,16 @@ body {
 
 /* Printed pages have their own paper and margins. */
 @media screen {
+  /* Lets SiteLink.astro compare the page's width with its text size. */
+  main {
+    container-type: inline-size;
+  }
+
+  /* That stops the last margin in it from merging with the footer's. */
+  main > :last-child {
+    margin-bottom: 0;
+  }
+
   /* Laid paper, as a small picture that repeats without a join. Text has to pass
      WCAG AA on its darkest specks, which landing.spec.ts checks. */
   body {
