@@ -1,0 +1,82 @@
+---
+// A project's own changelog, copied from its repo's history. Newest first, as written.
+import type { CollectionEntry } from 'astro:content';
+import SiteLink from './SiteLink.astro';
+
+interface Props {
+  periods: CollectionEntry<'projects'>['data']['changelog'];
+}
+
+const { periods } = Astro.props;
+---
+
+<div class="log">
+  {
+    periods.map(({ title, entries }) => (
+      <section class="period">
+        <h3>{title}</h3>
+        <ul role="list">
+          {entries.map(({ label, text }) => (
+            <li>
+              <span class="label">{label}</span> <span><SiteLink text={text} /></span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .log {
+    border-top: 1px solid var(--ink);
+  }
+
+  .period {
+    display: grid;
+    grid-template-columns: var(--year) minmax(0, 1fr);
+    padding: 1.25rem 0 1.3125rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* The footer has a line of its own. */
+  .period:last-child {
+    border-bottom: 0;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.4375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* With large text on a small screen, the text moves below its label. */
+  li {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .label {
+    flex: 0 0 6.2rem;
+    color: var(--quiet);
+  }
+
+  .label + span {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 38em;
+  }
+
+  @media (max-width: 35em) {
+    .period {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    .label {
+      flex-basis: 5.9rem;
+    }
+  }
+</style>

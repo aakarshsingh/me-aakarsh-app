@@ -1,0 +1,259 @@
+# Every changelog entry. To add one, put it under its period and build.
+#
+# Each period is named by the year it starts, and the newest is shown first.
+# Entries are shown in the order written here.
+#
+#   kind    work, or life for everything else
+#   label   Added, Changed, Fixed or Removed
+#   text    links are written as [words](address)
+#   source  where the fact comes from. The build fails without one. It isn't
+#           shown on the page, but this file is public.
+
+2026:
+  title: "2026"
+  role: Principal application software engineer
+  entries:
+    - kind: life
+      label: Added
+      text: "[QUI7](/projects/qui7/), a live quiz that I built and host, with scoring that works like a Test match in cricket."
+      source: https://github.com/aakarshsingh/qui7
+    - kind: life
+      label: Fixed
+      text: The answer box in QUI7, which was auto-completing what I typed into similar answers that I didn't want. I found that one in the middle of running a quiz.
+      source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it
+    - kind: life
+      label: Fixed
+      text: The crowd noise in QUI7. The sound of the crowd gasping came across as a moan, so I replaced it.
+      source: https://github.com/aakarshsingh/qui7/pull/13
+    - kind: life
+      label: Added
+      text: "[Cluesday](/projects/cluesday/), a live scoreboard for quiz nights, where the teams can follow the scores on their own screens after each round."
+      source: https://github.com/aakarshsingh/cluesday-scoreboard and its pull request 4
+    - kind: life
+      label: Fixed
+      text: A bug in Cluesday where an old page, left open on someone's phone, could wipe a score that everyone could already see. It was caught in testing.
+      source: https://github.com/aakarshsingh/cluesday-scoreboard/commit/cbb9648
+    - kind: life
+      label: Added
+      text: "[Vanshavali](/projects/vanshavali/), an app for our family tree, which my relatives can read and add to in English or Hindi."
+      source: https://github.com/aakarshsingh/katari-vanshavali
+    - kind: life
+      label: Fixed
+      text: Private notes in Vanshavali, which were showing up in its public list of changes. I found that one by testing it.
+      source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it
+    - kind: life
+      label: Added
+      text: A [bill splitter](/projects/bill-splitter/) for dinners with friends, which reads a photo of the bill and, once I've filled in who had what, works out what each person owes.
+      source: https://github.com/aakarshsingh/bill-splitter
+    - kind: life
+      label: Removed
+      text: The Excel sheet that I had used for years to split those bills.
+      source: Aakarsh, 2026-12-23, and https://www.youtube.com/watch?v=WEJCMk-HxvY, published 2026-03-07
+    - kind: life
+      label: Removed
+      text: The part of the bill splitter where an AI guessed who ate what. I kept resetting its guesses, because it was faster to do it by hand.
+      source: Bill splitter repo, October 2026, and Aakarsh on 2026-12-27 for the reason
+    - kind: life
+      label: Added
+      text: My first post on [Substack](https://singhaakarsh.substack.com/), which is about the Oasis film.
+      source: https://singhaakarsh.substack.com/p/however-it-happens
+    - kind: work
+      label: Added
+      text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. There's also a [walkthrough of the whole workflow](https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md) on GitHub."
+      source: https://github.com/aakarshsingh/architect-typist, and the talk from the résumé, December 2026
+
+2025:
+  title: "2025"
+  role: Principal application software engineer
+  entries:
+    - kind: life
+      label: Added
+      text: An Oasis concert in Sydney, which I went to in a Manchester United shirt.
+      source: https://singhaakarsh.substack.com/p/however-it-happens
+    - kind: work
+      label: Added
+      text: A Java project at work, where I let an AI write the code. I jumped into building it too soon, before I understood the design or had any real control over what the AI was doing.
+      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
+    - kind: work
+      label: Removed
+      text: All of the code from that project. The data model had become so complicated that I couldn't fix it by hand, so I started again.
+      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
+    - kind: work
+      label: Added
+      text: The same project again, with the same AI, but properly planned this time. It went better, and it led me to write Architect-Typist, where I intentionally encoded my working style into a structure that an AI can follow.
+      source: Aakarsh, 2026-12-23 and 2026-12-27
+    - kind: life
+      label: Added
+      text: A [video](https://www.youtube.com/watch?v=QbKRjyIH5GA) comparing five free AI tools. I gave them all the same job, which was to build a page for picking a cricket team.
+      source: YouTube, published 2025-03-03
+
+2023:
+  title: Since 2023
+  role: Principal application software engineer
+  entries:
+    - kind: work
+      label: Added
+      text: A shared way to decide which people and programs can use which API. The old way was hard to look after, so it never really caught on, and it couldn't do much for individual users. I designed the new one, which all our products can share, and built it with others. It's still rolling out.
+      source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26
+    - kind: work
+      label: Added
+      text: APIs that send lab orders to medical devices. I built them for a laboratory in the UK that was trying the idea out.
+      source: LinkedIn profile, principal engineer role
+    - kind: work
+      label: Changed
+      text: Our services, from Java 8 to Java 17 and to version 3 of Spring Boot. The upgrade also cleared a lot of known security holes.
+      source: LinkedIn profile, principal engineer role
+    - kind: work
+      label: Changed
+      text: Our cloud setup, which moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
+      source: LinkedIn profile, principal engineer role
+    - kind: work
+      label: Added
+      text: An experiment in packing more than fifty of our services into a single container, so that they could be deployed as one. I built the part that starts them in the right order, since some of them depend on others.
+      source: LinkedIn profile, principal engineer role
+    - kind: life
+      label: Added
+      text: Videos on my YouTube channel about [the state of Java in 2023](https://www.youtube.com/watch?v=M5YR_E989BU), [Spring AI](https://www.youtube.com/watch?v=03wSWsQrtBU), and [running AI models on your own computer](https://www.youtube.com/watch?v=LMWgC___epE). I made them between December 2023 and October 2024.
+      source: YouTube, published 2023-12-27, 2024-02-29 and 2024-10-03
+    - kind: life
+      label: Fixed
+      text: A very old app that I wrote for searching through my films. I cleaned up the code in January 2024 and got it running again.
+      source: The film app's README and its changes of 2024-01-09
+
+2021:
+  title: 2021 to 2023
+  role: Software engineer V
+  entries:
+    - kind: work
+      label: Changed
+      text: The servers our software runs on, which moved from a private cloud to AWS. I monitored and tuned them through the move.
+      source: LinkedIn profile, software engineer V role
+    - kind: work
+      label: Fixed
+      text: Integration tests that weren't reliable enough to trust. I worked on making their results more dependable.
+      source: LinkedIn profile, software engineer V role
+    - kind: work
+      label: Added
+      text: A talk at our developer conference about how much a modern IDE can do. To show it, I built and tested an app without ever leaving the IDE. There's a [version of it on YouTube](https://www.youtube.com/watch?v=wHgK3xAu2fY).
+      source: LinkedIn profile, software engineer V role, and the résumé, December 2026, and https://www.youtube.com/watch?v=wHgK3xAu2fY, published 2022-07-23
+    - kind: life
+      label: Added
+      text: A small [Pokémon app](https://github.com/aakarshsingh/pokemon-app) in Java. The next year I had ChatGPT [write it again](https://github.com/aakarshsingh/gpt-generated-pokemon-app), and I made a [video](https://www.youtube.com/watch?v=4qaK945cwwo) of it doing that.
+      source: pokemon-app repo, commits of 2022-06-11, gpt-generated-pokemon-app repo, README and commits of March 2023, and https://www.youtube.com/watch?v=4qaK945cwwo
+
+2019:
+  title: 2019 to 2021
+  role: Software engineer IV
+  entries:
+    - kind: work
+      label: Added
+      text: Live updates from electronic medical records, which our platform passes to the software that shows information in patient rooms. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it.
+      source: LinkedIn profile, software engineer IV role, and Aakarsh on 2026-12-26 and 2026-12-27
+    - kind: work
+      label: Added
+      text: The services behind a dashboard that shows how a whole health system is running, in near real time. I also designed the API that brings in predictions from our machine learning teams.
+      source: LinkedIn profile, software engineer IV role
+    - kind: work
+      label: Added
+      text: Rate limiting for our web services, so that no single caller could send too many requests in a short time. I also tightened the rules about which callers were allowed in at all.
+      source: LinkedIn profile, software engineer IV role
+    - kind: work
+      label: Added
+      text: A talk at our developer conference about building real-time apps with WebSockets. I also wrote an [article about server-sent events](https://www.linkedin.com/pulse/building-real-time-applications-server-sent-events-aakarsh-singh/), which are a simpler way to do some of the same things.
+      source: Résumé, December 2026, and the article itself
+    - kind: work
+      label: Added
+      text: My first time teaching, which was a lecture in Manipal on how health systems share data with each other.
+      source: LinkedIn profile, software engineer IV role
+    - kind: work
+      label: Added
+      text: I organised two events for women coming back to work after a career break.
+      source: LinkedIn profile, software engineer IV role
+    - kind: life
+      label: Added
+      text: Sixty-six [clips of me playing FIFA 21](https://www.youtube.com/playlist?list=PL8WKkGwaoV8G1Uf3V32NL-4ftM8GArc11), which I put on YouTube between December 2020 and August 2021.
+      source: YouTube playlist, published 2020-12-20 to 2021-08-02
+
+2018:
+  title: 2018 to 2019
+  role: Software engineer III
+  entries:
+    - kind: work
+      label: Added
+      text: APIs for matching up the different codes that hospitals and devices use for the same thing, such as LOINC and SNOMED.
+      source: LinkedIn profile, software engineer III role
+    - kind: work
+      label: Added
+      text: Visits to three colleges, where I talked to students about monitoring patients from a distance.
+      source: LinkedIn profile, software engineer III role
+    - kind: life
+      label: Added
+      text: "[Counter-Strike clips](https://www.youtube.com/playlist?list=PL8WKkGwaoV8G2t7JEPKi9oLGS4_67Z5G8) on my YouTube channel. I started putting them up in February 2019, and the latest is from December 2024."
+      source: YouTube playlist, published 2019-02-18 to 2024-12-01
+
+2017:
+  title: 2017 to 2018
+  role: Software engineer II
+  entries:
+    - kind: work
+      label: Added
+      text: A mobile clinic in Mumbai, for people with little access to healthcare. It had some machines, but the results were written down by hand, and there was no electronic record. I was one of many who worked on it, and I connected the devices so their readings were recorded automatically.
+      source: LinkedIn profile, software engineer II role, and Aakarsh on 2026-12-26 and 2026-12-27
+    - kind: work
+      label: Added
+      text: Trials that sent readings from devices at home to a patient's medical record. I also made pretend devices, so partners could work without real ones.
+      source: LinkedIn profile, software engineer II role
+    - kind: work
+      label: Changed
+      text: The data behind our reports, moved to Vertica, a database built for analysis. I helped with the move, which used Hadoop jobs to keep the reports up to date in near real time.
+      source: LinkedIn profile, software engineer II role
+
+2016:
+  title: 2016 to 2017
+  role: Intern, then software engineer I
+  entries:
+    - kind: work
+      label: Added
+      text: An internship at Cerner, in January. I built a trial editor for files on remote machines, so nobody had to edit them by hand. It was good enough to be adopted into a real project once my full-time job started in July.
+      source: LinkedIn profile, intern and software engineer I roles, and Aakarsh on 2026-12-27
+    - kind: work
+      label: Fixed
+      text: Gaps in the staff records that our software received from hospital systems. I built the service that keeps the two in sync.
+      source: LinkedIn profile, software engineer I role
+    - kind: life
+      label: Added
+      text: A degree in computer science from Manipal Institute of Technology.
+      source: Résumé, December 2026
+    - kind: life
+      label: Added
+      text: A research paper about working out someone's personality from their Twitter profile, presented at a conference in December 2016.
+      source: Résumé, December 2026
+
+2012:
+  title: 2012 to 2015
+  role: College
+  entries:
+    - kind: life
+      label: Added
+      text: "My first personal website. It was a green page with a single line on it: \"Our distractions define us.\""
+      source: https://github.com/aakarshsingh/personal_website, first commits, June 2015, and Aakarsh on 2026-12-27 for it being the first
+    - kind: work
+      label: Added
+      text: A summer internship, where I worked on the backend for a site for booking sports grounds.
+      source: LinkedIn profile, summer internship in 2015
+    - kind: life
+      label: Added
+      text: A four-day workshop on building websites, which I ran with the college's computer science club.
+      source: LinkedIn profile, computer science club, 2012 to 2015
+    - kind: life
+      label: Added
+      text: Articles for a college news site, where I started as a writer and ended up as the editor.
+      source: LinkedIn profile, college news site, 2012 to 2014
+
+2006:
+  title: About 2006
+  entries:
+    - kind: life
+      label: Added
+      text: My first code, in a school computer lab, in a beginners' programming language called LOGO. It was slow, so you could take in each command, and it did exactly what I typed.
+      source: Aakarsh's LinkedIn post, about April 2026, and Aakarsh on 2026-12-27

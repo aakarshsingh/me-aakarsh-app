@@ -1,0 +1,83 @@
+/* On paper, the changelog should read as a résumé: no controls, small text, and
+   no year split between two pages. */
+
+@media print {
+  @page {
+    margin: 16mm 18mm;
+  }
+
+  :root {
+    --quiet: #444;
+    --line: #bbb;
+    --year: 12rem;
+    /* Every other size follows from this one, so the text comes out at 10pt. */
+    font-size: 8.5pt;
+  }
+
+  body {
+    max-width: none;
+    padding: 0;
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* `:root` makes these rules stronger than a component's own styles. */
+  :root nav,
+  :root .skip,
+  :root .back {
+    display: none;
+  }
+
+  a,
+  a:visited {
+    color: inherit;
+  }
+
+  /* Not every h3 or h4: a year sits beside its entries, so this would tie each
+     period to the next. The heading of a half does need its first period. */
+  h1,
+  h2,
+  .half > h3 {
+    break-after: avoid;
+  }
+
+  /* A period stays on one page, so its entries are never far from their year. */
+  .period,
+  li,
+  figure {
+    break-inside: avoid;
+  }
+
+  /* Paper can't be opened, so the entries of a folded year print as well. */
+  :root details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  /* Without a box of its own, so the links at the bottom come straight after the
+     last section. Chromium only keeps them together then. */
+  main {
+    display: contents;
+  }
+
+  /* Paper can't be clicked, so the links at the bottom show their addresses. */
+  :root footer {
+    break-inside: avoid;
+    /* The end of the page moves with them, so they're never on a sheet alone. */
+    break-before: avoid;
+  }
+
+  :root footer ul {
+    display: block;
+  }
+
+  :root footer a {
+    min-height: 0;
+    text-decoration: none;
+  }
+
+  :root footer a::after {
+    content: attr(href);
+    color: var(--quiet);
+  }
+}

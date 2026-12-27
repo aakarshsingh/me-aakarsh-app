@@ -1,0 +1,3 @@
+# Crawling is allowed everywhere, so search engines can read each page's noindex tag.
+User-agent: *
+Allow: /

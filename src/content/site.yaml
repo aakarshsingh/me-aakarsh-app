@@ -1,0 +1,31 @@
+# The words around the changelog. Links are written as [words](address).
+
+site:
+  name: Aakarsh Singh
+  description: A changelog of my life and work. I'm Aakarsh Singh, a principal engineer in Bengaluru.
+
+  intro:
+    - I'm a principal engineer in Bengaluru. I've worked on healthcare software since 2016, mostly in Java, at Oracle Health, which was called Cerner when I joined. In the evenings I write quizzes, and build [small things for friends and family](/not-work/). You can find me on [LinkedIn](https://www.linkedin.com/in/aakarshsingh/).
+    - Software usually comes with a changelog, which is a list of what changed in each version. This one is mine, for my life and my work.
+
+  howChangesGetMade:
+    heading: How changes get made now
+    paragraphs:
+      - I work out what something should do and what it must leave alone, and an AI types most of the code. Then I try to break it, and I hand it to other people who will try to break it too. If something goes wrong after that, it's my mistake.
+
+  knownIssues:
+    heading: Known issues
+    items:
+      - I miss the typing.
+      - I don't know how new engineers will build judgement if they never write the code.
+      - AI is changing so quickly that this list may be out of date in three months.
+
+  links:
+    - label: LinkedIn
+      href: https://www.linkedin.com/in/aakarshsingh/
+    - label: GitHub
+      href: https://github.com/aakarshsingh
+    - label: YouTube
+      href: https://www.youtube.com/@singhaakarsh
+    - label: Substack
+      href: https://singhaakarsh.substack.com/

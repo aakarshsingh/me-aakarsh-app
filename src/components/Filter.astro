@@ -1,0 +1,56 @@
+---
+// Each choice is a page of its own, so it works without JavaScript and can be shared.
+import type { Kind } from '../lib/changelog.ts';
+
+interface Props {
+  current?: Kind;
+}
+
+const { current } = Astro.props;
+
+const choices: { href: string; name: string; kind?: Kind }[] = [
+  { href: '/changelog/', name: 'Everything' },
+  { href: '/work/', name: 'Work', kind: 'work' },
+  { href: '/not-work/', name: 'Not work', kind: 'life' },
+];
+---
+
+<nav aria-label="Which entries to show">
+  <ul role="list">
+    {
+      choices.map(({ href, name, kind }) => (
+        <li>
+          <a href={href} aria-current={kind === current ? 'page' : undefined}>
+            {name}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-block;
+    padding: 0.5rem 0;
+  }
+
+  a:visited {
+    color: var(--link);
+  }
+
+  a[aria-current] {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>

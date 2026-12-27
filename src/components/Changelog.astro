@@ -1,0 +1,268 @@
+---
+// The whole changelog page: whose it is, then the entries, then how they work
+// with AI. It shows one kind of entry, or both as two halves with work first.
+// With both, the older years start folded, so the page isn't so long.
+import { getCollection, getEntry } from 'astro:content';
+import { selectPeriods, type Kind, type Period } from '../lib/changelog.ts';
+import Filter from './Filter.astro';
+import SiteLink from './SiteLink.astro';
+
+interface Props {
+  kind?: Kind;
+}
+
+const { kind } = Astro.props;
+const { name, intro, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!.data;
+const all = await getCollection('changelog');
+const halves: { kind: Kind; heading?: string }[] = kind
+  ? [{ kind }]
+  : [
+      { kind: 'work', heading: 'Work' },
+      { kind: 'life', heading: 'Not work' },
+    ];
+// A year sits one level below whatever heading comes before it.
+const Year = kind ? 'h3' : 'h4';
+
+const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
+---
+
+<h1>{name}</h1>
+{/* The last paragraph is about the changelog. The rest is on the landing page. */}
+<p><SiteLink text={intro.at(-1)!} /></p>
+
+<div class:list={['top', { split: !kind }]}>
+  <h2>Changelog</h2>
+  <Filter current={kind} />
+</div>
+
+{
+  halves.map((half, index) => (
+    // The skip link leads to the first half, past the filter.
+    <section class="half" id={index === 0 ? 'entries' : undefined} tabindex={index === 0 ? -1 : undefined}>
+      {half.heading && <h3>{half.heading}</h3>}
+      {selectPeriods(all, half.kind).map((period) => {
+        const heading = (
+          <Year>
+            {period.title}
+            {period.role && half.kind === 'work' && (
+              <>
+                {' '}
+                <small>{period.role}</small>
+              </>
+            )}
+          </Year>
+        );
+        const entries = (
+          <ul role="list">
+            {period.entries.map(({ label, text }) => (
+              <li>
+                <span class="label">{label}</span> <span><SiteLink text={text} /></span>
+              </li>
+            ))}
+          </ul>
+        );
+        return isFolded(period) ? (
+          <details class="period">
+            <summary>{heading}</summary>
+            {entries}
+          </details>
+        ) : (
+          <section class="period">
+            {heading}
+            {entries}
+          </section>
+        );
+      })}
+    </section>
+  ))
+}
+
+<section class="after">
+  <h2>{howChangesGetMade.heading}</h2>
+  {howChangesGetMade.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+</section>
+
+<section class="after">
+  <h2>{knownIssues.heading}</h2>
+  <ul>
+    {knownIssues.items.map((text) => <li><SiteLink text={text} /></li>)}
+  </ul>
+</section>
+
+<style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.375rem;
+    margin-top: 3.625rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .top h2 {
+    margin-right: auto;
+  }
+
+  /* Each half has its own line instead. */
+  .top.split {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .half > h3 {
+    padding: 1.75rem 0 0.5rem;
+    border-bottom: 1px solid var(--ink);
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .half + .half {
+    margin-top: 2.5rem;
+  }
+
+  h4 {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .period {
+    display: grid;
+    grid-template-columns: var(--year) minmax(0, 1fr);
+    padding: 1.25rem 0 1.3125rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .period small {
+    display: block;
+    padding-right: 0.875rem;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--quiet);
+  }
+
+  .period ul {
+    display: grid;
+    gap: 0.4375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* With large text on a small screen, the text moves below its label. */
+  .period li {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .label {
+    flex: 0 0 6.2rem;
+    color: var(--quiet);
+  }
+
+  .label + span {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 38em;
+  }
+
+  /* Printed, a folded year looks like the others. print.css shows its entries. */
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  @media screen {
+    details.period {
+      display: block;
+      padding: 0;
+    }
+
+    summary {
+      padding: 0.6875rem 0;
+      cursor: pointer;
+    }
+
+    /* The sign follows the job title, or the year when there isn't one. The spaces
+       before it can't break, so it never goes onto a line of its own. */
+    summary small::after,
+    summary h4:not(:has(small))::after {
+      content: '\a0\a0+';
+      /* The same sign, but not read aloud, where the browser allows that. */
+      content: '\a0\a0+' / '';
+      font-size: 1.1875rem;
+      font-weight: 400;
+      line-height: 0;
+      color: var(--link);
+    }
+
+    [open] > summary small::after,
+    [open] > summary h4:not(:has(small))::after {
+      content: '\a0\a0\2212';
+      content: '\a0\a0\2212' / '';
+    }
+
+    /* The job title goes beside the year, or below it when there isn't room. */
+    summary :is(h3, h4) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.75rem;
+    }
+
+    summary h4:not(:has(small)) {
+      display: block;
+    }
+
+    summary:hover :is(h3, h4) {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    details.period ul {
+      padding: 0.25rem 0 1.3125rem var(--year);
+    }
+  }
+
+  .after {
+    margin-top: 3.25rem;
+  }
+
+  .after h2 {
+    margin-bottom: 0.75rem;
+  }
+
+  .after ul {
+    max-width: 36em;
+    margin: 0;
+    padding-left: 1.1em;
+  }
+
+  .after li + li {
+    margin-top: 0.4375rem;
+  }
+
+  @media (max-width: 35em) {
+    .top h2 {
+      width: 100%;
+    }
+
+    .period {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    details.period ul {
+      padding-left: 0;
+    }
+
+    .label {
+      flex-basis: 5.9rem;
+    }
+  }
+</style>
