@@ -8,8 +8,10 @@ import font from '@fontsource-variable/source-serif-4/files/source-serif-4-latin
 import Icon from '../components/Icon.astro';
 
 interface Props {
-  /** Goes before the name in the browser tab. The home page has only the name. */
+  /** Goes before the name in the browser tab. */
   title?: string;
+  /** For the home page, which starts with the name instead. */
+  wholeTitle?: string;
   description?: string;
   /** For a page whose sections go right across the screen. Each sets its own width. */
   wide?: boolean;
@@ -18,7 +20,7 @@ interface Props {
 }
 
 const site = (await getEntry('site', 'site'))!.data;
-const { title, description = site.description, wide, skipTo = 'content' } = Astro.props;
+const { title, wholeTitle, description = site.description, wide, skipTo = 'content' } = Astro.props;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
 // Each leads to a section of the landing page.
 const siteLinks = [
@@ -27,13 +29,13 @@ const siteLinks = [
   { id: 'projects', name: sections.projects },
   { id: 'changelog', name: sections.changelog },
 ];
-const fullTitle = title ? `${title} | ${site.name}` : site.name;
+const fullTitle = wholeTitle ?? (title ? `${title} | ${site.name}` : site.name);
 
 // The picture that apps show with a link. scripts/share-images.ts makes one for
 // each project and one for everything else. Apps need its full address.
 const project = Astro.url.pathname.match(/^\/projects\/([^/]+)\//)?.[1];
 const shareImage = new URL(`/share/${project ?? 'changelog'}.png`, Astro.site).href;
-const shareImageAlt = `A white card with the name ${project ? title : site.name} in large letters.`;
+const shareImageAlt = `A sheet of writing paper with the name ${project ? title : site.name} in large letters.`;
 
 // Railway sets this name while it builds. Anything other than production stays
 // out of search engines, and so does a build that doesn't know where it is.

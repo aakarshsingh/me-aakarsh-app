@@ -68,6 +68,7 @@ const landing = defineCollection({
   loader: file('src/content/landing.yaml'),
   schema: ({ image }) =>
     z.strictObject({
+      title: text,
       description: sourced,
       photo: z.strictObject({ src: image(), alt: text }),
       sections: z.strictObject({ work: text, howIWork: text, projects: text, changelog: text }),
@@ -87,8 +88,6 @@ const landing = defineCollection({
             drawing: z
               .strictObject({
                 alt: text,
-                // Phones show only my steps, so they're described on their own.
-                phoneAlt: text,
                 mine: z.strictObject({ note: text, steps: z.array(text).min(1) }),
                 after: z.strictObject({ note: text, steps: z.array(text).min(1) }),
                 shared: z.strictObject({ note: text, steps: z.array(text).min(1) }),

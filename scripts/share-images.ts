@@ -22,6 +22,7 @@ const font = await dataUrl(
   'node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2',
   'font/woff2',
 );
+const paper = await dataUrl('src/assets/landing/paper.webp', 'image/webp');
 const favicon = await dataUrl('public/favicon.svg', 'image/svg+xml');
 const address = new URL(astroConfig.site!).host;
 
@@ -42,7 +43,7 @@ const card = `<!doctype html>
     padding: 84px 96px 72px;
     font: 400 46px/1.35 'Source Serif 4';
     color: #1a1a1a;
-    background: #fff;
+    background: url('${paper}') 0 0 / 400px;
   }
   h1 {
     margin: 0 0 24px;
@@ -57,7 +58,7 @@ const card = `<!doctype html>
     align-items: center;
     gap: 18px;
     padding-top: 30px;
-    border-top: 2px solid #1a1a1a;
+    border-top: 8px double #1a1a1a;
     font-size: 34px;
   }
   img { width: 44px; }

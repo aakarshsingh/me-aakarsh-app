@@ -6,9 +6,10 @@
 
 landing:
   # For search results and link previews.
+  title: Aakarsh Singh, Principal Application Software Engineer
   description:
-    text: I'm Aakarsh Singh, a principal engineer in Bengaluru. This page has my work, how I work, and the things I build for friends and family.
-    source: The opening in site.yaml
+    text: I'm a principal application software engineer in Bengaluru. This page has my work, how I work, and the things I build for friends and family.
+    source: The opening in site.yaml, with the full job title from Aakarsh on 2026-12-27
 
   photo:
     src: ../assets/aakarsh.jpg
@@ -44,8 +45,6 @@ landing:
         source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea
       drawing:
         alt: "Five steps in a row: what's needed, design, plan, build and check. The first three are ticked, because I craft and lock these first. Then the AI does the typing. The check is shared, because that's when I try to break it."
-        # On a phone, where only my steps fit.
-        phoneAlt: "The first three of five steps, each with a tick: what's needed, design and plan. I craft and lock these first."
         mine:
           note: I craft and lock these first
           steps: [What's needed, Design, Plan]
