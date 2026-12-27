@@ -1,14 +1,568 @@
 ---
+// The landing page. It takes its words from the other content files where it can,
+// and landing.yaml has the rest.
+import { getCollection, getEntry } from 'astro:content';
+import { getImage, Image } from 'astro:assets';
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+import { selectPeriods } from '../lib/changelog.ts';
+
+const { name, intro, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!.data;
+const landing = (await getEntry('landing', 'landing'))!.data;
+const { description, photo, sections, work } = landing;
+const periods = selectPeriods(await getCollection('changelog'));
+
+// The last paragraph is about the changelog, so it goes with that section.
+const opening = intro.slice(0, -1);
+const aboutChangelog = intro.at(-1)!;
+
+/** What a project's changelog entry says after its name. */
+function introduction(id: string, project: string): string {
+  const start = `[${project}](/projects/${id}/), `;
+  const entry = periods.flatMap(({ entries }) => entries).find(({ text }) => text.startsWith(start));
+  if (!entry) throw new Error(`Give ${id} a text in landing.yaml. No changelog entry starts with it.`);
+  const words = entry.text.slice(start.length);
+  return words[0].toUpperCase() + words.slice(1);
+}
+
+const projects = await Promise.all(
+  landing.projects.map(async ({ project, text, picture, drawing }) => {
+    const { id, data } = (await getEntry(project))!;
+    // The closer crop goes with the project's own picture, not with one chosen for this page.
+    const crop = picture ? undefined : data.picture.phone;
+    return {
+      href: `/projects/${id}/`,
+      name: data.name,
+      text: text?.text ?? introduction(id, data.name),
+      picture: picture ?? data.picture.src,
+      crop: crop && (await getImage({ src: crop, widths: [560, crop.width] })),
+      drawing,
+    };
+  }),
+);
+
+const entries = landing.changelog.entries.map(({ period, starts }) => {
+  const found = periods.find(({ id }) => id === period.id);
+  const matches = found?.entries.filter(({ text }) => text.startsWith(starts)) ?? [];
+  if (matches.length !== 1) {
+    throw new Error(`${matches.length} entries in ${period.id} start with "${starts}".`);
+  }
+  return { year: found!.title, ...matches[0] };
+});
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Aakarsh Singh</title>
-  </head>
-  <body>
-    <h1>Aakarsh Singh</h1>
-  </body>
-</html>
+<Base description={description.text} wide>
+  <div class="hero">
+    <div class="inner">
+      <div>
+        <h1>{name}</h1>
+        {opening.map((text) => <p><SiteLink text={text} /></p>)}
+      </div>
+      <Image
+        src={photo.src}
+        alt={photo.alt}
+        widths={[272, 544, 816]}
+        sizes="(max-width: 48em) 7rem, 17rem"
+        priority
+      />
+    </div>
+  </div>
+
+  <section id="work">
+    <div class="inner">
+      <div class="head">
+        <h2>{sections.work}</h2>
+        <a href="/work/">{work.link}</a>
+      </div>
+      <div class="two">
+        {
+          work.stories.map(({ heading, text }) => (
+            <div>
+              <h3>{heading}</h3>
+              <p>
+                <SiteLink text={text} />
+              </p>
+            </div>
+          ))
+        }
+      </div>
+      <p class="since"><SiteLink text={work.since.text} /></p>
+    </div>
+  </section>
+
+  <section id="how-i-work">
+    <div class="inner two">
+      <div>
+        <div class="head"><h2>{sections.howIWork}</h2></div>
+        {howChangesGetMade.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+      </div>
+      <div>
+        <div class="head"><h2>{knownIssues.heading}</h2></div>
+        <ul class="issues">
+          {knownIssues.items.map((text) => <li><SiteLink text={text} /></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="inner">
+      <div class="head"><h2>{sections.projects}</h2></div>
+      <ul class="projects" role="list">
+        {
+          projects.map(({ href, name, text, picture, crop, drawing }, index) => (
+            <li>
+              <div class="picture">
+                {drawing ? (
+                  <>
+                    <svg class="whole" viewBox="0 0 560 315" role="img" aria-label={drawing.alt}>
+                      {[...drawing.mine.steps, ...drawing.after.steps, ...drawing.shared.steps].map(
+                        (step, at, steps) => (
+                          <>
+                            {at > 0 && <path class="line" d={`M${at * 108 + 8} 182h6`} />}
+                            <rect class="line" x={at * 108 + 14} y="150" width="102" height="64" rx="4" />
+                            {step.split(' ').map((word, line, words) => (
+                              <text
+                                class="step"
+                                x={at * 108 + 65}
+                                y={188 + (line - (words.length - 1) / 2) * 22}
+                                text-anchor="middle"
+                              >
+                                {word}
+                              </text>
+                            ))}
+                            {at < drawing.mine.steps.length && (
+                              <>
+                                <path class="stem" d={`M${at * 108 + 65} 150V124`} />
+                                <circle cx={at * 108 + 65} cy="112" r="12" />
+                                <path class="tick" d={`M${at * 108 + 59} 112l5 5 8-10`} />
+                              </>
+                            )}
+                            {/* My note leads to a shared step from above, and the AI's from below. */}
+                            {at >= steps.length - drawing.shared.steps.length && (
+                              <path class="stem" d={`M${at * 108 + 65} 150V92`} />
+                            )}
+                          </>
+                        ),
+                      )}
+                      <text class="note mine" x="14" y="76">
+                        {drawing.mine.note}
+                      </text>
+                      <text class="note mine" x="548" y="76" text-anchor="end">
+                        {drawing.shared.note}
+                      </text>
+                      <path class="line" d={`M${drawing.mine.steps.length * 108 + 14} 224v8H548v-8`} />
+                      <text class="note" x="548" y="262" text-anchor="end">
+                        {drawing.after.note}
+                      </text>
+                    </svg>
+                    <svg class="mine-only" viewBox="0 0 112 84" role="img" aria-label={drawing.phoneAlt}>
+                      {drawing.mine.steps.map((step, at) => (
+                        <>
+                          <circle cx="12" cy={at * 25 + 17} r="6.5" />
+                          <path class="tick" d={`M8.8 ${at * 25 + 17}l2.7 2.7 4.3-5.4`} />
+                          <text x="22" y={at * 25 + 21.5}>
+                            {step}
+                          </text>
+                        </>
+                      ))}
+                    </svg>
+                  </>
+                ) : (
+                  <picture>
+                    {crop && (
+                      <source
+                        media="(max-width: 35em)"
+                        srcset={crop.srcSet.attribute}
+                        sizes="100vw"
+                        width={crop.attributes.width}
+                        height={crop.attributes.height}
+                      />
+                    )}
+                    <Image
+                      src={picture}
+                      alt=""
+                      widths={index === 0 ? [400, 800, 1200, 1600] : [224, 448, 640, 1200]}
+                      sizes={
+                        index === 0
+                          ? '(max-width: 64em) 100vw, 48rem'
+                          : '(max-width: 48em) 7rem, (max-width: 77.5rem) 50vw, 36rem'
+                      }
+                    />
+                  </picture>
+                )}
+              </div>
+              <div class="words">
+                <h3>
+                  <a href={href}>{name}</a>
+                </h3>
+                <p>
+                  <SiteLink text={text} />
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section id="changelog">
+    <div class="inner">
+      <div class="head">
+        <h2>{sections.changelog}</h2>
+        <a href="/changelog/">{landing.changelog.link}</a>
+      </div>
+      <p><SiteLink text={aboutChangelog} /></p>
+      <ul class="log" role="list">
+        {
+          entries.map(({ year, label, text }) => (
+            <li>
+              <b>{year}</b> <span class={`label ${label.toLowerCase()}`}>{label}</span>{' '}
+              <span class="entry">
+                <SiteLink text={text} />
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  h1 {
+    margin-bottom: 1rem;
+    font-size: 3.25rem;
+    line-height: 1.1;
+  }
+
+  h2 {
+    font-size: 2rem;
+    letter-spacing: -0.01em;
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+
+  section {
+    padding: 2.5rem 0;
+  }
+
+  .hero {
+    padding: 3.5rem 0 2.5rem;
+  }
+
+  .hero .inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .hero p {
+    max-width: 33em;
+    font-size: 1.375rem;
+  }
+
+  .hero p:last-child {
+    margin-bottom: 0;
+  }
+
+  .hero img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    margin-bottom: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 4px double var(--heading);
+  }
+
+  .head a {
+    display: inline-block;
+    padding: 0.5rem 0;
+  }
+
+  /* One column when there isn't room for two, also with larger text. */
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 2.5rem 4rem;
+  }
+
+  .since {
+    margin: 1.25rem 0 0;
+    max-width: 48em;
+  }
+
+  .issues {
+    margin: 0;
+    padding-left: 1.1em;
+  }
+
+  .issues li + li {
+    margin-top: 0.4375rem;
+  }
+
+  .projects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem 4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The whole of a project can be clicked, but it's still one link. */
+  .projects li {
+    position: relative;
+  }
+
+  .projects h3 a::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .projects li:first-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .projects li:not(:first-child) h3 {
+    margin: 0.875rem 0 0.125rem;
+    font-size: 1.1875rem;
+  }
+
+  .projects p {
+    margin: 0;
+  }
+
+  .picture {
+    border: 1px solid var(--line);
+  }
+
+  .picture :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  svg {
+    font-family: inherit;
+  }
+
+  svg .line {
+    fill: none;
+    stroke: var(--ink);
+  }
+
+  svg .step {
+    font-size: 19px;
+    fill: var(--ink);
+  }
+
+  svg .note {
+    font-size: 23px;
+    fill: var(--ink);
+  }
+
+  svg .mine {
+    fill: var(--link);
+  }
+
+  svg circle {
+    fill: var(--link);
+  }
+
+  svg .stem {
+    stroke: var(--link);
+  }
+
+  svg .tick {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  .mine-only text {
+    font-size: 12.5px;
+    fill: var(--ink);
+  }
+
+  .mine-only .tick {
+    stroke-width: 1.4;
+  }
+
+  .picture > .mine-only {
+    display: none;
+  }
+
+  .log {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .log li {
+    display: grid;
+    grid-template-columns: 6rem 7rem minmax(0, 38em);
+    padding: 0.75rem 0;
+  }
+
+  .log li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .log b {
+    font-weight: 600;
+  }
+
+  .label {
+    font-weight: 600;
+  }
+
+  .added {
+    color: var(--added);
+  }
+
+  .changed {
+    color: var(--changed);
+  }
+
+  .fixed {
+    color: var(--fixed);
+  }
+
+  .removed {
+    color: var(--removed);
+  }
+
+  @media (max-width: 64em) {
+    .hero .inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+      gap: 2rem;
+    }
+
+    .projects li:first-child {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+  }
+
+  @media (max-width: 48em) {
+    section,
+    .hero {
+      padding: 1.5rem 0;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+    }
+
+    h2 {
+      font-size: 1.75rem;
+    }
+
+    .hero .inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .hero img {
+      order: -1;
+      width: min(7rem, 100%);
+    }
+
+    .hero p {
+      font-size: 1.1875rem;
+    }
+
+    .projects {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+
+    /* A small picture beside the words, or above them with larger text. */
+    .projects li:not(:first-child) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+
+    .projects li:not(:first-child) .picture {
+      flex: 0 0 min(7rem, 100%);
+      align-self: flex-start;
+      margin-top: 0.25rem;
+    }
+
+    /* The titles in the pictures start at the left. */
+    .projects li:not(:first-child) .picture :is(img, svg) {
+      aspect-ratio: 4 / 3;
+      object-position: left top;
+    }
+
+    .projects li:not(:first-child) .words {
+      flex: 1 1 11rem;
+      min-width: 0;
+    }
+
+    .projects li:not(:first-child) h3 {
+      margin-top: 0;
+    }
+
+    /* All five steps are too small to read here. */
+    .picture > .whole {
+      display: none;
+    }
+
+    .picture > .mine-only {
+      display: block;
+    }
+
+    .log li {
+      grid-template-columns: 4rem minmax(0, 1fr);
+    }
+
+    .entry {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* The closer crop shows whole. */
+  @media (max-width: 35em) {
+    .picture source + img {
+      aspect-ratio: auto;
+    }
+  }
+
+  @media print {
+    section,
+    .hero {
+      padding: 1rem 0;
+    }
+
+    .head,
+    h3 {
+      break-after: avoid;
+    }
+  }
+</style>

@@ -1,0 +1,14 @@
+---
+// Shown at any address that doesn't exist. Railway serves dist/404.html for those.
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found">
+  <h1>Page not found</h1>
+  <p>
+    <SiteLink
+      text="There's nothing at this address. Everything on this site can be reached from [the changelog](/changelog/)."
+    />
+  </p>
+</Base>

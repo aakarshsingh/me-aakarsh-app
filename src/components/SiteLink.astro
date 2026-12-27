@@ -1,0 +1,52 @@
+---
+// Text from a content file, with each [words](address) in it made into a link
+// that has an icon for where it goes.
+import { splitLinks } from '../lib/changelog.ts';
+import Icon from './Icon.astro';
+
+interface Props {
+  text: string;
+}
+
+const parts = splitLinks(Astro.props.text).map(({ text, href }) => {
+  // The icon stays on the same line as the link's last word, or the last part of
+  // a word with a hyphen.
+  const lastWord = Math.max(text.lastIndexOf(' '), text.lastIndexOf('-')) + 1;
+  return { text, href, start: text.slice(0, lastWord), end: text.slice(lastWord) };
+});
+---
+
+{
+  parts.map(({ text, href, start, end }) =>
+    href ? (
+      <a href={href}>
+        {start}
+        <span>
+          {end}
+          <Icon href={href} />
+        </span>
+      </a>
+    ) : (
+      text
+    ),
+  )
+}
+
+<style>
+  span {
+    white-space: nowrap;
+  }
+
+  /* With very large text on a phone, a long word and its icon can be too wide
+     together. There the icon may go onto the next line. */
+  @container (max-width: 6em) {
+    span {
+      white-space: normal;
+      overflow-wrap: normal;
+    }
+  }
+
+  span > :global(.icon) {
+    margin-left: 0.28em;
+  }
+</style>

@@ -1,0 +1,116 @@
+---
+// One page for each file in src/content/projects.
+import { getCollection, getEntry } from 'astro:content';
+import { getImage, Image } from 'astro:assets';
+import ProjectChangelog from '../../components/ProjectChangelog.astro';
+import SiteLink from '../../components/SiteLink.astro';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('projects')).map((project) => {
+    // The words all go in the fields, so anything below them would silently go missing.
+    if (project.body?.trim()) throw new Error(`${project.id}.md has text below its fields.`);
+    return { params: { slug: project.id }, props: { project: project.data } };
+  });
+}
+
+const { name, description, intro, picture, audience, decision, broke, changelog } =
+  Astro.props.project;
+const site = (await getEntry('site', 'site'))!.data;
+
+const parts = [
+  { heading: "Who it's for", paragraphs: audience },
+  { heading: 'One decision', paragraphs: decision },
+  { heading: 'One thing that broke', paragraphs: broke },
+];
+// Too small to read on a phone, so it links to a copy at its full size.
+const fullPicture = await getImage({ src: picture.src });
+const phonePicture =
+  picture.phone && (await getImage({ src: picture.phone, widths: [560, picture.phone.width] }));
+---
+
+<Base title={name} description={description}>
+  <p class="back"><a href="/changelog/">{site.name}'s changelog</a></p>
+  <h1>{name}</h1>
+  {intro.map((text) => <p><SiteLink text={text} /></p>)}
+
+  <figure>
+    <a href={fullPicture.src}>
+      <picture>
+        {
+          phonePicture && (
+            <source
+              media="(max-width: 35em)"
+              srcset={phonePicture.srcSet.attribute}
+              sizes="100vw"
+              width={phonePicture.attributes.width}
+              height={phonePicture.attributes.height}
+            />
+          )
+        }
+        <Image
+          src={picture.src}
+          alt={picture.alt}
+          widths={[736, 1200, 1472, 2400]}
+          sizes="(max-width: 77.5rem) 100vw, 75rem"
+        />
+      </picture>
+    </a>
+    <figcaption>{picture.caption}</figcaption>
+  </figure>
+
+  {
+    parts.map(({ heading, paragraphs }) => (
+      <section>
+        <h2>{heading}</h2>
+        {paragraphs.map((text) => (
+          <p>
+            <SiteLink text={text} />
+          </p>
+        ))}
+      </section>
+    ))
+  }
+
+  <section>
+    <h2>Changelog</h2>
+    <ProjectChangelog periods={changelog} />
+  </section>
+</Base>
+
+<style>
+  .back a {
+    display: inline-block;
+    padding: 0.5rem 0;
+  }
+
+  figure {
+    margin: 2rem 0 0;
+  }
+
+  figure a {
+    display: block;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  figcaption {
+    max-width: 42em;
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    color: var(--quiet);
+  }
+
+  section {
+    margin-top: 2.5rem;
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+  }
+</style>

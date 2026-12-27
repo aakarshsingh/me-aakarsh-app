@@ -1,0 +1,123 @@
+/* Sizes are in rem and em, so they follow the visitor's own text size. */
+
+:root {
+  color-scheme: light;
+  --ink: #1a1a1a;
+  --quiet: #595959;
+  --line: #d3ccbc;
+  --link: #0b46b8;
+  --visited: #6a3a8c;
+  --heading: #1a1a1a;
+  --paper: #f8f4ee;
+  --added: #2f6b3a;
+  --changed: #7a5200;
+  --fixed: #1f6470;
+  --removed: #9a3b2e;
+
+  /* Every page is this wide. Text inside it is kept to shorter lines. */
+  --width: 77.5rem;
+  /* The column for years and job titles, narrower on a small screen. */
+  --year: clamp(9.8rem, 28vw, 18.5rem);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding-bottom: 5.625rem;
+  font: 400 1.1875rem/1.5 'Source Serif 4 Variable', Georgia, serif;
+  color: var(--ink);
+  /* Unlike break-word, this also lets a long word break inside a flex or grid row. */
+  overflow-wrap: anywhere;
+}
+
+/* Printed pages have their own paper and margins. */
+@media screen {
+  /* Lets SiteLink.astro compare the page's width with its text size. */
+  main {
+    container-type: inline-size;
+  }
+
+  /* That stops the last margin in it from merging with the footer's. */
+  main > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Laid paper, as a small picture that repeats without a join. Text has to pass
+     WCAG AA on its darkest specks, which landing.spec.ts checks. */
+  body {
+    background: var(--paper) url('../assets/landing/paper.webp') 0 0 / 400px;
+  }
+
+  .inner {
+    margin-inline: auto;
+    max-width: var(--width);
+    padding-inline: 1.25rem;
+  }
+
+  main.inner {
+    padding-top: clamp(1.75rem, 7vh, 5rem);
+  }
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:visited {
+  color: var(--visited);
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+/* The skip link moves focus here. A whole page of text doesn't need an outline. */
+main:focus,
+#entries:focus {
+  outline: none;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+h1 {
+  margin-bottom: 0.875rem;
+  font-size: 2.125rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: inherit;
+}
+
+p {
+  margin: 0 0 0.875rem;
+  max-width: 36em;
+}
+
+@media (max-width: 35em) {
+  body {
+    font-size: 1.125rem;
+  }
+}

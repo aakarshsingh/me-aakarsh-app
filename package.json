@@ -11,11 +11,14 @@
     "test": "vitest run",
     "build": "astro build",
     "check:site": "node scripts/check-site.ts",
+    "share-images": "node scripts/share-images.ts",
     "test:pages": "playwright test",
     "verify": "npm run check && npm test && npm run build && npm run check:site && npm run test:pages"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/source-serif-4": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "astro": "^7.5.3",

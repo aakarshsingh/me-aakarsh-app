@@ -1,0 +1,84 @@
+# The words on the landing page that aren't in any other file. The rest is read
+# from site.yaml, changelog.yaml and the project pages.
+#
+# As in the changelog, `source` says where a fact comes from. It isn't shown on
+# the page, but this file is public.
+
+landing:
+  # For search results and link previews.
+  description:
+    text: I'm Aakarsh Singh, a principal engineer in Bengaluru. This page has my work, how I work, and the things I build for friends and family.
+    source: The opening in site.yaml
+
+  photo:
+    src: ../assets/aakarsh.jpg
+    alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves behind them.
+
+  # Also the links at the top of every page.
+  sections:
+    work: Work
+    howIWork: How I work
+    projects: Projects
+    changelog: Changelog
+
+  work:
+    link: All my work, year by year
+    stories:
+      - heading: Deciding who can use which API
+        text: The old way of deciding which people and programs can use which API was hard to look after, so it never really caught on, and it couldn't do much for individual users. I designed a new one that all our products can share, and built it with others. It's still rolling out.
+        source: The same entry in changelog.yaml, under 2023
+      - heading: Live updates in patient rooms
+        text: Software that shows information in patient rooms needed live updates from electronic medical records. Our platform sits between the two and passes the data across. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it.
+        source: The same entry in changelog.yaml, under 2019
+    since:
+      text: I joined as an intern in 2016, and I've been a principal application software engineer since October 2023.
+      source: LinkedIn profile, and Aakarsh on 2026-12-27
+
+  # The first one is shown large. A project with no `text` uses its entry in
+  # changelog.yaml, which has to start with its name as a link and a comma.
+  projects:
+    - project: qui7
+    - project: architect-typist
+      text:
+        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the AI writes the code. I wrote it after an AI-written project went wrong, and went better the second time, when I planned it properly.
+        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea
+      drawing:
+        alt: "Five steps in a row: what's needed, design, plan, build and check. The first three are ticked, because I craft and lock these first. Then the AI does the typing. The check is shared, because that's when I try to break it."
+        # On a phone, where only my steps fit.
+        phoneAlt: "The first three of five steps, each with a tick: what's needed, design and plan. I craft and lock these first."
+        mine:
+          note: I craft and lock these first
+          steps: [What's needed, Design, Plan]
+        after:
+          note: then the AI does the typing
+          steps: [Build]
+        # Mine and the AI's.
+        shared:
+          note: then I try to break it
+          steps: [Check]
+        source: 'Aakarsh on 2026-12-27 for the first note and the shared check, "How I work" in site.yaml, and its page'
+    - project: cluesday
+      picture: ../assets/landing/cluesday.png
+    - project: bill-splitter
+      text:
+        text: It reads a photo of the bill, and once I've filled in who had what, it works out what each person owes.
+        source: Its entry in changelog.yaml, and its page
+      picture: ../assets/landing/bill-splitter.png
+    - project: vanshavali
+      picture: ../assets/landing/vanshavali.png
+
+  # Entries are found by how they start, so their words stay in changelog.yaml.
+  # Choose ones that the rest of the page doesn't mention.
+  changelog:
+    link: The whole changelog, back to 2006
+    entries:
+      - period: "2026"
+        starts: The part of the bill splitter
+      - period: "2026"
+        starts: The crowd noise in QUI7
+      - period: "2025"
+        starts: A Java project at work
+      - period: "2025"
+        starts: All of the code from that project
+      - period: "2025"
+        starts: An Oasis concert
