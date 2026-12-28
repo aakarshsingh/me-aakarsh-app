@@ -66,7 +66,10 @@ const card = `<!doctype html>
 <main><h1></h1><p></p></main>
 <footer><img src="${favicon}" alt="">${address}</footer>`;
 
-const projects = await readdir('dist/projects');
+// Each project has a folder. The page that lists them all is a file beside those.
+const projects = (await readdir('dist/projects', { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory())
+  .map(({ name }) => name);
 const pages = [
   { name: 'changelog', file: 'dist/index.html' },
   { name: 'skills', file: 'dist/skills/index.html' },

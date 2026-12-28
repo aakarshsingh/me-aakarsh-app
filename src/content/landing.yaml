@@ -15,8 +15,8 @@ landing:
     src: ../assets/aakarsh.jpg
     alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves behind them.
 
-  # Also the links at the top of every page. Work, Skills and Changelog open
-  # their own pages.
+  # Also the links at the top of every page. How I work leads to its section of
+  # the landing page, and the others open their own pages.
   sections:
     work: Work
     skills: Skills

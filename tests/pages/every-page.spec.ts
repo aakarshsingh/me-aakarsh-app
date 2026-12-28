@@ -22,6 +22,7 @@ test('the build has the pages these tests are for', () => {
       '/changelog/',
       '/no-such-page/',
       '/not-work/',
+      '/projects/',
       '/projects/qui7/',
       '/work/',
     ]),
@@ -54,7 +55,7 @@ test('each project and the skills page has its own share image, and the other pa
     await page.goto(path);
     images[path] = await preview(page, 'og:image');
   }
-  const own = paths.filter((path) => path.startsWith('/projects/') || path === '/skills/');
+  const own = paths.filter((path) => /^\/projects\/./.test(path) || path === '/skills/');
   expect(new Set(own.map((path) => images[path])).size).toBe(own.length);
   for (const path of own) expect(images[path]).not.toBe(images['/']);
   for (const path of paths.filter((path) => !own.includes(path))) {

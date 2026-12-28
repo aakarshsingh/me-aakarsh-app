@@ -1,0 +1,20 @@
+---
+// Every project, in the same list as on the home page.
+import { getEntry } from 'astro:content';
+import Projects from '../../components/Projects.astro';
+import Base from '../../layouts/Base.astro';
+
+const { sections } = (await getEntry('landing', 'landing'))!.data;
+---
+
+<Base title={sections.projects}>
+  <h1>{sections.projects}</h1>
+  <Projects heading="h2" />
+</Base>
+
+<style>
+  /* Small enough on paper for all of it to fit on one sheet. */
+  h1 + :global(.projects) {
+    --printed-picture: 3.5fr;
+  }
+</style>

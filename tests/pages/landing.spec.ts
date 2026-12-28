@@ -9,12 +9,12 @@ const sections = [
   { name: 'Changelog', id: 'changelog' },
 ];
 
-// How I work and Projects lead to their section of this page. The others have their own.
+// How I work leads to its section of this page. The others have their own.
 const topLinks = [
   { name: 'Work', href: '/work/' },
   { name: 'Skills', href: '/skills/' },
   { name: 'How I work', href: '/#how-i-work' },
-  { name: 'Projects', href: '/#projects' },
+  { name: 'Projects', href: '/projects/' },
   { name: 'Changelog', href: '/changelog/' },
 ];
 

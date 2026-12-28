@@ -22,13 +22,12 @@ interface Props {
 const site = (await getEntry('site', 'site'))!.data;
 const { title, wholeTitle, description = site.description, wide, skipTo = 'content' } = Astro.props;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
-// How I work and Projects lead to a section of the landing page. The others have
-// their own pages.
+// How I work leads to a section of the landing page. The others have their own pages.
 const siteLinks = [
   { href: '/work/', name: sections.work },
   { href: '/skills/', name: sections.skills },
   { href: '/#how-i-work', name: sections.howIWork },
-  { href: '/#projects', name: sections.projects },
+  { href: '/projects/', name: sections.projects },
   { href: '/changelog/', name: sections.changelog },
 ];
 const fullTitle = wholeTitle ?? (title ? `${title} | ${site.name}` : site.name);
