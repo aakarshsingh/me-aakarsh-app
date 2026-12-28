@@ -87,6 +87,23 @@ main:focus,
   outline: none;
 }
 
+/* What kind of change a changelog entry is. */
+.added {
+  color: var(--added);
+}
+
+.changed {
+  color: var(--changed);
+}
+
+.fixed {
+  color: var(--fixed);
+}
+
+.removed {
+  color: var(--removed);
+}
+
 /* Words for a screen reader, after a link that opens in a new tab. */
 .new-tab {
   position: absolute;

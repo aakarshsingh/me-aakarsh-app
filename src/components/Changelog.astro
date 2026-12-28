@@ -74,7 +74,7 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
             <ul role="list">
               {period.entries.map(({ label, text }) => (
                 <li>
-                  <span class="label">{label}</span> <span><SiteLink text={text} /></span>
+                  <span class={`label ${label.toLowerCase()}`}>{label}</span> <span><SiteLink text={text} /></span>
                 </li>
               ))}
             </ul>
@@ -97,6 +97,11 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
 </div>
 
 <style>
+  .on-screen {
+    font-size: 0.9375rem;
+    color: var(--quiet);
+  }
+
   .top {
     display: flex;
     flex-wrap: wrap;
@@ -165,7 +170,7 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
 
   .label {
     flex: 0 0 6.2rem;
-    color: var(--quiet);
+    font-weight: 600;
   }
 
   .label + span {
@@ -326,6 +331,12 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
   @media print {
     .on-screen {
       display: none;
+    }
+
+    /* Plain on paper, like a résumé. */
+    .label {
+      font-weight: 400;
+      color: var(--quiet);
     }
 
     .sheet {

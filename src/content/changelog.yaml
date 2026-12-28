@@ -226,8 +226,8 @@
       source: Résumé, December 2026
     - kind: life
       label: Added
-      text: A research paper about working out someone's personality from their Twitter profile, presented at a conference in December 2016.
-      source: Résumé, December 2026
+      text: A [research paper](https://researcher.manipal.edu/p/en/research-outputs/personality-detection-by-analysis-of-twitter-profiles) about working out someone's personality from their Twitter profile, presented at a conference in December 2016.
+      source: Résumé, December 2026, and https://researcher.manipal.edu/p/en/research-outputs/personality-detection-by-analysis-of-twitter-profiles, which is linked because the publisher's page didn't load on 2026-12-28
 
 2012:
   title: 2012 to 2015

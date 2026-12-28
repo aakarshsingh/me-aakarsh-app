@@ -353,6 +353,32 @@ test.describe('with JavaScript off', () => {
     await expect(note).toBeHidden();
   });
 
+  test('each kind of change has the colour it has on the home page, and none on paper', async ({ page }) => {
+    const colours = async (label: string) =>
+      main(page)
+        .locator('.label')
+        .getByText(label, { exact: true })
+        .evaluateAll((all) => [...new Set(all.map((element) => getComputedStyle(element).color))]);
+    await page.goto('/');
+    const home: Record<string, string[]> = {};
+    for (const label of ['Added', 'Fixed', 'Removed']) home[label] = await colours(label);
+    expect(new Set(Object.values(home).flat()).size).toBe(3);
+
+    for (const path of ['/changelog/', '/work/', '/not-work/', '/projects/qui7/']) {
+      await page.emulateMedia({ media: 'screen' });
+      await page.goto(path);
+      for (const [label, colour] of Object.entries(home)) {
+        const found = await colours(label);
+        if (found.length) expect(found, `${label} on ${path}`).toEqual(colour);
+      }
+      await page.emulateMedia({ media: 'print' });
+      const onPaper = await main(page)
+        .locator('.label')
+        .evaluateAll((all) => [...new Set(all.map((element) => getComputedStyle(element).color))]);
+      expect(onPaper, `${path} on paper`).toHaveLength(1);
+    }
+  });
+
   test('the filter changes the address', async ({ page }) => {
     await page.goto('/changelog/');
     for (const { path, filter: name } of [...views].reverse()) {
