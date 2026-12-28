@@ -21,6 +21,14 @@ broke:
   - The app also has a public list of what has been changed. When I edited someone's private notes, the edit showed up in that list, with the notes included.
   - The tree itself had been hiding those notes all along, but the list had a separate rule of its own. I found the problem by testing it, and now the tree and the list share one rule.
 
+# Only for /projects/.
+summary:
+  audience: My family. They can look someone up, add or correct a name, and print the whole tree.
+  broke: When I edited someone's private notes, the notes showed up in the app's public list of changes.
+  links:
+    - label: Code
+      href: https://github.com/aakarshsingh/katari-vanshavali
+
 changelog:
   - title: December 2026
     entries:

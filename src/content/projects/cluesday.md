@@ -21,6 +21,16 @@ broke:
   - During testing, an old page that had been left open on a phone wiped a score that everyone could already see. The phone still had the old scores on it, and it saved them over the new ones.
   - Now a page has to say what it thinks the current score is before it can change it. If that's out of date, the change is refused, and the page shows the right score instead.
 
+# Only for /projects/.
+summary:
+  audience: The quizmasters and teams at Cluesday, which is a quiz night on Tuesdays.
+  broke: During testing, an old page left open on a phone wiped a score that everyone could already see.
+  links:
+    - label: Open the live scoreboard
+      href: https://cluesday.aakarsh.app/
+    - label: Code
+      href: https://github.com/aakarshsingh/cluesday-scoreboard
+
 changelog:
   - title: December 2026
     entries:

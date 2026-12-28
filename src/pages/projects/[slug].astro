@@ -2,6 +2,7 @@
 // One page for each file in src/content/projects.
 import { getCollection, getEntry } from 'astro:content';
 import { getImage, Image } from 'astro:assets';
+import Drawing from '../../components/Drawing.astro';
 import ProjectChangelog from '../../components/ProjectChangelog.astro';
 import SiteLink from '../../components/SiteLink.astro';
 import Base from '../../layouts/Base.astro';
@@ -24,9 +25,9 @@ const parts = [
   { heading: 'One thing that broke', paragraphs: broke },
 ];
 // Too small to read on a phone, so it links to a copy at its full size.
-const fullPicture = await getImage({ src: picture.src });
-const phonePicture =
-  picture.phone && (await getImage({ src: picture.phone, widths: [560, picture.phone.width] }));
+const fullPicture = 'src' in picture ? await getImage({ src: picture.src }) : undefined;
+const phone = 'src' in picture && picture.phone;
+const phonePicture = phone && (await getImage({ src: phone, widths: [560, phone.width] }));
 ---
 
 <Base title={name} description={description}>
@@ -36,27 +37,33 @@ const phonePicture =
   {intro.map((text) => <p><SiteLink text={text} /></p>)}
 
   <figure>
-    <a href={fullPicture.src}>
-      <picture>
-        {
-          phonePicture && (
-            <source
-              media="(max-width: 35em)"
-              srcset={phonePicture.srcSet.attribute}
-              sizes="100vw"
-              width={phonePicture.attributes.width}
-              height={phonePicture.attributes.height}
+    {
+      'drawing' in picture ? (
+        <div class="drawing">
+          <Drawing drawing={picture.drawing} />
+        </div>
+      ) : (
+        <a href={fullPicture?.src}>
+          <picture>
+            {phonePicture && (
+              <source
+                media="(max-width: 35em)"
+                srcset={phonePicture.srcSet.attribute}
+                sizes="100vw"
+                width={phonePicture.attributes.width}
+                height={phonePicture.attributes.height}
+              />
+            )}
+            <Image
+              src={picture.src}
+              alt={picture.alt}
+              widths={[736, 1200, 1472, 2400]}
+              sizes="(max-width: 77.5rem) 100vw, 75rem"
             />
-          )
-        }
-        <Image
-          src={picture.src}
-          alt={picture.alt}
-          widths={[736, 1200, 1472, 2400]}
-          sizes="(max-width: 77.5rem) 100vw, 75rem"
-        />
-      </picture>
-    </a>
+          </picture>
+        </a>
+      )
+    }
     <figcaption>{picture.caption}</figcaption>
   </figure>
 
@@ -119,6 +126,19 @@ const phonePicture =
       border-color: transparent;
       outline: 1px solid var(--line);
       outline-offset: -1px;
+    }
+  }
+
+  /* Any larger, and its words would be much bigger than the ones around it. */
+  .drawing {
+    max-width: 44rem;
+    border: 1px solid var(--line);
+  }
+
+  /* As wide as the tall drawing, which shows from this size down. */
+  @container (max-width: 52em) {
+    .drawing {
+      max-width: calc(24rem + 2px);
     }
   }
 

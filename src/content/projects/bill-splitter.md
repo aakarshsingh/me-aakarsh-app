@@ -23,6 +23,14 @@ broke:
   - In the first version, Claude also guessed who ate what. The app kept a record of what each person usually eats and drinks, and I could give it instructions in plain English.
   - I found that limiting, and I kept resetting its guesses, because it was faster to do it by hand. After seven months, I took that part out.
 
+# Only for /projects/.
+summary:
+  audience: Me, and whoever I'm out to dinner with.
+  broke: Claude used to guess who ate what. I kept resetting its guesses, so I took that part out.
+  links:
+    - label: Code
+      href: https://github.com/aakarshsingh/bill-splitter
+
 changelog:
   - title: December 2026
     entries:

@@ -47,9 +47,9 @@ page.
 |---|---|
 | `changelog.yaml` | Every changelog entry |
 | `skills.yaml` | The overview, every skill with where it was used, and the items under Still learning |
-| `landing.yaml` | What the landing page says that no other file does |
+| `landing.yaml` | What the landing page says that no other file does, and the openings of `/skills/` and `/projects/` |
 | `site.yaml` | The opening, how changes get made, known issues and the links at the bottom |
-| `projects/*.md` | One file for each project page |
+| `projects/*.md` | One file for each project page, with its lines and links on `/projects/` |
 
 **To add a changelog entry,** put it under its period in `changelog.yaml`:
 
@@ -112,6 +112,23 @@ work:
 - `work` and `notWork` each need at least one highlight, and each ends with a link to
   its own changelog page.
 - The build fails when the date or a `source` is missing.
+
+**To change what `/projects/` says about a project,** edit `summary` in its file:
+
+```yaml
+summary:
+  audience: Who it's for, in a sentence or two.
+  broke: One thing that broke, in a sentence or two.
+  links:
+    - label: Code
+      href: https://github.com/aakarshsingh/the-project
+```
+
+- All of it is required, with at least one link, or the build fails. The landing page
+  doesn't show it.
+- Keep it true to the rest of the file, which has the longer version.
+- A project has a picture, or a `drawing` like the one in `architect-typist.md`. The
+  landing page uses the same one, unless `landing.yaml` has another picture for it.
 
 **After changing a project's name or the first sentence of a description,** or
 adding a project, remake the share images and look at them. No check notices an

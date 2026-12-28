@@ -10,6 +10,10 @@ site:
     - I'm a principal application software engineer in Bengaluru, and have been since October 2023. I joined Oracle Health as an intern in 2016, when it was called Cerner, and I've worked on healthcare software ever since, mostly in Java. In the evenings I write quizzes, and build [small things for friends and family](/not-work/). You can find me on [LinkedIn](https://www.linkedin.com/in/aakarshsingh/).
     - Software usually comes with a changelog, which is a list of what changed in each version. This one is mine, for my life and my work.
 
+  # Under the opening of /work/, and not printed. Aakarsh approved the wording on
+  # 2026-12-28.
+  printing: If you print this page, it comes out as a résumé.
+
   # Codex at work, Claude Code at home, and all of the second paragraph come from
   # Aakarsh on 2026-12-28. They approved the wording the same day.
   howChangesGetMade:

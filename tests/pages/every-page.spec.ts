@@ -213,10 +213,10 @@ for (const path of paths) {
       await page.goto(path);
       const expected = await page
         .locator('a[href], button, input, select, textarea, summary')
-        // Tab skips what's inside a folded year. changelog.spec.ts opens them.
+        // Tab skips what's folded, and a row that can't be pressed. changelog.spec.ts opens them.
         .evaluateAll((elements) =>
           elements
-            .filter((element) => !element.closest('details:not([open]) > :not(summary)'))
+            .filter((element) => element.checkVisibility({ visibilityProperty: true }))
             .map((element) => element.outerHTML),
         );
       expect(expected.length).toBeGreaterThan(1);
@@ -259,8 +259,10 @@ for (const path of paths) {
     test('prints its words without the parts for using the page', async ({ page }) => {
       await page.goto(path);
       const words = await main(page).locator('h1, h2, h3, li, p').allInnerTexts();
-      const controls = 'nav, .back';
-      const left = await main(page).locator(controls).locator('a').allInnerTexts();
+      const controls = 'nav, .back, .on-screen';
+      const left = await main(page)
+        .locator('nav a, .back a, .on-screen')
+        .allInnerTexts();
 
       await page.emulateMedia({ media: 'print' });
       await expect(page.getByRole('link', { name: 'Skip to the content' })).toBeHidden();
