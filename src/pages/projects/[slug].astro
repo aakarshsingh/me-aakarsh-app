@@ -30,7 +30,7 @@ const phonePicture =
 ---
 
 <Base title={name} description={description}>
-  <p class="back"><a href="/changelog/">{site.name}'s changelog</a></p>
+  <p class="back"><a href="/projects/">All projects</a></p>
   <p class="owner">{site.name}, {Astro.site!.host}</p>
   <h1>{name}</h1>
   {intro.map((text) => <p><SiteLink text={text} /></p>)}
@@ -80,7 +80,7 @@ const phonePicture =
 </Base>
 
 <style>
-  /* On paper, the link with their name is hidden. */
+  /* Only on paper, where the links at the top, which have their name, are hidden. */
   .owner {
     display: none;
   }

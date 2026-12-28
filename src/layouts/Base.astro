@@ -30,15 +30,23 @@ const siteLinks = [
   { href: '/projects/', name: sections.projects },
   { href: '/changelog/', name: sections.changelog },
 ];
+const { pathname } = Astro.url;
 const fullTitle = wholeTitle ?? (title ? `${title} | ${site.name}` : site.name);
 
 // The picture that apps show with a link. scripts/share-images.ts makes one for
 // each project, one for the skills and one for everything else. Apps need its
 // full address.
-const project = Astro.url.pathname.match(/^\/projects\/([^/]+)\//)?.[1];
-const shared = project ?? (Astro.url.pathname === '/skills/' ? 'skills' : 'changelog');
+const project = pathname.match(/^\/projects\/([^/]+)\//)?.[1];
+const shared = project ?? (pathname === '/skills/' ? 'skills' : 'changelog');
 const shareImage = new URL(`/share/${shared}.png`, Astro.site).href;
 const shareImageAlt = `A sheet of writing paper with the name ${project ? title : site.name} in large letters.`;
+
+// The link at the top for a page that has none of its own.
+const under = project ? '/projects/' : pathname === '/not-work/' ? '/changelog/' : undefined;
+
+// The same page also opens without the last slash, and on Railway's own address.
+// The 404 page is shown at any address, so it has no main one.
+const mainAddress = pathname.startsWith('/404') ? undefined : new URL(pathname, Astro.site).href;
 
 // Railway sets this name while it builds. Anything other than production stays
 // out of search engines, and so does a build that doesn't know where it is.
@@ -52,6 +60,7 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {mainAddress && <link rel="canonical" href={mainAddress} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
@@ -71,7 +80,15 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
       <nav class="inner" aria-label="Site">
         <a class="home" href="/">{site.name}</a>
         <ul role="list">
-          {siteLinks.map(({ href, name }) => <li><a href={href}>{name}</a></li>)}
+          {
+            siteLinks.map(({ href, name }) => (
+              <li>
+                <a href={href} aria-current={href === pathname ? 'page' : href === under ? 'true' : undefined}>
+                  {name}
+                </a>
+              </li>
+            ))
+          }
         </ul>
       </nav>
     </header>
@@ -83,9 +100,10 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
         {
           site.links.map(({ label, href }) => (
             <li>
-              <a href={href}>
+              <a href={href} target="_blank" rel="noopener">
                 <Icon href={href} />
                 {label}
+                <span class="new-tab">{' opens in a new tab'}</span>
               </a>
             </li>
           ))
@@ -133,6 +151,14 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
 
   nav a:hover {
     text-decoration: underline;
+  }
+
+  /* A line under it doesn't make it wider, as bold would, so all five still fit. */
+  nav a[aria-current] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
   }
 
   nav .home,

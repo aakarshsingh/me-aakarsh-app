@@ -1,6 +1,7 @@
 ---
 // Text from a content file, with each [words](address) in it made into a link
-// that has an icon for where it goes.
+// that has an icon for where it goes. A link to another site opens in a new tab,
+// and says so to a screen reader.
 import { splitLinks } from '../lib/changelog.ts';
 import Icon from './Icon.astro';
 
@@ -12,19 +13,25 @@ const parts = splitLinks(Astro.props.text).map(({ text, href }) => {
   // The icon stays on the same line as the link's last word, or the last part of
   // a word with a hyphen.
   const lastWord = Math.max(text.lastIndexOf(' '), text.lastIndexOf('-')) + 1;
-  return { text, href, start: text.slice(0, lastWord), end: text.slice(lastWord) };
+  const isElsewhere = href !== undefined && !href.startsWith('/');
+  return { text, href, isElsewhere, start: text.slice(0, lastWord), end: text.slice(lastWord) };
 });
 ---
 
 {
-  parts.map(({ text, href, start, end }) =>
+  parts.map(({ text, href, isElsewhere, start, end }) =>
     href ? (
-      <a href={href}>
+      <a
+        href={href}
+        target={isElsewhere ? '_blank' : undefined}
+        rel={isElsewhere ? 'noopener' : undefined}
+      >
         {start}
         <span>
           {end}
           <Icon href={href} />
         </span>
+        {isElsewhere && <span class="new-tab">{' opens in a new tab'}</span>}
       </a>
     ) : (
       text

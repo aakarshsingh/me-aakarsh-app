@@ -1,3 +1,4 @@
-# Crawling is allowed everywhere, so search engines can read each page's noindex tag.
+# Search engines can list the live site. Every other copy of it, such as a preview, has
+# a noindex tag on each page, and crawling is allowed there so that they can read it.
 User-agent: *
 Allow: /

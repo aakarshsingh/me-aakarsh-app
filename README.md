@@ -35,8 +35,8 @@ because Astro allows only one at a time.
 
 `tests/pages/every-page.spec.ts` checks every page in the build, including new
 ones: accessibility with [axe](https://github.com/dequelabs/axe-core), sideways
-scrolling, reduced motion, the Tab key, JavaScript off, printing, and what a
-shared link shows.
+scrolling, reduced motion, the Tab key, JavaScript off, printing, what a shared
+link shows, its main address, and that only links to other sites open a new tab.
 
 ## Changing the words
 
@@ -144,4 +144,5 @@ dashboard:
 - **Search engines:** every page has a `noindex` tag unless
   `RAILWAY_ENVIRONMENT_NAME` is `production` during the build. Railway sets that
   name, so previews and local builds stay hidden. `robots.txt` allows crawling
-  because search engines have to open a page to see the tag.
+  because search engines have to open a page to see the tag. Every page except the
+  404 page also names its address on `me.aakarsh.app` as the main one.

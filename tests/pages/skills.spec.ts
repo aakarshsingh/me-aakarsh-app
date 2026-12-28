@@ -198,17 +198,19 @@ test('the overview fits its lines, and keeps each word and version number whole'
   }
 });
 
-test('the links to each section share one line on a phone', async ({ page }) => {
-  await page.goto('/skills/');
-  // Text is up to 2% wider on other systems.
-  await page.evaluate(() => (document.body.style.letterSpacing = '0.009em'));
+test('the links to each section share one line on a phone, whichever is open', async ({ page }) => {
   const links = page.getByRole('navigation', { name: 'Site' }).getByRole('listitem');
-  for (const width of [360, 375, 390, 412]) {
-    await page.setViewportSize({ width, height: 800 });
-    const tops = await links.evaluateAll((all) =>
-      all.map((link) => Math.round(link.getBoundingClientRect().top)),
-    );
-    expect(new Set(tops).size, `lines at ${width}px`).toBe(1);
+  for (const path of ['/skills/', '/work/', '/projects/', '/changelog/']) {
+    await page.goto(path);
+    // Text is up to 2% wider on other systems.
+    await page.evaluate(() => (document.body.style.letterSpacing = '0.009em'));
+    for (const width of [360, 375, 390, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      const tops = await links.evaluateAll((all) =>
+        all.map((link) => Math.round(link.getBoundingClientRect().top)),
+      );
+      expect(new Set(tops).size, `lines on ${path} at ${width}px`).toBe(1);
+    }
   }
 });
 

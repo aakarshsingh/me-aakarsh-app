@@ -140,12 +140,12 @@ for (const { path, name, changes } of projects) {
         expect(response.headers()['content-type']).toMatch(/^image\//);
       });
 
-      test('links its repo, and goes back to the changelog', async ({ page }) => {
+      test('links its repo, and goes back to all the projects', async ({ page }) => {
         await page.goto(path);
         const repo = main(page).locator('a[href^="https://github.com/aakarshsingh/"]');
         await expect(repo).not.toHaveCount(0);
-        await main(page).getByRole('link', { name: "Aakarsh Singh's changelog" }).click();
-        await expect(page).toHaveURL('/changelog/');
+        await main(page).getByRole('link', { name: 'All projects', exact: true }).click();
+        await expect(page).toHaveURL('/projects/');
       });
     });
 
