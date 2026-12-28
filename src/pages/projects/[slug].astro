@@ -34,48 +34,54 @@ const phonePicture = phone && (await getImage({ src: phone, widths: [560, phone.
   <p class="back"><a href="/projects/">All projects</a></p>
   <p class="owner">{site.name}, {Astro.site!.host}</p>
   <h1>{name}</h1>
-  {intro.map((text) => <p><SiteLink text={text} /></p>)}
+  <div class:list={['opening', { beside: 'drawing' in picture }]}>
+    <div>
+      {intro.map((text) => <p><SiteLink text={text} /></p>)}
+    </div>
 
-  <figure>
-    {
-      'drawing' in picture ? (
-        <div class="drawing">
-          <Drawing drawing={picture.drawing} />
-        </div>
-      ) : (
-        <a href={fullPicture?.src}>
-          <picture>
-            {phonePicture && (
-              <source
-                media="(max-width: 35em)"
-                srcset={phonePicture.srcSet.attribute}
-                sizes="100vw"
-                width={phonePicture.attributes.width}
-                height={phonePicture.attributes.height}
+    <figure>
+      {
+        'drawing' in picture ? (
+          <div class="drawing">
+            <Drawing drawing={picture.drawing} />
+          </div>
+        ) : (
+          <a href={fullPicture?.src}>
+            <picture>
+              {phonePicture && (
+                <source
+                  media="(max-width: 35em)"
+                  srcset={phonePicture.srcSet.attribute}
+                  sizes="100vw"
+                  width={phonePicture.attributes.width}
+                  height={phonePicture.attributes.height}
+                />
+              )}
+              <Image
+                src={picture.src}
+                alt={picture.alt}
+                widths={[736, 1200, 1472, 2400]}
+                sizes="(max-width: 77.5rem) 100vw, 75rem"
               />
-            )}
-            <Image
-              src={picture.src}
-              alt={picture.alt}
-              widths={[736, 1200, 1472, 2400]}
-              sizes="(max-width: 77.5rem) 100vw, 75rem"
-            />
-          </picture>
-        </a>
-      )
-    }
-    <figcaption>{picture.caption}</figcaption>
-  </figure>
+            </picture>
+          </a>
+        )
+      }
+      <figcaption>{picture.caption}</figcaption>
+    </figure>
+  </div>
 
   {
     parts.map(({ heading, paragraphs }) => (
-      <section>
+      <section class="part">
         <h2>{heading}</h2>
-        {paragraphs.map((text) => (
-          <p>
-            <SiteLink text={text} />
-          </p>
-        ))}
+        <div>
+          {paragraphs.map((text) => (
+            <p>
+              <SiteLink text={text} />
+            </p>
+          ))}
+        </div>
       </section>
     ))
   }
@@ -155,5 +161,49 @@ const phonePicture = phone && (await getImage({ src: phone, widths: [560, phone.
 
   h2 {
     margin-bottom: 0.75rem;
+  }
+
+  /* With room, the page is as wide as its changelog. The headings line up with the
+     changelog's dates, and the text with its labels. */
+  @media screen {
+    @container (min-width: 38em) {
+      .opening p {
+        max-width: 42em;
+      }
+
+      .beside {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 3.5rem;
+      }
+
+      .beside figure {
+        margin-top: 0.4rem;
+      }
+
+      .part {
+        display: grid;
+        grid-template-columns: var(--year) minmax(0, 1fr);
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--line);
+      }
+
+      .part + .part {
+        margin-top: 1.5rem;
+      }
+
+      .part p {
+        max-width: 42em;
+      }
+
+      .part p:last-child {
+        margin-bottom: 0;
+      }
+
+      .part h2 {
+        padding-right: 1.5rem;
+        font-size: 1.375rem;
+      }
+    }
   }
 </style>

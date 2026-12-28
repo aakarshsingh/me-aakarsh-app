@@ -149,6 +149,21 @@ test.describe('/projects/ with JavaScript off', () => {
   });
 });
 
+test('with room, the text of a project lines up with its changelog', async ({ page }) => {
+  const left = async (selector: string) =>
+    Math.round((await main(page).locator(selector).first().boundingBox())!.x);
+  for (const { path } of projects) {
+    for (const width of [768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      expect(await left('.part p'), `${path} at ${width}`).toBe(await left('.log .label'));
+      expect(await left('.part h2')).toBe(await left('.log h3'));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await left('.part p'), `${path} on a phone`).toBe(await left('.part h2'));
+  }
+});
+
 test('a phone gets a closer crop of the pictures with small writing', async ({ page }) => {
   for (const name of ['bill-splitter', 'qui7']) {
     await page.goto(`/projects/${name}/`);
