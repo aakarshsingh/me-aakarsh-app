@@ -25,6 +25,18 @@ broke:
   - In the middle of running a quiz, I found that the answer box on my screen was auto-completing what I typed into a similar answer that I didn't want. It was picking the closest one on the list.
   - Now it only fills in an answer when what I typed is the start of that answer, or of a word in it. Otherwise it keeps what I typed. If another answer is close, it asks me whether the team meant that one.
 
+# Only for /projects/.
+summary:
+  audience: Me, when I'm running a quiz, and up to five teams.
+  broke: The answer box was auto-completing what I typed into a similar answer that I didn't want. I found out in the middle of a quiz.
+  links:
+    - label: Play a sample question
+      href: https://qui7.aakarsh.app/rules/
+    - label: Open the live quiz
+      href: https://qui7.aakarsh.app/
+    - label: Code
+      href: https://github.com/aakarshsingh/qui7
+
 changelog:
   - title: 21 December 2026
     entries:

@@ -18,6 +18,18 @@ const topLinks = [
   { name: 'Changelog', href: '/changelog/' },
 ];
 
+/** The link at the top for the page that's open. The home page and the 404 page have none. */
+const currentLink = (path: string): string | undefined => {
+  if (path.startsWith('/projects/')) return '/projects/';
+  const others: Record<string, string> = {
+    '/work/': '/work/',
+    '/skills/': '/skills/',
+    '/changelog/': '/changelog/',
+    '/not-work/': '/changelog/',
+  };
+  return others[path];
+};
+
 // Read from the content file, so changing a highlight can't break a test.
 const now = readFileSync('src/content/landing.yaml', 'utf8')
   .split(/^  now:/m)[1]
@@ -281,6 +293,24 @@ test.describe('with JavaScript off', () => {
       }
       await page.emulateMedia({ media: 'print' });
       await expect(page.getByRole('banner')).toBeHidden();
+    });
+
+    test(`${path} shows which of the links at the top is open`, async ({ page }) => {
+      await page.goto(path);
+      const marked = await siteLinks(page).evaluateAll((links) =>
+        links
+          .filter((link) => link.hasAttribute('aria-current'))
+          .map((link) => [link.getAttribute('href'), link.getAttribute('aria-current')]),
+      );
+      const current = currentLink(path);
+      // A project's page is under Projects, but it isn't the page that Projects opens.
+      expect(marked).toEqual(current ? [[current, current === path ? 'page' : 'true']] : []);
+
+      // A line under it, so that colour isn't the only sign.
+      for (const link of await siteLinks(page).all()) {
+        const isCurrent = (await link.getAttribute('href')) === current;
+        await expect(link).toHaveCSS('text-decoration-line', isCurrent ? 'underline' : 'none');
+      }
     });
   }
 

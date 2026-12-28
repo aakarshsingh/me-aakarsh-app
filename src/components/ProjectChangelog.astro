@@ -18,7 +18,7 @@ const { periods } = Astro.props;
         <ul role="list">
           {entries.map(({ label, text }) => (
             <li>
-              <span class="label">{label}</span> <span><SiteLink text={text} /></span>
+              <span class={`label ${label.toLowerCase()}`}>{label}</span> <span><SiteLink text={text} /></span>
             </li>
           ))}
         </ul>
@@ -60,13 +60,21 @@ const { periods } = Astro.props;
 
   .label {
     flex: 0 0 6.2rem;
-    color: var(--quiet);
+    font-weight: 600;
   }
 
   .label + span {
     flex: 1 1 10rem;
     min-width: 0;
     max-width: 38em;
+  }
+
+  @media print {
+    /* Plain on paper. */
+    .label {
+      font-weight: 400;
+      color: var(--quiet);
+    }
   }
 
   @media (max-width: 35em) {

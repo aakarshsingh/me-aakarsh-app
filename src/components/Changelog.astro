@@ -1,6 +1,6 @@
 ---
-// The whole changelog page: whose it is, then the entries, then how they work
-// with AI. It shows one kind of entry, or both as two halves with work first.
+// The whole changelog page: whose it is, then how they work with AI, then the
+// entries. It shows one kind of entry, or both as two halves with work first.
 // With both, the older years start folded, so the page isn't so long.
 import { getCollection, getEntry } from 'astro:content';
 import { selectPeriods, type Kind, type Period } from '../lib/changelog.ts';
@@ -12,7 +12,8 @@ interface Props {
 }
 
 const { kind } = Astro.props;
-const { name, intro, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!.data;
+const { name, intro, printing, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!
+  .data;
 const all = await getCollection('changelog');
 const names: Record<Kind, string> = { work: 'Work', life: 'Not work' };
 const halves: { kind: Kind; heading?: string }[] = kind
@@ -30,67 +31,77 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
 <h1>{name}</h1>
 {/* The last paragraph is about the changelog. The rest is on the landing page. */}
 <p><SiteLink text={intro.at(-1)!} /></p>
+{kind === 'work' && <p class="on-screen">{printing}</p>}
 
-<div class:list={['top', { split: !kind }]}>
-  <h2>{kind ? names[kind] : 'Changelog'}</h2>
-  <Filter current={kind} />
+{/* On paper, the notes come after the entries. The words are only here once. */}
+<div class="sheet">
+  <div class="notes">
+    <details class="note">
+      <summary><h2>{howChangesGetMade.heading}</h2></summary>
+      {howChangesGetMade.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+    </details>
+    <details class="note">
+      <summary><h2>{knownIssues.heading}</h2></summary>
+      <ul>
+        {knownIssues.items.map((text) => <li><SiteLink text={text} /></li>)}
+      </ul>
+    </details>
+  </div>
+
+  <div class:list={['top', { split: !kind }]}>
+    <h2>{kind ? names[kind] : 'Changelog'}</h2>
+    <Filter current={kind} />
+  </div>
+
+  {
+    halves.map((half, index) => (
+      // The skip link leads to the first half, past the filter.
+      <section class="half" id={index === 0 ? 'entries' : undefined} tabindex={index === 0 ? -1 : undefined}>
+        {half.heading && <h3>{half.heading}</h3>}
+        {selectPeriods(all, half.kind).map((period) => {
+          const heading = (
+            <Year>
+              {period.title}
+              {period.role && half.kind === 'work' && (
+                <>
+                  {' '}
+                  <small>{period.role}</small>
+                </>
+              )}
+            </Year>
+          );
+          const entries = (
+            <ul role="list">
+              {period.entries.map(({ label, text }) => (
+                <li>
+                  <span class={`label ${label.toLowerCase()}`}>{label}</span> <span><SiteLink text={text} /></span>
+                </li>
+              ))}
+            </ul>
+          );
+          return isFolded(period) ? (
+            <details class="period" id={`${half.kind}-${period.id}`}>
+              <summary>{heading}</summary>
+              {entries}
+            </details>
+          ) : (
+            <section class="period" id={`${half.kind}-${period.id}`}>
+              {heading}
+              {entries}
+            </section>
+          );
+        })}
+      </section>
+    ))
+  }
 </div>
 
-{
-  halves.map((half, index) => (
-    // The skip link leads to the first half, past the filter.
-    <section class="half" id={index === 0 ? 'entries' : undefined} tabindex={index === 0 ? -1 : undefined}>
-      {half.heading && <h3>{half.heading}</h3>}
-      {selectPeriods(all, half.kind).map((period) => {
-        const heading = (
-          <Year>
-            {period.title}
-            {period.role && half.kind === 'work' && (
-              <>
-                {' '}
-                <small>{period.role}</small>
-              </>
-            )}
-          </Year>
-        );
-        const entries = (
-          <ul role="list">
-            {period.entries.map(({ label, text }) => (
-              <li>
-                <span class="label">{label}</span> <span><SiteLink text={text} /></span>
-              </li>
-            ))}
-          </ul>
-        );
-        return isFolded(period) ? (
-          <details class="period" id={`${half.kind}-${period.id}`}>
-            <summary>{heading}</summary>
-            {entries}
-          </details>
-        ) : (
-          <section class="period" id={`${half.kind}-${period.id}`}>
-            {heading}
-            {entries}
-          </section>
-        );
-      })}
-    </section>
-  ))
-}
-
-<section class="after">
-  <h2>{howChangesGetMade.heading}</h2>
-  {howChangesGetMade.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
-</section>
-
-<section class="after">
-  <h2>{knownIssues.heading}</h2>
-  <ul>
-    {knownIssues.items.map((text) => <li><SiteLink text={text} /></li>)}
-  </ul>
-</section>
-
 <style>
+  .on-screen {
+    font-size: 0.9375rem;
+    color: var(--quiet);
+  }
+
   .top {
     display: flex;
     flex-wrap: wrap;
@@ -159,7 +170,7 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
 
   .label {
     flex: 0 0 6.2rem;
-    color: var(--quiet);
+    font-weight: 600;
   }
 
   .label + span {
@@ -230,36 +241,132 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
     }
   }
 
-  .after {
-    margin-top: 3.25rem;
-  }
-
-  .after h2 {
-    margin-bottom: 0.75rem;
-  }
-
-  .after ul {
+  .note ul {
     max-width: 36em;
     margin: 0;
     padding-left: 1.1em;
   }
 
-  .after li + li {
+  .note li + li {
     margin-top: 0.4375rem;
+  }
+
+  /* On a phone, each note is a closed row, so the first year stays near the top. */
+  @media screen {
+    .notes {
+      margin-top: 2rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .note {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .note h2 {
+      font-size: 1.25rem;
+    }
+
+    .note > :last-child {
+      margin-bottom: 1.3125rem;
+    }
+
+    .note h2::after {
+      content: '\a0\a0+';
+      content: '\a0\a0+' / '';
+      font-weight: 400;
+      line-height: 0;
+      color: var(--link);
+    }
+
+    .note[open] h2::after {
+      content: '\a0\a0\2212';
+      content: '\a0\a0\2212' / '';
+    }
+
+    /* Where there's room, both are open and side by side. A browser that can't show
+       what's in a closed row keeps the rows. */
+    @supports selector(::details-content) {
+      @container (min-width: 38em) {
+        .notes {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 4rem;
+          border-top: 0;
+        }
+
+        .note {
+          border-bottom: 0;
+        }
+
+        .note::details-content {
+          content-visibility: visible;
+        }
+
+        /* There's nothing to press then, so only the heading is left of the row. Tab
+           and screen readers skip what's hidden this way. */
+        .note summary {
+          visibility: hidden;
+          padding-top: 0;
+          cursor: auto;
+        }
+
+        .note h2 {
+          visibility: visible;
+          font-size: 1.5rem;
+        }
+
+        .note h2::after {
+          content: none;
+        }
+
+        .note > :last-child {
+          margin-bottom: 0;
+        }
+      }
+    }
   }
 
   /* As wide as the entries, and never split, so the last sheet isn't left with only
      a line or two. */
   @media print {
-    .after {
+    .on-screen {
+      display: none;
+    }
+
+    /* Plain on paper, like a résumé. */
+    .label {
+      font-weight: 400;
+      color: var(--quiet);
+    }
+
+    .sheet {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .notes {
+      order: 1;
+    }
+
+    /* Here its margin doesn't merge with the opening's, so it's smaller by that much. */
+    .top {
+      margin-top: 2.75rem;
+    }
+
+    .note {
+      margin-top: 3.25rem;
       break-inside: avoid;
     }
 
-    .after :is(p, ul) {
+    .note h2 {
+      margin-bottom: 0.75rem;
+    }
+
+    .note :is(p, ul) {
       max-width: none;
     }
 
-    .after ul {
+    .note ul {
       padding-left: 1.5em;
     }
   }

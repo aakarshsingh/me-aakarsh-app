@@ -11,6 +11,10 @@ const paths = readdirSync('dist', { recursive: true, encoding: 'utf8' })
 
 const main = (page: Page) => page.getByRole('main');
 
+// Said after a link to another site, for people who can't see that it left this one.
+const newTab = 'opens in a new tab';
+const withoutNewTab = (text: string) => text.replaceAll(newTab, '').trim();
+
 /** The value of a tag that apps read to show a preview of a link. */
 const preview = (page: Page, property: string) =>
   page.locator(`meta[property="${property}"]`).getAttribute('content', { timeout: 5000 });
@@ -41,10 +45,11 @@ test('an unknown address says so, and links to the changelog', async ({ page }) 
 
 test('a name in the links at the bottom never means two places', async ({ page }) => {
   await page.goto('/');
-  const bottom = await page.getByRole('contentinfo').getByRole('link').allInnerTexts();
-  expect(bottom).not.toEqual([]);
+  const links = await page.getByRole('contentinfo').getByRole('link').allInnerTexts();
+  const bottom = links.map(withoutNewTab);
+  expect(bottom).toContain('LinkedIn');
   const projects = await page.locator('#projects h3').allInnerTexts();
-  expect(bottom.filter((name) => projects.includes(name.trim()))).toEqual([]);
+  expect(bottom.filter((name) => projects.includes(name))).toEqual([]);
 });
 
 test('each project and the skills page has its own share image, and the other pages have one between them', async ({
@@ -103,6 +108,59 @@ for (const path of paths) {
       ]).toEqual(['1200', '630']);
     });
 
+    test('names its one main address', async ({ page }) => {
+      await page.goto(path);
+      const canonical = page.locator('link[rel="canonical"]');
+      // There's no page at an address that doesn't exist.
+      if (path === '/no-such-page/') return expect(canonical).toHaveCount(0);
+      expect(path).toMatch(/\/$/);
+      await expect(canonical).toHaveCount(1);
+      await expect(canonical).toHaveAttribute('href', `https://me.aakarsh.app${path}`);
+    });
+
+    test('opens other sites in a new tab and says so, and its own pages in the same one', async ({
+      page,
+      baseURL,
+    }) => {
+      await page.goto(path);
+      const links = await page.locator('a').evaluateAll((all) =>
+        (all as HTMLAnchorElement[]).map((link) => {
+          const words = link.querySelector('.new-tab')?.getBoundingClientRect();
+          return {
+            origin: new URL(link.href).origin,
+            target: link.getAttribute('target'),
+            rel: link.getAttribute('rel'),
+            text: link.textContent!.replace(/\s+/g, ' ').trim(),
+            isHidden: words && words.width <= 1 && words.height <= 1,
+            icons: link.querySelectorAll('.icon').length,
+          };
+        }),
+      );
+      const own = links.filter(({ origin }) => origin === baseURL);
+      const others = links.filter(({ origin }) => origin !== baseURL);
+      expect(own).not.toEqual([]);
+      expect(others).not.toEqual([]);
+      for (const { target, text } of own) {
+        expect(target, text).toBeNull();
+        expect(text).not.toContain(newTab);
+      }
+      for (const { target, rel, text, isHidden, icons } of others) {
+        expect({ target, rel, isHidden, icons }, text).toEqual({
+          target: '_blank',
+          rel: 'noopener',
+          isHidden: true,
+          icons: 1,
+        });
+        expect(text).toMatch(new RegExp(`\\S ${newTab}$`));
+      }
+      // They're part of what a screen reader says for the link.
+      const bottom = page.getByRole('contentinfo');
+      await expect(bottom.getByRole('link', { name: `LinkedIn ${newTab}`, exact: true })).toBeVisible();
+
+      await page.emulateMedia({ media: 'print' });
+      expect(await page.locator('body').innerText()).not.toContain(newTab);
+    });
+
     test('fits the screen, also with larger text', async ({ page }) => {
       await page.goto(path);
       const overflow = () =>
@@ -155,10 +213,10 @@ for (const path of paths) {
       await page.goto(path);
       const expected = await page
         .locator('a[href], button, input, select, textarea, summary')
-        // Tab skips what's inside a folded year. changelog.spec.ts opens them.
+        // Tab skips what's folded, and a row that can't be pressed. changelog.spec.ts opens them.
         .evaluateAll((elements) =>
           elements
-            .filter((element) => !element.closest('details:not([open]) > :not(summary)'))
+            .filter((element) => element.checkVisibility({ visibilityProperty: true }))
             .map((element) => element.outerHTML),
         );
       expect(expected.length).toBeGreaterThan(1);
@@ -201,8 +259,10 @@ for (const path of paths) {
     test('prints its words without the parts for using the page', async ({ page }) => {
       await page.goto(path);
       const words = await main(page).locator('h1, h2, h3, li, p').allInnerTexts();
-      const controls = 'nav, .back';
-      const left = await main(page).locator(controls).locator('a').allInnerTexts();
+      const controls = 'nav, .back, .on-screen';
+      const left = await main(page)
+        .locator('nav a, .back a, .on-screen')
+        .allInnerTexts();
 
       await page.emulateMedia({ media: 'print' });
       await expect(page.getByRole('link', { name: 'Skip to the content' })).toBeHidden();
@@ -211,7 +271,10 @@ for (const path of paths) {
       }
       const printed = await main(page).innerText();
       for (const text of words.filter((text) => !left.includes(text.trim()))) {
-        for (const line of text.split('\n')) expect(printed).toContain(line.trim());
+        // The hidden words after a link are only for a screen reader.
+        for (const line of text.split(newTab).join('\n').split('\n')) {
+          expect(printed).toContain(line.trim());
+        }
       }
       // Paper can't be clicked, so the links at the bottom show their addresses.
       for (const link of await page.getByRole('contentinfo').getByRole('link').all()) {

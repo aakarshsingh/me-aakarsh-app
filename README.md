@@ -35,8 +35,8 @@ because Astro allows only one at a time.
 
 `tests/pages/every-page.spec.ts` checks every page in the build, including new
 ones: accessibility with [axe](https://github.com/dequelabs/axe-core), sideways
-scrolling, reduced motion, the Tab key, JavaScript off, printing, and what a
-shared link shows.
+scrolling, reduced motion, the Tab key, JavaScript off, printing, what a shared
+link shows, its main address, and that only links to other sites open a new tab.
 
 ## Changing the words
 
@@ -47,9 +47,9 @@ page.
 |---|---|
 | `changelog.yaml` | Every changelog entry |
 | `skills.yaml` | The overview, every skill with where it was used, and the items under Still learning |
-| `landing.yaml` | What the landing page says that no other file does |
+| `landing.yaml` | What the landing page says that no other file does, and the openings of `/skills/` and `/projects/` |
 | `site.yaml` | The opening, how changes get made, known issues and the links at the bottom |
-| `projects/*.md` | One file for each project page |
+| `projects/*.md` | One file for each project page, with its lines and links on `/projects/` |
 
 **To add a changelog entry,** put it under its period in `changelog.yaml`:
 
@@ -113,6 +113,23 @@ work:
   its own changelog page.
 - The build fails when the date or a `source` is missing.
 
+**To change what `/projects/` says about a project,** edit `summary` in its file:
+
+```yaml
+summary:
+  audience: Who it's for, in a sentence or two.
+  broke: One thing that broke, in a sentence or two.
+  links:
+    - label: Code
+      href: https://github.com/aakarshsingh/the-project
+```
+
+- All of it is required, with at least one link, or the build fails. The landing page
+  doesn't show it.
+- Keep it true to the rest of the file, which has the longer version.
+- A project has a picture, or a `drawing` like the one in `architect-typist.md`. The
+  landing page uses the same one, unless `landing.yaml` has another picture for it.
+
 **After changing a project's name or the first sentence of a description,** or
 adding a project, remake the share images and look at them. No check notices an
 old one.
@@ -144,4 +161,5 @@ dashboard:
 - **Search engines:** every page has a `noindex` tag unless
   `RAILWAY_ENVIRONMENT_NAME` is `production` during the build. Railway sets that
   name, so previews and local builds stay hidden. `robots.txt` allows crawling
-  because search engines have to open a page to see the tag.
+  because search engines have to open a page to see the tag. Every page except the
+  404 page also names its address on `me.aakarsh.app` as the main one.

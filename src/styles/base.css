@@ -87,6 +87,35 @@ main:focus,
   outline: none;
 }
 
+/* What kind of change a changelog entry is. */
+.added {
+  color: var(--added);
+}
+
+.changed {
+  color: var(--changed);
+}
+
+.fixed {
+  color: var(--fixed);
+}
+
+.removed {
+  color: var(--removed);
+}
+
+/* Words for a screen reader, after a link that opens in a new tab. */
+.new-tab {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  /* So they aren't copied along with the text around them. */
+  user-select: none;
+}
+
 h1,
 h2,
 h3 {

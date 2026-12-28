@@ -24,7 +24,8 @@
   /* `:root` makes these rules stronger than a component's own styles. */
   :root nav,
   :root .skip,
-  :root .back {
+  :root .back,
+  :root .new-tab {
     display: none;
   }
 
@@ -48,6 +49,12 @@
   li,
   figure {
     break-inside: avoid;
+  }
+
+  /* A little closer than on screen, so the whole changelog's last sheet isn't left
+     with only Known issues. */
+  :root .half .period {
+    padding-block: 0.8rem;
   }
 
   /* Paper can't be opened, so the entries of a folded year print as well. */

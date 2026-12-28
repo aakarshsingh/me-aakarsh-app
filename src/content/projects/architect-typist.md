@@ -6,9 +6,21 @@ intro:
   - Architect-Typist is a set of instructions for AI coding tools, based on the way I work. I'm the architect, who makes the decisions, and the coding agent is the typist, which writes the code. There's a separate set for each part of a job, such as working out what's needed, planning it, building it and checking the result. All of them are [on GitHub](https://github.com/aakarshsingh/architect-typist).
 
 picture:
-  src: ../../assets/projects/architect-typist.png
-  alt: Plain text from a sample file. It's a plan marked as approved, with three phases that haven't started.
-  caption: This is from the sample in the repo. It's a plan for changes to my bill splitter, approved before any of them were built.
+  # Drawn by Drawing.astro, on this page, the home page and /projects/.
+  drawing:
+    alt: "Five steps in a row: what's needed, design, plan, build and check. The first three are ticked, because I craft and lock these first. Then the coding agent does the typing. The check is shared, because that's when I try to break it."
+    mine:
+      note: I craft and lock these first
+      steps: [What's needed, Design, Plan]
+    after:
+      note: then the agent does the typing
+      steps: [Build]
+    # Mine and the agent's.
+    shared:
+      note: then I try to break it
+      steps: [Check]
+    source: 'Aakarsh on 2026-12-27 for the first note and the shared check, "How I work" in site.yaml, and this page'
+  caption: This is the order I work in. The coding agent is told not to start building until I've approved the plan.
 
 audience:
   - It's for me, first of all. It follows the way I would have worked without a coding agent, which is to work out what's needed, design it, break it into steps, and only then build it.
@@ -21,6 +33,16 @@ decision:
 broke:
   - After a small job, the agent writes a short report. In December, one of the three models I test with wrote that the tests hadn't run, but it put that under a heading that said READY.
   - I had just changed my instructions for the report, and READY was the only heading in them. Now the agent can say BLOCKED instead, and it's told to say READY only when every planned check ran and passed. The repo's own tests caught this before I released it.
+
+# Only for /projects/.
+summary:
+  audience: Me, first of all, and anyone else who wants to make the decisions and have a coding agent do the typing.
+  broke: The agent reported that the tests hadn't run, but put that under a heading that said READY.
+  links:
+    - label: Walkthrough
+      href: https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md
+    - label: Code
+      href: https://github.com/aakarshsingh/architect-typist
 
 changelog:
   - title: December 2026

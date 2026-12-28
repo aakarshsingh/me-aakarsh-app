@@ -1,20 +1,26 @@
 ---
-// Every project, in the same list as on the home page.
+// Every project, in the same list as on the home page, with more about each one.
 import { getEntry } from 'astro:content';
 import Projects from '../../components/Projects.astro';
+import SiteLink from '../../components/SiteLink.astro';
 import Base from '../../layouts/Base.astro';
 
-const { sections } = (await getEntry('landing', 'landing'))!.data;
+const { sections, projectsPage: words } = (await getEntry('landing', 'landing'))!.data;
 ---
 
-<Base title={sections.projects}>
+<Base title={sections.projects} description={words.description.text}>
   <h1>{sections.projects}</h1>
-  <Projects heading="h2" />
+  <p class="opening"><SiteLink text={words.opening.text} /></p>
+  <Projects heading="h2" details />
 </Base>
 
 <style>
-  /* Small enough on paper for all of it to fit on one sheet. */
-  h1 + :global(.projects) {
+  .opening {
+    margin-bottom: 2rem;
+  }
+
+  /* Smaller on paper, where the words need the room. It's two sheets. */
+  .opening + :global(.projects) {
     --printed-picture: 3.5fr;
   }
 </style>

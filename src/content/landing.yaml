@@ -1,5 +1,6 @@
 # The words on the landing page that aren't in any other file. The rest is read
-# from site.yaml, changelog.yaml and the project pages.
+# from site.yaml, changelog.yaml and the project pages. The words around the lists on
+# /skills/ and /projects/ are here too.
 #
 # As in the changelog, `source` says where a fact comes from. It isn't shown on
 # the page, but this file is public.
@@ -53,6 +54,15 @@ landing:
       text: These are things I can do, with the year I last did each one and links to where I did it.
       source: What skills.yaml has for every skill
 
+  # Only for /projects/. What it says about each project is in that project's file.
+  projectsPage:
+    opening:
+      text: These are things I've built, mostly for friends and family. Each has its own page, which covers one decision behind it, one thing that broke, and how it has changed.
+      source: The project pages, and Aakarsh on 2026-12-28 for the wording
+    description:
+      text: "Things I've built, mostly for friends and family: a live quiz, a quiz scoreboard, a bill splitter, a family tree, and a set of instructions for AI coding tools."
+      source: The project pages, and Aakarsh on 2026-12-28 for the wording
+
   # The first one is shown large. A project with no `text` uses its entry in
   # changelog.yaml, which has to start with its name as a link and a comma.
   projects:
@@ -61,19 +71,6 @@ landing:
       text:
         text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code. I wrote it after I let a coding agent start on a project too soon, and it went wrong. I started again, planned it properly, and it went live.
         source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 for the last two sentences
-      drawing:
-        alt: "Five steps in a row: what's needed, design, plan, build and check. The first three are ticked, because I craft and lock these first. Then the coding agent does the typing. The check is shared, because that's when I try to break it."
-        mine:
-          note: I craft and lock these first
-          steps: [What's needed, Design, Plan]
-        after:
-          note: then the agent does the typing
-          steps: [Build]
-        # Mine and the agent's.
-        shared:
-          note: then I try to break it
-          steps: [Check]
-        source: 'Aakarsh on 2026-12-27 for the first note and the shared check, "How I work" in site.yaml, and its page'
     - project: cluesday
       picture: ../assets/landing/cluesday.png
     - project: bill-splitter

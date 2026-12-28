@@ -86,31 +86,31 @@
       label: Added
       text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I intentionally encoded my working style into a structure that a coding agent can follow.
       source: Aakarsh, 2026-12-23 and 2026-12-27, and 2026-12-28 for Cline, the control and how it went
+    - kind: work
+      label: Changed
+      text: About 110 of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built it with Java 17 and compiled it to run on Java 8. The upgrade also cleared about half of the known security issues.
+      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 for the year, the 110 services, "about half", the software at the edge and their own part in it
+    - kind: work
+      label: Changed
+      text: Our cloud setup, which moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
+      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the year
     - kind: life
       label: Added
       text: A [video](https://www.youtube.com/watch?v=QbKRjyIH5GA) comparing five free AI tools. I gave them all the same job, which was to build a page for picking a cricket team.
       source: YouTube, published 2025-03-03
 
 2023:
-  title: Since 2023
+  title: 2023 to 2024
   role: Principal application software engineer
   entries:
     - kind: work
       label: Added
       text: APIs that send lab orders to medical devices. I built them for a laboratory in the UK that was trying the idea out.
-      source: LinkedIn profile, principal engineer role
-    - kind: work
-      label: Changed
-      text: About 110 of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built it with Java 17 and compiled it to run on Java 8. The upgrade also cleared about half of the known security issues.
-      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 for the 110 services, "about half", the software at the edge and their own part in it
-    - kind: work
-      label: Changed
-      text: Our cloud setup, which moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
-      source: LinkedIn profile, principal engineer role
+      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the years
     - kind: work
       label: Added
       text: An experiment in packing more than fifty of our services into a single container, to make deployment simpler and get everything up and running faster. I built the part that starts them in the right order, since some of them depend on others.
-      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the reason
+      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the years and the reason
     - kind: life
       label: Added
       text: Videos on my YouTube channel about [the state of Java in 2023](https://www.youtube.com/watch?v=M5YR_E989BU), [Spring AI](https://www.youtube.com/watch?v=03wSWsQrtBU), and [running AI models on your own computer](https://www.youtube.com/watch?v=LMWgC___epE). I made them between December 2023 and October 2024.
@@ -226,8 +226,8 @@
       source: Résumé, December 2026
     - kind: life
       label: Added
-      text: A research paper about working out someone's personality from their Twitter profile, presented at a conference in December 2016.
-      source: Résumé, December 2026
+      text: A [research paper](https://researcher.manipal.edu/p/en/research-outputs/personality-detection-by-analysis-of-twitter-profiles) about working out someone's personality from their Twitter profile, presented at a conference in December 2016.
+      source: Résumé, December 2026, and https://researcher.manipal.edu/p/en/research-outputs/personality-detection-by-analysis-of-twitter-profiles, which is linked because the publisher's page didn't load on 2026-12-28
 
 2012:
   title: 2012 to 2015

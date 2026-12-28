@@ -1,17 +1,26 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const folder = 'src/content/projects';
 
 // Read from the content files, so rewording a page can't break a test.
 const projects = readdirSync(folder).map((file) => {
-  const content = readFileSync(`${folder}/${file}`, 'utf8');
+  const content = readFileSync(`${folder}/${file}`, 'utf8').replaceAll('\r\n', '\n');
+  const summary = content.split(/^summary:\n/m)[1]?.split(/^\w/m)[0] ?? '';
+  const values = (field: string) =>
+    [...summary.matchAll(new RegExp(`^[ -]+${field}: (.+)$`, 'gm'))].map((match) => match[1]);
   return {
     path: `/projects/${file.replace(/\.md$/, '')}/`,
     name: content.match(/^name: (.+?)\s*$/m)![1],
-    changes: [...content.matchAll(/^\s+- label: /gm)].length,
+    changes: [...content.matchAll(/^\s+- label: (Added|Changed|Fixed|Removed)$/gm)].length,
+    hasDrawing: /^  drawing:$/m.test(content),
+    // What only the page with every project shows.
+    audience: values('audience')[0],
+    broke: values('broke')[0],
+    links: values('label').map((label, at) => ({ label, href: values('href')[at] })),
   };
 });
+const withPictures = projects.filter(({ hasDrawing }) => !hasDrawing);
 
 const main = (page: Page) => page.getByRole('main');
 
@@ -56,6 +65,78 @@ test.describe('/projects/ with JavaScript off', () => {
     }
   });
 
+  test('starts with its own opening, and has its own description', async ({ page }) => {
+    const description = page.locator('meta[name="description"]');
+    await page.goto('/work/');
+    const general = (await description.getAttribute('content'))!;
+    await page.goto('/projects/');
+    const opening = main(page).locator('h1 + p');
+    await expect(opening).toHaveText(/^These are things I've built, mostly for friends and family\./);
+    expect((await opening.boundingBox())!.y).toBeLessThan(
+      (await main(page).getByRole('list').first().boundingBox())!.y,
+    );
+    await expect(description).toHaveAttribute('content', /^Things I've built, .+ a family tree/);
+    await expect(description).not.toHaveAttribute('content', general);
+  });
+
+  test("says who each project is for and what broke, and has its links, which the home page doesn't", async ({
+    page,
+  }) => {
+    for (const { path, audience, broke, links } of projects) {
+      await page.goto('/projects/');
+      const project = main(page).locator('li').filter({ has: page.locator(`a[href="${path}"]`) });
+      await expect(project.locator('dt')).toHaveText(["Who it's for", 'What broke']);
+      await expect(project.locator('dd')).toHaveText([audience, broke]);
+
+      expect(links.at(-1)!.label).toBe('Code');
+      const shown = project.locator('.links').getByRole('link');
+      await expect(shown).toHaveText(links.map(({ label }) => `${label} opens in a new tab`));
+      for (const [at, { href }] of links.entries()) {
+        const link = shown.nth(at);
+        await expect(link).toHaveAttribute('href', href);
+        await link.scrollIntoViewIfNeeded();
+        const box = (await link.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(40);
+        // The rest of a project leads to its page, but a tap here has to reach this link.
+        const reached = await link.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+        });
+        expect(reached, `${href} is covered`).toBe(true);
+      }
+
+      // Each address is on the site already, on the project's page or in its changelog entry.
+      const known: (string | null)[] = [];
+      for (const place of [path, '/changelog/']) {
+        await page.goto(place);
+        known.push(
+          ...(await main(page)
+            .locator('a')
+            .evaluateAll((all) => all.map((link) => link.getAttribute('href')))),
+        );
+      }
+      expect(known).toEqual(expect.arrayContaining(links.map(({ href }) => href)));
+    }
+
+    await page.goto('/');
+    await expect(page.locator('#projects dt')).toHaveCount(0);
+    await expect(page.locator('#projects .links')).toHaveCount(0);
+  });
+
+  test('on paper, each link has its address', async ({ page }) => {
+    await page.goto('/projects/');
+    await page.emulateMedia({ media: 'print' });
+    const printed = await main(page)
+      .locator('.links li')
+      .evaluateAll((all) => all.map((link) => getComputedStyle(link, '::after').content));
+    const addresses = projects.flatMap(({ links }) => links.map(({ href }) => href));
+    expect(addresses).not.toEqual([]);
+    expect(printed).toHaveLength(addresses.length);
+    expect(printed.toSorted()).toEqual(
+      addresses.map((href) => `" ${href.replace('https://', '')}"`).toSorted(),
+    );
+  });
+
   test('shows a picture for every project', async ({ page }) => {
     await page.goto('/projects/');
     const pictures = main(page).locator('li :is(img, svg[role="img"])').filter({ visible: true });
@@ -66,6 +147,21 @@ test.describe('/projects/ with JavaScript off', () => {
       await expect.poll(width).toBeGreaterThan(0);
     }
   });
+});
+
+test('with room, the text of a project lines up with its changelog', async ({ page }) => {
+  const left = async (selector: string) =>
+    Math.round((await main(page).locator(selector).first().boundingBox())!.x);
+  for (const { path } of projects) {
+    for (const width of [768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      expect(await left('.part p'), `${path} at ${width}`).toBe(await left('.log .label'));
+      expect(await left('.part h2')).toBe(await left('.log h3'));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await left('.part p'), `${path} on a phone`).toBe(await left('.part h2'));
+  }
 });
 
 test('a phone gets a closer crop of the pictures with small writing', async ({ page }) => {
@@ -85,7 +181,7 @@ test('a phone gets a closer crop of the pictures with small writing', async ({ p
 
 test('on paper, the picture has its border on all four sides', async ({ page }) => {
   await page.emulateMedia({ media: 'print' });
-  for (const { path } of projects) {
+  for (const { path } of withPictures) {
     await page.goto(path);
     const picture = main(page).getByRole('img');
     // An outline is drawn on top, where the picture can't cover it.
@@ -100,7 +196,32 @@ test('on paper, the picture has its border on all four sides', async ({ page }) 
   }
 });
 
-for (const { path, name, changes } of projects) {
+test("Architect-Typist's page has the drawing from the home page, with its own caption", async ({ page }) => {
+  const read = async (from: Locator) => {
+    const drawing = from.locator('svg[role="img"]').filter({ visible: true });
+    await expect(drawing).toHaveCount(1);
+    return {
+      described: await drawing.getAttribute('aria-label'),
+      words: await drawing.locator('text').allTextContents(),
+    };
+  };
+  await page.goto('/');
+  const home = await read(page.locator('#projects'));
+  await page.goto('/projects/architect-typist/');
+  const figure = main(page).locator('figure');
+  expect(await read(figure)).toEqual(home);
+  expect(home.described).toMatch(/\S/);
+  await expect(figure.locator('img')).toHaveCount(0);
+  await expect(figure.locator('figcaption')).toHaveText(
+    "This is the order I work in. The coding agent is told not to start building until I've approved the plan.",
+  );
+  // Big enough to read.
+  for (const word of await figure.locator('text').filter({ visible: true }).all()) {
+    expect((await word.boundingBox())!.height).toBeGreaterThanOrEqual(16);
+  }
+});
+
+for (const { path, name, changes, hasDrawing } of projects) {
   test.describe(path, () => {
     test.describe('with JavaScript off', () => {
       test.use({ javaScriptEnabled: false });
@@ -127,6 +248,7 @@ for (const { path, name, changes } of projects) {
       });
 
       test('shows a described picture that opens at full size', async ({ page }) => {
+        test.skip(hasDrawing, 'A drawing is as sharp at any size, so it has nothing to open.');
         await page.goto(path);
         const picture = main(page).getByRole('img');
         await expect(picture).toHaveAttribute('alt', /\S/);
@@ -140,12 +262,12 @@ for (const { path, name, changes } of projects) {
         expect(response.headers()['content-type']).toMatch(/^image\//);
       });
 
-      test('links its repo, and goes back to the changelog', async ({ page }) => {
+      test('links its repo, and goes back to all the projects', async ({ page }) => {
         await page.goto(path);
         const repo = main(page).locator('a[href^="https://github.com/aakarshsingh/"]');
         await expect(repo).not.toHaveCount(0);
-        await main(page).getByRole('link', { name: "Aakarsh Singh's changelog" }).click();
-        await expect(page).toHaveURL('/changelog/');
+        await main(page).getByRole('link', { name: 'All projects', exact: true }).click();
+        await expect(page).toHaveURL('/projects/');
       });
     });
 

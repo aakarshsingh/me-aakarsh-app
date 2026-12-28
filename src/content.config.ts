@@ -5,6 +5,9 @@ import { z } from 'astro/zod';
 import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
+const links = z
+  .array(z.strictObject({ label: text, href: z.url({ protocol: /^https$/ }) }))
+  .min(1);
 
 const changelog = defineCollection({
   loader: file('src/content/changelog.yaml'),
@@ -17,13 +20,16 @@ const site = defineCollection({
     name: text,
     description: text,
     intro: z.array(linkedText).min(1),
+    printing: text,
     howChangesGetMade: z.strictObject({ heading: text, paragraphs: z.array(linkedText).min(1) }),
     knownIssues: z.strictObject({ heading: text, items: z.array(linkedText).min(1) }),
-    links: z.array(z.strictObject({ label: text, href: z.url({ protocol: /^https$/ }) })).min(1),
+    links,
   }),
 });
 
 const paragraphs = z.array(linkedText).min(1);
+const steps = z.strictObject({ note: text, steps: z.array(text).min(1) });
+const drawing = z.strictObject({ alt: text, mine: steps, after: steps, shared: steps, source: text });
 
 // Every part is required, so a page can't be built without one.
 const projects = defineCollection({
@@ -33,16 +39,21 @@ const projects = defineCollection({
       name: text,
       description: text,
       intro: paragraphs,
-      picture: z.strictObject({
-        src: image(),
-        // A closer crop for phones, when the writing in the picture is small.
-        phone: image().optional(),
-        alt: text,
-        caption: text,
-      }),
+      picture: z.union([
+        z.strictObject({
+          src: image(),
+          // A closer crop for phones, when the writing in the picture is small.
+          phone: image().optional(),
+          alt: text,
+          caption: text,
+        }),
+        z.strictObject({ drawing, caption: text }),
+      ]),
       audience: paragraphs,
       decision: paragraphs,
       broke: paragraphs,
+      // For the page with every project.
+      summary: z.strictObject({ audience: text, broke: text, links }),
       changelog: z
         .array(
           z.strictObject({
@@ -72,7 +83,8 @@ const highlights = z.strictObject({
   highlights: z.array(named).min(1),
 });
 
-// Only what the landing page says that no other file does.
+// Only what the landing page says that no other file does, and the words around the
+// lists on /skills/ and /projects/.
 const landing = defineCollection({
   loader: file('src/content/landing.yaml'),
   schema: ({ image }) =>
@@ -95,6 +107,7 @@ const landing = defineCollection({
         notWork: highlights,
       }),
       skills: z.strictObject({ link: text, description: sourced }),
+      projectsPage: z.strictObject({ opening: sourced, description: sourced }),
       projects: z
         .array(
           z.strictObject({
@@ -103,15 +116,6 @@ const landing = defineCollection({
             text: sourced.optional(),
             // Left out when the picture on the project's own page fits here too.
             picture: image().optional(),
-            drawing: z
-              .strictObject({
-                alt: text,
-                mine: z.strictObject({ note: text, steps: z.array(text).min(1) }),
-                after: z.strictObject({ note: text, steps: z.array(text).min(1) }),
-                shared: z.strictObject({ note: text, steps: z.array(text).min(1) }),
-                source: text,
-              })
-              .optional(),
           }),
         )
         .min(1),
