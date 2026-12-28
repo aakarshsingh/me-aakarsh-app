@@ -2,51 +2,29 @@
 // The landing page. It takes its words from the other content files where it can,
 // and landing.yaml has the rest.
 import { getCollection, getEntry } from 'astro:content';
-import { getImage, Image } from 'astro:assets';
+import { Image } from 'astro:assets';
+import Projects from '../components/Projects.astro';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
 import { selectPeriods } from '../lib/changelog.ts';
 
 const { name, intro, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!.data;
 const landing = (await getEntry('landing', 'landing'))!.data;
-const { title, description, photo, sections, work } = landing;
+const { title, description, photo, sections, now } = landing;
+const { skills } = (await getEntry('skills', 'skills'))!.data;
+// Each leads to its own half of the changelog.
+const parts = [
+  { id: 'work', href: '/work/', ...now.work },
+  { id: 'not-work', href: '/not-work/', ...now.notWork },
+];
 const periods = selectPeriods(await getCollection('changelog'));
 
 // The last paragraph is about the changelog, so it goes with that section.
 const opening = intro.slice(0, -1);
 const aboutChangelog = intro.at(-1)!;
 
-/** What a project's changelog entry says after its name. */
-function introduction(id: string, project: string): string {
-  const start = `[${project}](/projects/${id}/), `;
-  const entry = periods.flatMap(({ entries }) => entries).find(({ text }) => text.startsWith(start));
-  if (!entry) throw new Error(`Give ${id} a text in landing.yaml. No changelog entry starts with it.`);
-  const words = entry.text.slice(start.length);
-  return words[0].toUpperCase() + words.slice(1);
-}
-
-/** Splits a note into lines that fit beside the steps on a phone. */
-function lines(note: string, longest: number): string[] {
-  return note.split(' ').reduce<string[]>((all, word) => {
-    const joined = `${all.at(-1)} ${word}`;
-    return all.length && joined.length <= longest ? [...all.slice(0, -1), joined] : [...all, word];
-  }, []);
-}
-
-const projects = await Promise.all(
-  landing.projects.map(async ({ project, text, picture, drawing }) => {
-    const { id, data } = (await getEntry(project))!;
-    const crop = data.picture.phone;
-    return {
-      href: `/projects/${id}/`,
-      name: data.name,
-      text: text?.text ?? introduction(id, data.name),
-      picture: picture ?? data.picture.src,
-      crop: crop && (await getImage({ src: crop, widths: [560, crop.width] })),
-      drawing,
-    };
-  }),
-);
+/** Keeps a number on the same line as the word before it, such as Java 17. */
+const whole = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
 
 const entries = landing.changelog.entries.map(({ period, starts }) => {
   const found = periods.find(({ id }) => id === period.id);
@@ -75,25 +53,55 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     </div>
   </div>
 
-  <section id="work">
+  <section id="now">
     <div class="inner">
-      <div class="head">
-        <h2>{sections.work}</h2>
-        <a href="/work/">{work.link}</a>
+      <div class="head dated">
+        <h2>{now.heading}</h2>
+        <span>{now.date}</span>
       </div>
       <div class="two">
         {
-          work.stories.map(({ heading, text }) => (
-            <div>
+          parts.map(({ id, href, heading, link, highlights }) => (
+            <div id={id}>
               <h3>{heading}</h3>
+              {highlights.map(({ name, text }) => (
+                <div class="highlight">
+                  <h4>{name}</h4>
+                  <p>
+                    <SiteLink text={text} />
+                  </p>
+                </div>
+              ))}
+              <a class="rest" href={href}>
+                {link}
+              </a>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="inner">
+      <div class="head">
+        <h2>{sections.skills}</h2>
+        <a href="/skills/">{landing.skills.link}</a>
+      </div>
+      <div class="two all">
+        {
+          skills.map(({ id, name, short }) => (
+            <div>
+              <h3>
+                <a href={`/skills/#${id}`}>{name}</a>
+              </h3>
               <p>
-                <SiteLink text={text} />
+                <SiteLink text={whole(short)} />
               </p>
             </div>
           ))
         }
       </div>
-      <p class="since"><SiteLink text={work.since.text} /></p>
     </div>
   </section>
 
@@ -115,133 +123,7 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
   <section id="projects">
     <div class="inner">
       <div class="head"><h2>{sections.projects}</h2></div>
-      <ul class="projects" role="list">
-        {
-          projects.map(({ href, name, text, picture, crop, drawing }, index) => (
-            <li>
-              <h3>
-                <a href={href}>{name}</a>
-              </h3>
-              <div class="picture">
-                {drawing ? (
-                  <>
-                    <svg class="wide" viewBox="0 0 560 315" role="img" aria-label={drawing.alt}>
-                      {[...drawing.mine.steps, ...drawing.after.steps, ...drawing.shared.steps].map(
-                        (step, at, steps) => (
-                          <>
-                            {at > 0 && <path class="line" d={`M${at * 108 + 8} 182h6`} />}
-                            <rect class="line" x={at * 108 + 14} y="150" width="102" height="64" rx="4" />
-                            {step.split(' ').map((word, line, words) => (
-                              <text
-                                class="step"
-                                x={at * 108 + 65}
-                                y={188 + (line - (words.length - 1) / 2) * 22}
-                                text-anchor="middle"
-                              >
-                                {word}
-                              </text>
-                            ))}
-                            {at < drawing.mine.steps.length && (
-                              <>
-                                <path class="stem" d={`M${at * 108 + 65} 150V124`} />
-                                <circle cx={at * 108 + 65} cy="112" r="12" />
-                                <path class="tick" d={`M${at * 108 + 59} 112l5 5 8-10`} />
-                              </>
-                            )}
-                            {/* My note leads to a shared step from above, and the AI's from below. */}
-                            {at >= steps.length - drawing.shared.steps.length && (
-                              <path class="stem" d={`M${at * 108 + 65} 150V92`} />
-                            )}
-                          </>
-                        ),
-                      )}
-                      <text class="note mine" x="14" y="76">
-                        {drawing.mine.note}
-                      </text>
-                      <text class="note mine" x="548" y="76" text-anchor="end">
-                        {drawing.shared.note}
-                      </text>
-                      <path class="line" d={`M${drawing.mine.steps.length * 108 + 14} 224v8H548v-8`} />
-                      <text class="note" x="548" y="262" text-anchor="end">
-                        {drawing.after.note}
-                      </text>
-                    </svg>
-                    <svg class="tall" viewBox="0 0 312 286" role="img" aria-label={drawing.alt}>
-                      {[...drawing.mine.steps, ...drawing.after.steps, ...drawing.shared.steps].map(
-                        (step, at) => (
-                          <>
-                            {at > 0 && <path class="line" d={`M98 ${at * 48 + 2}v10`} />}
-                            <rect class="line" x="38" y={at * 48 + 12} width="120" height="38" rx="4" />
-                            <text class="step" x="98" y={at * 48 + 36.5} text-anchor="middle">
-                              {step}
-                            </text>
-                            {at < drawing.mine.steps.length && (
-                              <>
-                                <path class="stem" d={`M26 ${at * 48 + 31}h12`} />
-                                <circle cx="17" cy={at * 48 + 31} r="9.5" />
-                                <path class="tick" d={`M12.4 ${at * 48 + 31}l3.8 3.8 6-7.4`} />
-                              </>
-                            )}
-                          </>
-                        ),
-                      )}
-                      <path class="stem" d={`M164 13h7V${drawing.mine.steps.length * 48 + 1}h-7`} />
-                      {lines(drawing.mine.note, 16).map((line, at, all) => (
-                        <text
-                          class="note mine"
-                          x="180"
-                          y={drawing.mine.steps.length * 24 + 12.5 + (at - (all.length - 1) / 2) * 21}
-                        >
-                          {line}
-                        </text>
-                      ))}
-                      <path class="line" d={`M164 ${drawing.mine.steps.length * 48 + 13}h7V241h-7`} />
-                      {lines(drawing.after.note, 16).map((line, at, all) => (
-                        <text
-                          class="note"
-                          x="180"
-                          y={drawing.mine.steps.length * 24 + 132.5 + (at - (all.length - 1) / 2) * 21}
-                        >
-                          {line}
-                        </text>
-                      ))}
-                      <path class="stem" d="M98 242v14" />
-                      <text class="note mine" x="98" y="273" text-anchor="middle">
-                        {drawing.shared.note}
-                      </text>
-                    </svg>
-                  </>
-                ) : (
-                  <picture>
-                    {crop && (
-                      <source
-                        media="(max-width: 35em)"
-                        srcset={crop.srcSet.attribute}
-                        sizes="100vw"
-                        width={crop.attributes.width}
-                        height={crop.attributes.height}
-                      />
-                    )}
-                    <Image
-                      src={picture}
-                      alt=""
-                      widths={index === 0 ? [400, 800, 1200, 1600] : [400, 560, 800, 1120]}
-                      sizes={
-                        index === 0
-                          ? '(max-width: 40em) 100vw, 46rem'
-                          : '(max-width: 40em) 100vw, 32rem'
-                      }
-                    />
-                  </picture>
-                )}
-              </div>
-              <p>
-                <SiteLink text={text} />
-              </p>
-            </li>
-          ))
-        }
-      </ul>
+      <Projects heading="h3" />
     </div>
   </section>
 
@@ -332,10 +214,10 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     padding: 0.5rem 0;
   }
 
-  /* One column when there isn't room for two, also with larger text. */
+  /* Never more than two columns, and one when there isn't room, also with larger text. */
   .two {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 40%)), 1fr));
     gap: 2rem 4rem;
   }
 
@@ -343,17 +225,60 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     margin-bottom: 0;
   }
 
+  /* A line above each skill. With an odd number, the last one's line runs all the
+     way across, so its row looks finished. */
+  .all {
+    row-gap: 1.5rem;
+  }
+
+  .all > div {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .all > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   /* Known issues has its own heading, so it's as far away as the next section. */
   #how-i-work .two {
     row-gap: 3rem;
   }
 
-  /* About all of the work, so a line keeps it apart from the last story. */
-  .since {
-    margin: 1.5rem 0 0;
-    padding-top: 1.25rem;
-    max-width: none;
-    border-top: 1px solid var(--line);
+  /* The date goes with the heading, not across from it like a link. */
+  .dated {
+    justify-content: flex-start;
+  }
+
+  .dated span {
+    color: var(--quiet);
+  }
+
+  /* As on the changelog page, each half has a line under its heading. */
+  #now h3 {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ink);
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  h4 {
+    margin: 0 0 0.375rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--heading);
+  }
+
+  .highlight + .highlight {
+    margin-top: 1.5rem;
+  }
+
+  .rest {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0;
   }
 
   .issues {
@@ -363,159 +288,6 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
 
   .issues li + li {
     margin-top: 0.4375rem;
-  }
-
-  /* Its layout depends on its own width and text size, also on paper. */
-  .projects {
-    container-type: inline-size;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* The picture on the left, with the name and the words beside it. */
-  .projects li {
-    position: relative;
-    display: grid;
-    grid-template:
-      'picture .' 1fr
-      'picture name' auto
-      'picture text' auto
-      'picture .' 1fr / minmax(0, 5fr) minmax(0, 7fr);
-    column-gap: 2.5rem;
-    padding: 2rem 0;
-  }
-
-  .projects li:first-child {
-    grid-template-columns: minmax(0, 9fr) minmax(0, 5fr);
-    padding-top: 0.5rem;
-  }
-
-  .projects li:last-child {
-    padding-bottom: 0;
-  }
-
-  .projects li + li {
-    border-top: 1px solid var(--line);
-  }
-
-  .projects h3 {
-    grid-area: name;
-  }
-
-  /* The whole of a project can be clicked, but it's still one link. */
-  .projects h3 a::after {
-    position: absolute;
-    inset: 0;
-    content: '';
-  }
-
-  .projects p {
-    grid-area: text;
-    margin: 0;
-  }
-
-  .picture {
-    grid-area: picture;
-    align-self: start;
-    border: 1px solid var(--line);
-  }
-
-  .picture :is(img, svg) {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .picture img {
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  svg {
-    font-family: inherit;
-  }
-
-  svg .line {
-    fill: none;
-    stroke: var(--ink);
-  }
-
-  svg .step {
-    font-size: 19px;
-    fill: var(--ink);
-  }
-
-  svg .note {
-    font-size: 23px;
-    fill: var(--ink);
-  }
-
-  svg .mine {
-    fill: var(--link);
-  }
-
-  svg circle {
-    fill: var(--link);
-  }
-
-  svg .stem {
-    fill: none;
-    stroke: var(--link);
-  }
-
-  svg .tick {
-    fill: none;
-    stroke: #fff;
-    stroke-width: 2;
-  }
-
-  /* Top to bottom, for where the wide one is too small to read. */
-  .tall {
-    max-width: 24rem;
-  }
-
-  .tall .step {
-    font-size: 16.5px;
-  }
-
-  .tall .note {
-    font-size: 16px;
-  }
-
-  .picture > .tall {
-    display: none;
-  }
-
-  @container (max-width: 52em) {
-    .picture > .wide {
-      display: none;
-    }
-
-    .picture > .tall {
-      display: block;
-    }
-  }
-
-  @container (max-width: 38em) {
-    .projects li,
-    .projects li:first-child {
-      grid-template: 'name' 'picture' 'text' / minmax(0, 1fr);
-      padding: 1.5rem 0;
-    }
-
-    .projects li:first-child {
-      padding-top: 0;
-    }
-
-    .projects li:last-child {
-      padding-bottom: 0;
-    }
-
-    .projects p {
-      margin-top: 0.75rem;
-    }
   }
 
   .log {
@@ -602,13 +374,6 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     }
   }
 
-  /* The closer crop shows whole. */
-  @media (max-width: 35em) {
-    .picture source + img {
-      aspect-ratio: auto;
-    }
-  }
-
   @media print {
     section,
     .hero {
@@ -616,12 +381,14 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     }
 
     .head,
-    h3 {
+    h3,
+    h4 {
       break-after: avoid;
     }
 
-    .projects li {
-      padding: 1rem 0;
+    .two > div,
+    .highlight {
+      break-inside: avoid;
     }
   }
 </style>

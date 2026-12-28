@@ -41,8 +41,10 @@
     break-after: avoid;
   }
 
-  /* A period stays on one page, so its entries are never far from their year. */
+  /* A period stays on one page, so its entries are never far from their year. So
+     does a skill, with its proof. */
   .period,
+  .skill,
   li,
   figure {
     break-inside: avoid;

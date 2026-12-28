@@ -30,7 +30,7 @@ changelog:
   - title: October 2026
     entries:
       - label: Fixed
-        text: The Hindi spellings that an AI suggests when you type a name in English. They had [stopped working in June](https://github.com/aakarshsingh/katari-vanshavali/commit/09d3014), and the page only said that they were unavailable.
+        text: The Hindi spellings that Claude suggests when you type a name in English. They had [stopped working in June](https://github.com/aakarshsingh/katari-vanshavali/commit/09d3014), and the page only said that they were unavailable.
         source: https://github.com/aakarshsingh/katari-vanshavali/commit/09d3014
   - title: June 2026
     entries:

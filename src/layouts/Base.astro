@@ -22,19 +22,22 @@ interface Props {
 const site = (await getEntry('site', 'site'))!.data;
 const { title, wholeTitle, description = site.description, wide, skipTo = 'content' } = Astro.props;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
-// Each leads to a section of the landing page.
+// How I work leads to a section of the landing page. The others have their own pages.
 const siteLinks = [
-  { id: 'work', name: sections.work },
-  { id: 'how-i-work', name: sections.howIWork },
-  { id: 'projects', name: sections.projects },
-  { id: 'changelog', name: sections.changelog },
+  { href: '/work/', name: sections.work },
+  { href: '/skills/', name: sections.skills },
+  { href: '/#how-i-work', name: sections.howIWork },
+  { href: '/projects/', name: sections.projects },
+  { href: '/changelog/', name: sections.changelog },
 ];
 const fullTitle = wholeTitle ?? (title ? `${title} | ${site.name}` : site.name);
 
 // The picture that apps show with a link. scripts/share-images.ts makes one for
-// each project and one for everything else. Apps need its full address.
+// each project, one for the skills and one for everything else. Apps need its
+// full address.
 const project = Astro.url.pathname.match(/^\/projects\/([^/]+)\//)?.[1];
-const shareImage = new URL(`/share/${project ?? 'changelog'}.png`, Astro.site).href;
+const shared = project ?? (Astro.url.pathname === '/skills/' ? 'skills' : 'changelog');
+const shareImage = new URL(`/share/${shared}.png`, Astro.site).href;
 const shareImageAlt = `A sheet of writing paper with the name ${project ? title : site.name} in large letters.`;
 
 // Railway sets this name while it builds. Anything other than production stays
@@ -68,7 +71,7 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
       <nav class="inner" aria-label="Site">
         <a class="home" href="/">{site.name}</a>
         <ul role="list">
-          {siteLinks.map(({ id, name }) => <li><a href={`/#${id}`}>{name}</a></li>)}
+          {siteLinks.map(({ href, name }) => <li><a href={href}>{name}</a></li>)}
         </ul>
       </nav>
     </header>
@@ -118,7 +121,6 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
     padding-block: 0.375rem;
   }
 
-  /* Close enough for all four to share a line on a phone. */
   nav ul {
     gap: 0 1.25rem;
   }
@@ -137,6 +139,16 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
   nav .home:visited {
     font-weight: 600;
     color: var(--heading);
+  }
+
+  /* Small and close enough for all five to share a line on a phone. */
+  @media (max-width: 35em) {
+    nav ul {
+      flex: 1 1 100%;
+      justify-content: space-between;
+      gap: 0 0.5rem;
+      font-size: 0.9375rem;
+    }
   }
 
   @media print {

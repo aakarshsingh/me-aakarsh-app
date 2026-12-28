@@ -1,0 +1,229 @@
+---
+// What I can do, how recent it is and where I did it, from skills.yaml. It has the
+// changelog's layout, so the two match when they're printed together.
+import { getEntry } from 'astro:content';
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+
+const site = (await getEntry('site', 'site'))!.data;
+const { sections, skills: words } = (await getEntry('landing', 'landing'))!.data;
+const { overview, skills, learning } = (await getEntry('skills', 'skills'))!.data;
+
+/** Keeps a number on the same line as the word before it, such as Java 17. */
+const whole = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
+
+/** For paper, which can't be clicked. */
+function printed(href: string): string {
+  const { host, pathname, search, hash } = new URL(href, Astro.site);
+  return host + pathname + search + hash;
+}
+---
+
+<Base title={sections.skills} description={words.description.text}>
+  <h1>{site.name}</h1>
+  <p><SiteLink text={words.description.text} /></p>
+
+  <p class="overview"><SiteLink text={whole(overview.text)} /></p>
+
+  <h2>{sections.skills}</h2>
+  {
+    skills.map(({ id, name, text, tools, lastUsed, themes, proof }) => (
+      <section class="skill" id={id}>
+        <h3>
+          {name} <small>Most recently in {lastUsed}</small>
+        </h3>
+        <div>
+          <p>
+            <SiteLink text={whole(text)} />
+          </p>
+          {themes && (
+            <dl class="themes">
+              {themes.map((theme) => (
+                <div>
+                  <dt>{theme.name}</dt>
+                  <dd>
+                    <SiteLink text={whole(theme.text)} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <dl class="facts">
+            {tools && (
+              <div>
+                <dt>Tools</dt>
+                <dd>{tools.map(whole).join(', ')}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Where</dt>
+              <dd>
+                <ul class="proof" role="list">
+                  {proof.map(({ text, href }) => (
+                    <li data-address={printed(href)}>
+                      <SiteLink text={`[${text}](${href})`} />
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    ))
+  }
+
+  {
+    learning && (
+      <>
+        <h2>Still learning</h2>
+        {learning.map(({ name, text }) => (
+          <section class="skill">
+            <h3>{name}</h3>
+            <div>
+              <p>
+                <SiteLink text={whole(text)} />
+              </p>
+            </div>
+          </section>
+        ))}
+      </>
+    )
+  }
+</Base>
+
+<style>
+  .overview {
+    margin: 2rem 0 0;
+    padding: 1.5rem 0 1.625rem;
+    max-width: none;
+    border-block: 3px double var(--ink);
+    font-size: 1.875rem;
+    line-height: 1.42;
+    letter-spacing: -0.01em;
+    color: var(--quiet);
+  }
+
+  /* Dark even after a visit, because the tools are what should stand out. */
+  .overview :global(a) {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration-color: var(--link);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .overview :global(a:hover) {
+    text-decoration-thickness: 3px;
+  }
+
+  h2 {
+    margin-top: 3.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .skill {
+    display: grid;
+    grid-template-columns: var(--year) minmax(0, 1fr);
+    padding: 1.25rem 0 1.3125rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  h3 {
+    padding-right: 1.5rem;
+    line-height: 1.35;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--quiet);
+  }
+
+  .skill p {
+    max-width: 38em;
+  }
+
+  .skill p:last-child {
+    margin-bottom: 0;
+  }
+
+  dl,
+  dd,
+  .proof {
+    margin: 0;
+    padding: 0;
+  }
+
+  .themes {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+    max-width: 38em;
+  }
+
+  .themes dt {
+    font-weight: 600;
+  }
+
+  .facts {
+    display: grid;
+    gap: 0.4375rem;
+  }
+
+  /* As in the changelog, the text moves below its label when there isn't room. */
+  .facts > div {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .facts dt {
+    flex: 0 0 5rem;
+    color: var(--quiet);
+  }
+
+  .facts dd {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 38em;
+  }
+
+  .proof {
+    display: grid;
+    gap: 0.4375rem;
+    list-style: none;
+  }
+
+  @media print {
+    .overview {
+      margin-top: 1rem;
+      padding: 0.75rem 0 0.875rem;
+      font-size: 1.625rem;
+      line-height: 1.35;
+      break-inside: avoid;
+    }
+
+    .proof li::after {
+      content: attr(data-address);
+      display: block;
+      color: var(--quiet);
+    }
+  }
+
+  @media (max-width: 35em) {
+    .overview {
+      padding: 1.125rem 0 1.25rem;
+      /* Smaller only when very large text would push a tool's name off its line. */
+      font-size: min(1.4375rem, 17cqi);
+      line-height: 1.45;
+    }
+
+    .skill {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+  }
+</style>

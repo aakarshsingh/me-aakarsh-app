@@ -29,6 +29,45 @@ test('the five projects have pages, and the changelog links to each', async ({ p
   }
 });
 
+test.describe('/projects/ with JavaScript off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('has every project, as the home page does, and links to each page', async ({ page }) => {
+    await page.goto('/');
+    const names = await page.locator('#projects h3').allInnerTexts();
+    const texts = await page.locator('#projects li p').allInnerTexts();
+    expect(names).toHaveLength(projects.length);
+
+    const response = await page.goto('/projects/');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle('Projects | Aakarsh Singh');
+    await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Projects');
+    // The same order and words, one heading level higher.
+    await expect(main(page).getByRole('heading', { level: 2 })).toHaveText(names);
+    expect(await main(page).locator('li p').allInnerTexts()).toEqual(texts);
+
+    for (const { path, name } of projects) {
+      await page.goto('/projects/');
+      const link = main(page).locator(`a[href="${path}"]`);
+      await expect(link).toHaveCount(1);
+      await link.click();
+      await expect(page).toHaveURL(path);
+      await expect(main(page).getByRole('heading', { level: 1 })).toHaveText(name);
+    }
+  });
+
+  test('shows a picture for every project', async ({ page }) => {
+    await page.goto('/projects/');
+    const pictures = main(page).locator('li :is(img, svg[role="img"])').filter({ visible: true });
+    await expect(pictures).toHaveCount(projects.length);
+    for (const picture of await main(page).locator('li img').all()) {
+      await picture.scrollIntoViewIfNeeded();
+      const width = () => picture.evaluate((img: HTMLImageElement) => img.naturalWidth);
+      await expect.poll(width).toBeGreaterThan(0);
+    }
+  });
+});
+
 test('a phone gets a closer crop of the pictures with small writing', async ({ page }) => {
   for (const name of ['bill-splitter', 'qui7']) {
     await page.goto(`/projects/${name}/`);
@@ -41,6 +80,23 @@ test('a phone gets a closer crop of the pictures with small writing', async ({ p
     else await expect.poll(shown).not.toMatch(crop);
     // Either way, it opens the whole picture.
     await expect(main(page).locator('figure a')).not.toHaveAttribute('href', crop);
+  }
+});
+
+test('on paper, the picture has its border on all four sides', async ({ page }) => {
+  await page.emulateMedia({ media: 'print' });
+  for (const { path } of projects) {
+    await page.goto(path);
+    const picture = main(page).getByRole('img');
+    // An outline is drawn on top, where the picture can't cover it.
+    await expect(picture).toHaveCSS('outline-style', 'solid');
+    await expect(picture).toHaveCSS('outline-width', '1px');
+    await expect(picture).toHaveCSS('outline-offset', '-1px');
+    // The page cuts off a line that touches its right edge.
+    const space = await picture.evaluate(
+      (img) => img.closest('figure')!.getBoundingClientRect().right - img.getBoundingClientRect().right,
+    );
+    expect(space, path).toBeGreaterThanOrEqual(1.5);
   }
 });
 

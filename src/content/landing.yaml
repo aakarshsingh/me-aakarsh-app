@@ -15,25 +15,43 @@ landing:
     src: ../assets/aakarsh.jpg
     alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves behind them.
 
-  # Also the links at the top of every page.
+  # Also the links at the top of every page. How I work leads to its section of
+  # the landing page, and the others open their own pages.
   sections:
     work: Work
+    skills: Skills
     howIWork: How I work
     projects: Projects
     changelog: Changelog
 
-  work:
-    link: All my work, year by year
-    stories:
-      - heading: Deciding who can use which API
-        text: The old way of deciding which people and programs can use which API was hard to look after, so it never really caught on, and it couldn't do much for individual users. I designed a new one that all our products can share, and built it with others. It's still rolling out.
-        source: The same entry in changelog.yaml, under 2023
-      - heading: Live updates in patient rooms
-        text: Software that shows information in patient rooms needed live updates from electronic medical records. Our platform sits between the two and passes the data across. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it.
-        source: The same entry in changelog.yaml, under 2019
-    since:
-      text: I joined as an intern in 2016, and I've been a principal application software engineer since October 2023.
-      source: LinkedIn profile, and Aakarsh on 2026-12-27
+  # What I'm doing now. When you change a highlight, change the date as well.
+  now:
+    heading: Currently working on
+    date: December 2026
+    work:
+      heading: Work
+      link: All my work, year by year
+      highlights:
+        - name: Deciding who can use which API
+          text: The old way of deciding which people and programs can use which API was hard to look after, and it never really caught on. I designed a new one that all our products can share, and built it with others. It's rolling out now, and it will eventually be used across our whole platform, which passes data between medical records and the devices and software that hospitals use.
+          source: The same entry in changelog.yaml, under 2026, and Aakarsh on 2026-12-28 for the choice, the wording and what the platform does
+        - name: Refining Architect-Typist
+          text: This is my set of instructions that teaches a coding agent to build software the way I do. Coding agents keep changing, so I keep changing it too. It used to be written around particular tools, and I've reworked it so that it isn't tied to any one of them.
+          source: Its page, https://github.com/aakarshsingh/architect-typist/pull/1, and Aakarsh on 2026-12-28 for the choice and the wording
+    notWork:
+      heading: Not work
+      link: Everything outside work, year by year
+      highlights:
+        - name: QUI7
+          text: This is a live quiz that I built and host, with scoring that works like a Test match in cricket. I keep improving it after real games, and a friend can now write a quiz of their own or host one in my place.
+          source: Its page, pull requests 9, 11 and 15 at https://github.com/aakarshsingh/qui7, and Aakarsh on 2026-12-28 for the choice and the wording
+
+  # The skills themselves are in skills.yaml. The description also starts their page.
+  skills:
+    link: All my skills
+    description:
+      text: These are things I can do, with the year I last did each one and links to where I did it.
+      source: What skills.yaml has for every skill
 
   # The first one is shown large. A project with no `text` uses its entry in
   # changelog.yaml, which has to start with its name as a link and a comma.
@@ -41,17 +59,17 @@ landing:
     - project: qui7
     - project: architect-typist
       text:
-        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the AI writes the code. I wrote it after an AI-written project went wrong, and went better the second time, when I planned it properly.
-        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea
+        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code. I wrote it after I let a coding agent start on a project too soon, and it went wrong. I started again, planned it properly, and it went live.
+        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 for the last two sentences
       drawing:
-        alt: "Five steps in a row: what's needed, design, plan, build and check. The first three are ticked, because I craft and lock these first. Then the AI does the typing. The check is shared, because that's when I try to break it."
+        alt: "Five steps in a row: what's needed, design, plan, build and check. The first three are ticked, because I craft and lock these first. Then the coding agent does the typing. The check is shared, because that's when I try to break it."
         mine:
           note: I craft and lock these first
           steps: [What's needed, Design, Plan]
         after:
-          note: then the AI does the typing
+          note: then the agent does the typing
           steps: [Build]
-        # Mine and the AI's.
+        # Mine and the agent's.
         shared:
           note: then I try to break it
           steps: [Check]
@@ -79,5 +97,7 @@ landing:
         starts: A Java project at work
       - period: "2025"
         starts: All of the code from that project
+      - period: "2025"
+        starts: The same project again
       - period: "2025"
         starts: An Oasis concert

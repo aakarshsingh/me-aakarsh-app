@@ -1,0 +1,115 @@
+# What I can do, and where I did it. The overview is the large text at the top of
+# the page. To add a skill, put it in the list and build. They go from the most
+# recent to the oldest.
+#
+# The build fails when a link in the overview leads to no skill, project or work
+# here. A skill's address is /skills/# and its id.
+#
+#   id        the skill's own address on the page
+#   text      all of it, for the skills page
+#   short     a sentence or two, for the home page. Keep it true to the text
+#   lastUsed  the year I last did it. Use the year of the work itself, because
+#             the years of a job title are too wide
+#   tools     leave this out when there's nothing worth naming
+#   themes    what the industry calls parts of it, and what I did about each
+#   proof     where I did it, as words and an address. The build fails without
+#             one, or when it doesn't know the address. /work/#work-2019 is the
+#             part of the work page that starts in 2019
+#   source    where the facts come from. The build fails without one. It isn't
+#             shown on the page, but this file is public
+
+skills:
+  overview:
+    text: I've built [healthcare software](/work/) since 2016, mostly in [Java](/skills/#java). I've sent live updates through [WebSockets](/skills/#live-updates) and [RabbitMQ](/skills/#live-updates), upgraded older services to [Java 17](/skills/#java) and [Spring Boot 3](/skills/#java), and set up [Oracle Cloud](/skills/#cloud) with [Terraform](/skills/#cloud). A coding agent types most of the code now, but the [system design](/skills/#planning) is still mine, and I wrote a [Claude Code plugin](/projects/architect-typist/) that teaches it to work the way I do.
+    source: The skills below, the opening in site.yaml for 2016 and Java, and Aakarsh on 2026-12-28 for the wording
+
+  skills:
+    - name: Planning work so that a coding agent can write the code
+      id: planning
+      text: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time. That's how I would have worked without one. I skipped it on a project in 2025 that went wrong, and afterwards I wrote it all down as a set of instructions called Architect-Typist. At home I use it as a plugin in Claude Code, and at work I use a version in Codex that's adapted to our work there. I've shared some parts of it with people on my team.
+      short: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time.
+      tools: [Claude Code, Codex]
+      lastUsed: 2026
+      themes:
+        - name: Harness engineering
+          text: This means building everything around a coding agent that keeps it on track, such as its instructions, its memory and the checks that it has to pass. Architect-Typist is the one I built for myself, and it keeps its memory in plain files that I can read and change.
+          source: Architect-Typist's README, and Thoughtworks Technology Radar, volume 35, November 2026, for what the term means
+        - name: Grilling
+          text: This is when the agent questions you about a plan before anything gets built. I built a part of Architect-Typist that does this, one question at a time, and I'm working towards using it regularly.
+          source: Architect-Typist's challenge skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means
+        - name: Avoiding human-in-the-loop theater
+          text: The theater is when a person approves an agent's work without being able to judge it. I built another part of Architect-Typist that asks me about the finished code, to check that I understand it, and I'm working towards using that regularly too.
+          source: Architect-Typist's defend skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means
+        - name: Testing the harness
+          text: Instructions for a coding agent only help if it follows them. Architect-Typist comes with small tests for that, such as whether the agent refuses to start building from a plan that I haven't approved.
+          source: Architect-Typist's evals/README.md, and "Harness quality evaluation" in the same radar
+      proof:
+        - text: Architect-Typist
+          href: /projects/architect-typist/
+        - text: The project that went wrong, and then went better
+          href: /work/#work-2025
+      source: Its page, "How changes get made now" in site.yaml, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-28 for how they use it at home and at work, and for sharing parts of it
+
+    - name: Explaining technical things to other people
+      id: explaining
+      text: I've given talks at work about real-time apps, about how much a modern code editor, or IDE, can do, and about working with coding agents. I've also given a lecture in Manipal on how health systems share data, and made videos about Java and AI.
+      short: I've given talks at work about real-time apps, about how much a modern code editor, or IDE, can do, and about working with coding agents.
+      lastUsed: 2026
+      proof:
+        - text: The talk about working with coding agents
+          href: /work/#work-2026
+        - text: A version of the IDE talk, on YouTube
+          href: https://www.youtube.com/watch?v=wHgK3xAu2fY
+        - text: The lecture, and the talk about real-time apps
+          href: /work/#work-2019
+        - text: A video about the state of Java in 2023
+          href: https://www.youtube.com/watch?v=M5YR_E989BU
+        - text: A video about Spring AI
+          href: https://www.youtube.com/watch?v=03wSWsQrtBU
+      source: The same entries in changelog.yaml, under 2026, 2025, 2023, 2021 and 2019
+
+    - name: Upgrading older Java services
+      id: java
+      text: About 110 of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17 and to version 3 of Spring Boot, which is a popular framework for building services in Java, and I did a lot of the upgrading too. Some of our software runs at the edge, closer to our clients, where the machines still had Java 8. Spring Boot 3 can't run there, so that part stayed off it. We built it with Java 17, but compiled it so that it would still run on Java 8. The upgrade also cleared about half of the known security issues.
+      short: About 110 of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17, and I did a lot of the upgrading too.
+      tools: [Java 17, Spring Boot 3, Jakarta EE 9]
+      lastUsed: 2025
+      proof:
+        - text: The upgrade, in my changelog
+          href: /work/#work-2023
+      source: The same entry in changelog.yaml, under 2023, the LinkedIn profile for Jakarta EE 9 and "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 for the year, the 110 services, "about half", the software at the edge and their own part in it
+
+    - name: Moving software to the cloud
+      id: cloud
+      text: I've worked on two of these moves. In the first, from a private cloud to AWS, I monitored our servers and tuned them through the move. In the second, from AWS to Oracle's own cloud, I automated the setup with Terraform, so that every environment is built from the same code.
+      short: I've worked on two of these moves. In the most recent one, from AWS to Oracle's own cloud, I automated the setup with Terraform, so that every environment is built from the same code.
+      tools: [Terraform, Oracle Cloud Infrastructure, AWS]
+      lastUsed: 2025
+      proof:
+        - text: The move to Oracle's cloud
+          href: /work/#work-2023
+        - text: The move to AWS
+          href: /work/#work-2021
+      source: The same entries in changelog.yaml, under 2023 and 2021, and Aakarsh on 2026-12-28 for the year
+
+    - name: Sending live updates between systems
+      id: live-updates
+      text: Sending updates in real time was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it, and kept improving it into 2022. It passes changes in medical records to the software in patient rooms. I also gave a talk about building real-time apps like that, and wrote an article about a simpler way to do some of the same things.
+      short: Sending updates in real time was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it. It passes changes in medical records to the software in patient rooms.
+      tools: [WebSockets, RabbitMQ]
+      lastUsed: 2022
+      proof:
+        - text: The framework and the talk, from 2019 to 2021
+          href: /work/#work-2019
+        - text: The article
+          href: https://www.linkedin.com/pulse/building-real-time-applications-server-sent-events-aakarsh-singh/
+      source: The same entries in changelog.yaml, under 2019, and Aakarsh on 2026-12-28 for the improvements into 2022
+
+  learning:
+    - name: Harness engineering at scale
+      text: Architect-Typist fits the way that I work, and I'm still learning how to make a harness that works for many people, who each have their own way of doing things.
+      source: Aakarsh on 2026-12-28, and Thoughtworks Technology Radar, volume 35, November 2026, for the name
+
+    - name: Google Antigravity
+      text: This is Google's tool for building software with AI agents. Architect-Typist works there as a plugin too, and I'm still learning what else it can do.
+      source: Architect-Typist's README for the plugin, and Aakarsh on 2026-12-28

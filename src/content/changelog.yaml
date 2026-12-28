@@ -51,12 +51,16 @@
       source: Aakarsh, 2026-12-23, and https://www.youtube.com/watch?v=WEJCMk-HxvY, published 2026-03-07
     - kind: life
       label: Removed
-      text: The part of the bill splitter where an AI guessed who ate what. I kept resetting its guesses, because it was faster to do it by hand.
-      source: Bill splitter repo, October 2026, and Aakarsh on 2026-12-27 for the reason
+      text: The part of the bill splitter where Claude guessed who ate what. I kept resetting its guesses, because it was faster to do it by hand.
+      source: Bill splitter repo, March to October 2026, and Aakarsh on 2026-12-27 for the reason
     - kind: life
       label: Added
       text: My first post on [Substack](https://singhaakarsh.substack.com/), which is about the Oasis film.
       source: https://singhaakarsh.substack.com/p/however-it-happens
+    - kind: work
+      label: Added
+      text: A shared way to decide which people and programs can use which API. The old way was hard to look after, so it never really caught on, and it couldn't do much for individual users. I designed the new one, which all our products can share, and built it with others. It's rolling out now, and it will eventually be used across our whole platform.
+      source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26, and on 2026-12-28 for the year and where it will be used
     - kind: work
       label: Added
       text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. There's also a [walkthrough of the whole workflow](https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md) on GitHub."
@@ -72,16 +76,16 @@
       source: https://singhaakarsh.substack.com/p/however-it-happens
     - kind: work
       label: Added
-      text: A Java project at work, where I let an AI write the code. I jumped into building it too soon, before I understood the design or had any real control over what the AI was doing.
-      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
+      text: A Java project at work, where I let Cline, a coding agent in VS Code, write the code. I jumped into building it too soon, before I understood the design or had any real control over what it was doing.
+      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23, and on 2026-12-28 for Cline
     - kind: work
       label: Removed
       text: All of the code from that project. The data model had become so complicated that I couldn't fix it by hand, so I started again.
       source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
     - kind: work
       label: Added
-      text: The same project again, with the same AI, but properly planned this time. It went better, and it led me to write Architect-Typist, where I intentionally encoded my working style into a structure that an AI can follow.
-      source: Aakarsh, 2026-12-23 and 2026-12-27
+      text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I intentionally encoded my working style into a structure that a coding agent can follow.
+      source: Aakarsh, 2026-12-23 and 2026-12-27, and 2026-12-28 for Cline, the control and how it went
     - kind: life
       label: Added
       text: A [video](https://www.youtube.com/watch?v=QbKRjyIH5GA) comparing five free AI tools. I gave them all the same job, which was to build a page for picking a cricket team.
@@ -93,24 +97,20 @@
   entries:
     - kind: work
       label: Added
-      text: A shared way to decide which people and programs can use which API. The old way was hard to look after, so it never really caught on, and it couldn't do much for individual users. I designed the new one, which all our products can share, and built it with others. It's still rolling out.
-      source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26
-    - kind: work
-      label: Added
       text: APIs that send lab orders to medical devices. I built them for a laboratory in the UK that was trying the idea out.
       source: LinkedIn profile, principal engineer role
     - kind: work
       label: Changed
-      text: Our services, from Java 8 to Java 17 and to version 3 of Spring Boot. The upgrade also cleared a lot of known security holes.
-      source: LinkedIn profile, principal engineer role
+      text: About 110 of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built it with Java 17 and compiled it to run on Java 8. The upgrade also cleared about half of the known security issues.
+      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 for the 110 services, "about half", the software at the edge and their own part in it
     - kind: work
       label: Changed
       text: Our cloud setup, which moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
       source: LinkedIn profile, principal engineer role
     - kind: work
       label: Added
-      text: An experiment in packing more than fifty of our services into a single container, so that they could be deployed as one. I built the part that starts them in the right order, since some of them depend on others.
-      source: LinkedIn profile, principal engineer role
+      text: An experiment in packing more than fifty of our services into a single container, to make deployment simpler and get everything up and running faster. I built the part that starts them in the right order, since some of them depend on others.
+      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the reason
     - kind: life
       label: Added
       text: Videos on my YouTube channel about [the state of Java in 2023](https://www.youtube.com/watch?v=M5YR_E989BU), [Spring AI](https://www.youtube.com/watch?v=03wSWsQrtBU), and [running AI models on your own computer](https://www.youtube.com/watch?v=LMWgC___epE). I made them between December 2023 and October 2024.
@@ -129,7 +129,7 @@
       text: The servers our software runs on, which moved from a private cloud to AWS. I monitored and tuned them through the move.
       source: LinkedIn profile, software engineer V role
     - kind: work
-      label: Fixed
+      label: Changed
       text: Integration tests that weren't reliable enough to trust. I worked on making their results more dependable.
       source: LinkedIn profile, software engineer V role
     - kind: work
@@ -151,7 +151,7 @@
       source: LinkedIn profile, software engineer IV role, and Aakarsh on 2026-12-26 and 2026-12-27
     - kind: work
       label: Added
-      text: The services behind a dashboard that shows how a whole health system is running, in near real time. I also designed the API that brings in predictions from our machine learning teams.
+      text: The services behind a dashboard that shows how a whole health system is running, in near real time. I worked on those services, and I designed the API that brings in predictions from our machine learning teams.
       source: LinkedIn profile, software engineer IV role
     - kind: work
       label: Added
@@ -180,7 +180,7 @@
   entries:
     - kind: work
       label: Added
-      text: APIs for matching up the different codes that hospitals and devices use for the same thing, such as LOINC and SNOMED.
+      text: APIs for matching up the different codes that hospitals and devices use for the same thing, such as LOINC and SNOMED. I worked on those APIs and the services behind them.
       source: LinkedIn profile, software engineer III role
     - kind: work
       label: Added
@@ -214,11 +214,11 @@
   entries:
     - kind: work
       label: Added
-      text: An internship at Cerner, in January. I built a trial editor for files on remote machines, so nobody had to edit them by hand. It was good enough to be adopted into a real project once my full-time job started in July.
+      text: An internship at Cerner, in January. I built an early version of an editor that fetched files from remote machines and showed them in a friendlier way, so that they were easier to change. It was good enough to be adopted into a real project once my full-time job started in July.
       source: LinkedIn profile, intern and software engineer I roles, and Aakarsh on 2026-12-27
     - kind: work
       label: Fixed
-      text: Gaps in the staff records that our software received from hospital systems. I built the service that keeps the two in sync.
+      text: Gaps in the staff records that our software received from hospital systems. I built the service that keeps our records in step with theirs.
       source: LinkedIn profile, software engineer I role
     - kind: life
       label: Added
@@ -231,7 +231,7 @@
 
 2012:
   title: 2012 to 2015
-  role: College
+  role: Student at Manipal Institute of Technology
   entries:
     - kind: life
       label: Added

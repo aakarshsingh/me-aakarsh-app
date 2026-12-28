@@ -46,6 +46,7 @@ page.
 | File | What it holds |
 |---|---|
 | `changelog.yaml` | Every changelog entry |
+| `skills.yaml` | The overview, every skill with where it was used, and the items under Still learning |
 | `landing.yaml` | What the landing page says that no other file does |
 | `site.yaml` | The opening, how changes get made, known issues and the links at the bottom |
 | `projects/*.md` | One file for each project page |
@@ -66,6 +67,51 @@ page.
   it starts. On `/changelog/`, periods that start before 2023 are folded.
 - The landing page finds some entries by how they start. If you reword the start of
   one of those, the build fails and says which.
+
+**To add a skill,** put it in the list in `skills.yaml`:
+
+```yaml
+- name: The skill
+  id: the-skill
+  text: All of it, for the skills page.
+  short: What it means in a sentence or two, for the landing page.
+  tools: [Java 17]
+  lastUsed: 2026
+  proof:
+    - text: Words for the link
+      href: /work/#work-2023
+  source: Where the facts come from
+```
+
+- `id` is the skill's own address on the page, such as `/skills/#the-skill`.
+- `short` is required too. On the landing page, the skill's name links to the rest.
+- `lastUsed` is the year of the work itself, not of the job title. `tools` can be
+  left out.
+- `proof` is required, or the build fails. It can be a project page here, a year of
+  work in the changelog, such as `/work/#work-2023`, a page on Aakarsh's GitHub, or
+  something of theirs on LinkedIn or YouTube.
+- `source` works as it does in the changelog.
+- Skills appear in the order they're written, and the landing page shows every one.
+- `overview` is the large text at the top of the page. Each tool in it is a link to
+  its skill, a project or the work page, and the build fails when one leads nowhere.
+- `learning` holds the items under Still learning.
+
+**To change "Currently working on",** edit `now` in `landing.yaml`:
+
+```yaml
+date: December 2026
+work:
+  highlights:
+    - name: What it is
+      text: What I'm doing, in a sentence or two.
+      source: Where the facts come from
+```
+
+- `date` is shown beside the heading. Change it whenever you change a highlight,
+  because nothing else tells a visitor how recent they are.
+- `work` and `notWork` each need at least one highlight, and each ends with a link to
+  its own changelog page.
+- The build fails when the date or a `source` is missing.
 
 **After changing a project's name or the first sentence of a description,** or
 adding a project, remake the share images and look at them. No check notices an
@@ -90,7 +136,7 @@ dashboard:
 | Fallback file | `none`, so an unknown address returns 404 |
 | Wait for CI | On |
 | PR environments | On |
-| Custom domain | `me.aakarsh.app`, with its DNS records at name.com |
+| Custom domain | `me.aakarsh.app`. Railway manages its DNS records |
 
 - **Releases:** a push to `main` goes live only after its GitHub checks pass.
 - **Previews:** each pull request gets its own temporary public address.

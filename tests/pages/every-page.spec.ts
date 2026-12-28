@@ -22,6 +22,7 @@ test('the build has the pages these tests are for', () => {
       '/changelog/',
       '/no-such-page/',
       '/not-work/',
+      '/projects/',
       '/projects/qui7/',
       '/work/',
     ]),
@@ -46,7 +47,7 @@ test('a name in the links at the bottom never means two places', async ({ page }
   expect(bottom.filter((name) => projects.includes(name.trim()))).toEqual([]);
 });
 
-test('each project has its own share image, and the other pages have one between them', async ({
+test('each project and the skills page has its own share image, and the other pages have one between them', async ({
   page,
 }) => {
   const images: Record<string, string | null> = {};
@@ -54,10 +55,10 @@ test('each project has its own share image, and the other pages have one between
     await page.goto(path);
     images[path] = await preview(page, 'og:image');
   }
-  const projects = paths.filter((path) => path.startsWith('/projects/'));
-  expect(new Set(projects.map((path) => images[path])).size).toBe(projects.length);
-  for (const path of projects) expect(images[path]).not.toBe(images['/']);
-  for (const path of paths.filter((path) => !projects.includes(path))) {
+  const own = paths.filter((path) => /^\/projects\/./.test(path) || path === '/skills/');
+  expect(new Set(own.map((path) => images[path])).size).toBe(own.length);
+  for (const path of own) expect(images[path]).not.toBe(images['/']);
+  for (const path of paths.filter((path) => !own.includes(path))) {
     expect(images[path]).toBe(images['/']);
   }
 });

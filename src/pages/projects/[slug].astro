@@ -31,6 +31,7 @@ const phonePicture =
 
 <Base title={name} description={description}>
   <p class="back"><a href="/changelog/">{site.name}'s changelog</a></p>
+  <p class="owner">{site.name}, {Astro.site!.host}</p>
   <h1>{name}</h1>
   {intro.map((text) => <p><SiteLink text={text} /></p>)}
 
@@ -79,6 +80,17 @@ const phonePicture =
 </Base>
 
 <style>
+  /* On paper, the link with their name is hidden. */
+  .owner {
+    display: none;
+  }
+
+  @media print {
+    .owner {
+      display: block;
+    }
+  }
+
   .back a {
     display: inline-block;
     padding: 0.5rem 0;
@@ -97,6 +109,17 @@ const phonePicture =
     width: 100%;
     height: auto;
     border: 1px solid var(--line);
+  }
+
+  /* In a PDF, a picture can cover the thin line around it, and the page cuts off a
+     line at its right edge. So here the line goes on top, a little further in. */
+  @media print {
+    img {
+      width: calc(100% - 2px);
+      border-color: transparent;
+      outline: 1px solid var(--line);
+      outline-offset: -1px;
+    }
   }
 
   figcaption {

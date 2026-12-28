@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const views = [
-  { path: '/changelog/', filter: 'Everything' },
-  { path: '/work/', filter: 'Work' },
-  { path: '/not-work/', filter: 'Not work' },
+  { path: '/changelog/', filter: 'Everything', heading: 'Changelog' },
+  { path: '/work/', filter: 'Work', heading: 'Work' },
+  { path: '/not-work/', filter: 'Not work', heading: 'Not work' },
 ];
 
 // Counted from the content file, so adding or rewording an entry can't break a test.
@@ -216,7 +216,7 @@ test.describe('with JavaScript off', () => {
     expect(new Set(columns).size).toBe(1);
   });
 
-  for (const { path, filter: current } of views) {
+  for (const { path, filter: current, heading } of views) {
     test(`${path} says what a changelog is, without the whole opening`, async ({ page }) => {
       await page.goto('/');
       const opening = await main(page).locator('.hero p').first().innerText();
@@ -226,14 +226,14 @@ test.describe('with JavaScript off', () => {
       await expect(main(page)).not.toContainText(opening);
     });
 
-    test(`${path} has no empty periods and starts with Aakarsh`, async ({ page }) => {
+    test(`${path} has no empty periods, and starts with Aakarsh and what it shows`, async ({ page }) => {
       await page.goto(path);
       for (const period of await periods(page).all()) {
         await expect(period.locator('li')).not.toHaveCount(0);
       }
       await expect(main(page).getByRole('heading').first()).toHaveText('Aakarsh Singh');
       await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([
-        'Changelog',
+        heading,
         'How changes get made now',
         'Known issues',
       ]);
