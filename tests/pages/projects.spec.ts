@@ -44,6 +44,23 @@ test('a phone gets a closer crop of the pictures with small writing', async ({ p
   }
 });
 
+test('on paper, the picture has its border on all four sides', async ({ page }) => {
+  await page.emulateMedia({ media: 'print' });
+  for (const { path } of projects) {
+    await page.goto(path);
+    const picture = main(page).getByRole('img');
+    // An outline is drawn on top, where the picture can't cover it.
+    await expect(picture).toHaveCSS('outline-style', 'solid');
+    await expect(picture).toHaveCSS('outline-width', '1px');
+    await expect(picture).toHaveCSS('outline-offset', '-1px');
+    // The page cuts off a line that touches its right edge.
+    const space = await picture.evaluate(
+      (img) => img.closest('figure')!.getBoundingClientRect().right - img.getBoundingClientRect().right,
+    );
+    expect(space, path).toBeGreaterThanOrEqual(1.5);
+  }
+});
+
 for (const { path, name, changes } of projects) {
   test.describe(path, () => {
     test.describe('with JavaScript off', () => {

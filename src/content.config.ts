@@ -1,7 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { linkedText, periodSchema } from './lib/changelog.ts';
+import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
 
@@ -62,6 +63,14 @@ const projects = defineCollection({
 });
 
 const sourced = z.strictObject({ text: linkedText, source: text });
+const named = sourced.extend({ name: text });
+
+// One half of what they're working on now, and the link to the rest of it.
+const highlights = z.strictObject({
+  heading: text,
+  link: text,
+  highlights: z.array(named).min(1),
+});
 
 // Only what the landing page says that no other file does.
 const landing = defineCollection({
@@ -71,12 +80,21 @@ const landing = defineCollection({
       title: text,
       description: sourced,
       photo: z.strictObject({ src: image(), alt: text }),
-      sections: z.strictObject({ work: text, howIWork: text, projects: text, changelog: text }),
-      work: z.strictObject({
-        link: text,
-        stories: z.array(sourced.extend({ heading: text })).min(1),
-        since: sourced,
+      sections: z.strictObject({
+        work: text,
+        skills: text,
+        howIWork: text,
+        projects: text,
+        changelog: text,
       }),
+      now: z.strictObject({
+        heading: text,
+        // Required, so that a visitor can always tell how recent this is.
+        date: text,
+        work: highlights,
+        notWork: highlights,
+      }),
+      skills: z.strictObject({ link: text, description: sourced }),
       projects: z
         .array(
           z.strictObject({
@@ -104,4 +122,82 @@ const landing = defineCollection({
     }),
 });
 
-export const collections = { changelog, site, projects, landing };
+// Sites that a skill can point to as proof.
+const proofSites = [
+  'https://github.com/aakarshsingh/',
+  'https://www.linkedin.com/',
+  'https://www.youtube.com/',
+];
+
+/** Whether an address is one of those sites, a project here, or a year of work here. */
+function isKnownProof(href: string): boolean {
+  const project = /^\/projects\/([\w-]+)\/$/.exec(href)?.[1];
+  if (project) return existsSync(`src/content/projects/${project}.md`);
+
+  const year = /^\/work\/#work-(\d{4})$/.exec(href)?.[1];
+  if (year) {
+    const periods = readFileSync('src/content/changelog.yaml', 'utf8').split(/^(?=\d{4}:)/m);
+    return periods.some((period) => period.startsWith(year) && period.includes('kind: work'));
+  }
+
+  return proofSites.some((site) => href.startsWith(site));
+}
+
+// Strict, so a rating can't be added, and a skill can't be only a list of tools.
+const skills = defineCollection({
+  loader: file('src/content/skills.yaml'),
+  schema: z
+    .strictObject({
+      // The large text at the top of the page. Each tool in it is a link.
+      overview: sourced,
+      skills: z
+        .array(
+          named.extend({
+            // Its address on the page, such as /skills/#java.
+            id: z.string().regex(/^[a-z]+(-[a-z]+)*$/),
+            // For the home page, which links to the rest.
+            short: linkedText,
+            tools: z.array(text).min(1).optional(),
+            // The year of the work itself. A job title's years are too wide.
+            lastUsed: z.int().min(2006).max(new Date().getFullYear()),
+            // What the industry calls parts of this, and what was done about each.
+            themes: z.array(named).min(1).optional(),
+            proof: z
+              .array(
+                z.strictObject({
+                  text,
+                  // The address isn't repeated, because build logs are public.
+                  href: z.string().refine(isKnownProof, {
+                    error: 'Not an address that can be proof of a skill',
+                  }),
+                }),
+              )
+              .min(1),
+          }),
+        )
+        .min(1),
+      learning: z.array(named).min(1).optional(),
+    })
+    .superRefine(({ overview, skills }, context) => {
+      const ids = skills.map(({ id }) => id);
+      for (const [at, id] of ids.entries()) {
+        if (ids.indexOf(id) === at) continue;
+        const message = 'Another skill has this id';
+        context.addIssue({ code: 'custom', path: ['skills', at, 'id'], message });
+      }
+
+      const addresses = ['/work/', ...ids.map((id) => `/skills/#${id}`)];
+      const links = splitLinks(overview.text).flatMap(({ href }) => href ?? []);
+      const problems = links.flatMap((href, at) =>
+        addresses.includes(href) || isKnownProof(href)
+          ? []
+          : `Link ${at + 1} leads to no skill, project or work here`,
+      );
+      if (!links.length) problems.push('Without links, this is only a list of tools');
+      for (const message of problems) {
+        context.addIssue({ code: 'custom', path: ['overview', 'text'], message });
+      }
+    }),
+});
+
+export const collections = { changelog, site, projects, landing, skills };

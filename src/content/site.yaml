@@ -4,14 +4,19 @@ site:
   name: Aakarsh Singh
   description: A changelog of my life and work. I'm a principal application software engineer in Bengaluru.
 
+  # 2016 and October 2023 come from the LinkedIn profile, and from Aakarsh on
+  # 2026-12-27. They approved the wording of the first paragraph on 2026-12-28.
   intro:
-    - I'm a principal application software engineer in Bengaluru. I've worked on healthcare software since 2016, mostly in Java, at Oracle Health, which was called Cerner when I joined. In the evenings I write quizzes, and build [small things for friends and family](/not-work/). You can find me on [LinkedIn](https://www.linkedin.com/in/aakarshsingh/).
+    - I'm a principal application software engineer in Bengaluru, and have been since October 2023. I joined Oracle Health as an intern in 2016, when it was called Cerner, and I've worked on healthcare software ever since, mostly in Java. In the evenings I write quizzes, and build [small things for friends and family](/not-work/). You can find me on [LinkedIn](https://www.linkedin.com/in/aakarshsingh/).
     - Software usually comes with a changelog, which is a list of what changed in each version. This one is mine, for my life and my work.
 
+  # Codex at work, Claude Code at home, and all of the second paragraph come from
+  # Aakarsh on 2026-12-28. They approved the wording the same day.
   howChangesGetMade:
     heading: How changes get made now
     paragraphs:
-      - I work out what something should do and what it must leave alone, and an AI types most of the code. Then I try to break it, and I hand it to other people who will try to break it too. If something goes wrong after that, it's my mistake.
+      - I work out what something should do and what it must leave alone, and a coding agent types most of the code. At work that's Codex, and at home it's Claude Code. Then I try to break it, and I hand it to other people who will try to break it too. If something goes wrong after that, it's my mistake.
+      - I do the same for other people's work. I regularly review designs and code, and I help early on, when we're still finding out what's needed and how it could be built. In my team, I also speak up for using AI responsibly, which to me means that we test it properly, make sure it's secure, and understand what we ship.
 
   knownIssues:
     heading: Known issues

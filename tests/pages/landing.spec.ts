@@ -2,11 +2,38 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const sections = [
-  { name: 'Work', id: 'work' },
+  { name: 'Currently working on', id: 'now' },
+  { name: 'Skills', id: 'skills' },
   { name: 'How I work', id: 'how-i-work' },
   { name: 'Projects', id: 'projects' },
   { name: 'Changelog', id: 'changelog' },
 ];
+
+// How I work and Projects lead to their section of this page. The others have their own.
+const topLinks = [
+  { name: 'Work', href: '/work/' },
+  { name: 'Skills', href: '/skills/' },
+  { name: 'How I work', href: '/#how-i-work' },
+  { name: 'Projects', href: '/#projects' },
+  { name: 'Changelog', href: '/changelog/' },
+];
+
+// Read from the content file, so changing a highlight can't break a test.
+const now = readFileSync('src/content/landing.yaml', 'utf8')
+  .split(/^  now:/m)[1]
+  .split(/^  \w/m)[0];
+const values = (from: string, field: string) =>
+  [...from.matchAll(new RegExp(`^[ -]+${field}: (.+?)\\s*$`, 'gm'))].map((match) => match[1]);
+const [date] = values(now, 'date');
+const parts = [
+  { id: 'work', heading: 'Work', address: '/work/', words: now.split(/^    notWork:/m)[0] },
+  { id: 'not-work', heading: 'Not work', address: '/not-work/', words: now.split(/^    notWork:/m)[1] },
+].map(({ words, ...part }) => ({
+  ...part,
+  link: values(words, 'link')[0],
+  highlights: values(words, 'name'),
+  texts: values(words, 'text'),
+}));
 
 // Read from the build, so a new page is checked without being added here.
 const paths = readdirSync('dist', { recursive: true, encoding: 'utf8' })
@@ -27,7 +54,8 @@ test.describe('with JavaScript off', () => {
     await page.goto('/');
     await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Aakarsh Singh');
     await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([
-      'Work',
+      'Currently working on',
+      'Skills',
       'How I work',
       'Known issues',
       'Projects',
@@ -45,17 +73,40 @@ test.describe('with JavaScript off', () => {
     const text = await main(page).innerText();
     expect(text.indexOf('principal application software engineer in Bengaluru')).toBeLessThan(text.indexOf('How I work'));
     expect((await photo.boundingBox())!.y).toBeLessThan(
-      (await page.locator('#work').boundingBox())!.y,
+      (await page.locator('#now').boundingBox())!.y,
     );
   });
 
   test('every section has something in it', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#work').getByRole('heading', { level: 3 })).toHaveCount(2);
-    await expect(page.locator('#work')).toContainText('since October 2023.');
+    await expect(page.locator('.hero')).toContainText('since October 2023.');
     await expect(page.locator('#how-i-work p')).not.toHaveCount(0);
     await expect(page.locator('#how-i-work').getByRole('listitem')).not.toHaveCount(0);
     await expect(page.locator('#changelog').getByRole('listitem')).not.toHaveCount(0);
+  });
+
+  test('Currently working on has its date, and highlights from work and from outside it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const section = page.locator('#now');
+    expect(date).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+    await expect(section.locator('.head')).toContainText(date);
+    // Work comes first, also on a phone.
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Work', 'Not work']);
+
+    for (const { id, heading, link, highlights, texts } of parts) {
+      expect(highlights).not.toEqual([]);
+      expect(texts).toHaveLength(highlights.length);
+      const part = section.locator(`#${id}`);
+      await expect(part.getByRole('heading', { level: 3 })).toHaveText(heading);
+      await expect(part.getByRole('heading', { level: 4 })).toHaveText(highlights);
+      await expect(part.locator('.highlight p')).toHaveText(texts);
+      await expect(part.getByRole('link')).toHaveText(link);
+    }
+    // They're for the people who edit the file.
+    const shown = await section.innerText();
+    for (const source of values(now, 'source')) expect(shown).not.toContain(source);
   });
 
   test('QUI7 is first, and every project is there once with its picture', async ({ page }) => {
@@ -79,7 +130,7 @@ test.describe('with JavaScript off', () => {
     }
     for (const note of [
       'I craft and lock these first',
-      'then the AI does the typing',
+      'then the agent does the typing',
       'then I try to break it',
     ]) {
       expect(said).toContain(note);
@@ -158,27 +209,28 @@ test.describe('with JavaScript off', () => {
     }
   });
 
-  test('each part of Work and How I work stays with its own heading', async ({ page }) => {
+  test('each part of Currently working on and How I work stays with its own heading', async ({ page }) => {
     await page.goto('/');
     const edges = async (selector: string) => {
       const box = (await page.locator(selector).boundingBox())!;
       return { top: box.y, bottom: box.y + box.height };
     };
-    const story = (at: number, part: string) => edges(`#work .two > :nth-child(${at}) ${part}`);
-    const [firstWords, secondHeading, secondWords, since] = [
-      await story(1, 'p'),
-      await story(2, 'h3'),
-      await story(2, 'p'),
-      await edges('#work .since'),
-    ];
-    const toOwnWords = secondWords.top - secondHeading.bottom;
-    // The sentence about the job is about all of Work, so a line keeps it apart.
-    expect(since.top - secondWords.bottom).toBeGreaterThanOrEqual(toOwnWords * 2);
-    await expect(page.locator('#work .since')).toHaveCSS('border-top-style', 'solid');
+    for (const { id, highlights } of parts) {
+      for (let at = 1; at < highlights.length; at += 1) {
+        const before = await edges(`#${id} .highlight >> nth=${at - 1} >> p`);
+        const heading = await edges(`#${id} .highlight >> nth=${at} >> h4`);
+        const words = await edges(`#${id} .highlight >> nth=${at} >> p`);
+        expect(heading.top - before.bottom).toBeGreaterThanOrEqual((words.top - heading.bottom) * 2);
+      }
+    }
+    const [work, notWork] = [await edges('#work'), await edges('#not-work')];
 
     // The two parts are side by side on a wide screen.
-    if (page.viewportSize()!.width >= 768) return;
-    expect(secondHeading.top - firstWords.bottom).toBeGreaterThanOrEqual(toOwnWords * 2);
+    if (page.viewportSize()!.width >= 768) {
+      expect(notWork.top).toBe(work.top);
+      return;
+    }
+    expect(notWork.top - work.bottom).toBeGreaterThanOrEqual(24);
     const howIWork = await edges('#how-i-work p:last-child');
     const knownIssues = await edges('#how-i-work .two > :nth-child(2) .head');
     const issues = await edges('#how-i-work .issues');
@@ -204,9 +256,9 @@ test.describe('with JavaScript off', () => {
     await expect(page.locator('#changelog li a[href^="/projects/"]')).toHaveCount(0);
   });
 
-  test('it links to the whole changelog, and to the work entries', async ({ page }) => {
+  test('it links to the whole changelog, and each part to its own', async ({ page }) => {
     for (const [section, address] of [
-      ['#work', '/work/'],
+      ...parts.map(({ id, address }) => [`#${id}`, address]),
       ['#changelog', '/changelog/'],
     ]) {
       await page.goto('/');
@@ -218,11 +270,11 @@ test.describe('with JavaScript off', () => {
   for (const path of paths) {
     test(`${path} has the same links at the top`, async ({ page }) => {
       await page.goto(path);
-      await expect(siteLinks(page)).toHaveText(['Aakarsh Singh', ...sections.map(({ name }) => name)]);
+      await expect(siteLinks(page)).toHaveText(['Aakarsh Singh', ...topLinks.map(({ name }) => name)]);
       const addresses = await siteLinks(page).evaluateAll((links) =>
         links.map((link) => link.getAttribute('href')),
       );
-      expect(addresses).toEqual(['/', ...sections.map(({ id }) => `/#${id}`)]);
+      expect(addresses).toEqual(['/', ...topLinks.map(({ href }) => href)]);
       for (const link of await siteLinks(page).all()) {
         await expect(link).toBeVisible();
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -232,17 +284,30 @@ test.describe('with JavaScript off', () => {
     });
   }
 
-  test('the links at the top lead home and to each section', async ({ page }) => {
-    for (const { name, id } of sections) {
+  test('the links at the top lead home, to their own pages and to a section of the home page', async ({ page }) => {
+    for (const { name, href } of topLinks) {
       await page.goto('/projects/qui7/');
       await siteNav(page).getByRole('link', { name, exact: true }).click();
-      await expect(page).toHaveURL(`/#${id}`);
-      await expect(page.locator(`#${id}`).getByRole('heading').first()).toBeInViewport();
+      await expect(page).toHaveURL(href);
+      const place = href.startsWith('/#') ? page.locator(href.slice(1)) : main(page);
+      await expect(place.getByRole('heading').first()).toBeInViewport();
     }
+    // From the page that Work opens.
     await page.goto('/work/');
     await siteLinks(page).first().click();
     await expect(page).toHaveURL('/');
   });
+});
+
+test('on paper, each highlight has its name and stays whole', async ({ page }) => {
+  await page.goto('/');
+  await page.emulateMedia({ media: 'print' });
+  const highlights = page.locator('#now .highlight');
+  await expect(highlights).toHaveCount(parts.flatMap(({ highlights }) => highlights).length);
+  for (const highlight of await highlights.all()) {
+    await expect(highlight).toHaveCSS('break-inside', 'avoid');
+    await expect(highlight.getByRole('heading', { level: 4 })).toBeVisible();
+  }
 });
 
 test('no copy of the photo says where or how it was taken', () => {
