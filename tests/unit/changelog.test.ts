@@ -76,7 +76,7 @@ describe('choosing what to show', () => {
     ]);
   });
 
-  test('not work shows only the rest, without the periods that have none', () => {
+  test('beyond work shows only the rest, without the periods that have none', () => {
     expect(shown('life')).toEqual([
       ['2026', ['2026 life 0', '2026 life 2']],
       ['2006', ['2006 life 0']],

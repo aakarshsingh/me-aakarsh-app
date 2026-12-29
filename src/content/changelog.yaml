@@ -23,7 +23,7 @@
       source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it
     - kind: life
       label: Fixed
-      text: The crowd noise in QUI7. The sound of the crowd gasping came across as a moan, so I replaced it.
+      text: The crowd noise in QUI7. The sound of the crowd gasping didn't sound right, so I replaced it.
       source: https://github.com/aakarshsingh/qui7/pull/13
     - kind: life
       label: Added
@@ -55,7 +55,7 @@
       source: Bill splitter repo, March to October 2026, and Aakarsh on 2026-12-27 for the reason
     - kind: life
       label: Added
-      text: My first post on [Substack](https://singhaakarsh.substack.com/), which is about the Oasis film.
+      text: My first post on [Substack](https://singhaakarsh.substack.com/), about the Oasis film.
       source: https://singhaakarsh.substack.com/p/however-it-happens
     - kind: work
       label: Added
@@ -63,7 +63,7 @@
       source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26, and on 2026-12-28 for the year and where it will be used
     - kind: work
       label: Added
-      text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. There's also a [walkthrough of the whole workflow](https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md) on GitHub."
+      text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. Here is a [walkthrough of the whole workflow](/talks/architect-typist/)."
       source: https://github.com/aakarshsingh/architect-typist, and the talk from the résumé, December 2026
 
 2025:
@@ -84,7 +84,7 @@
       source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
     - kind: work
       label: Added
-      text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I intentionally encoded my working style into a structure that a coding agent can follow.
+      text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I encoded the way that I work so that a coding agent can follow it.
       source: Aakarsh, 2026-12-23 and 2026-12-27, and 2026-12-28 for Cline, the control and how it went
     - kind: work
       label: Changed
@@ -130,7 +130,7 @@
       source: LinkedIn profile, software engineer V role
     - kind: work
       label: Changed
-      text: Integration tests that weren't reliable enough to trust. I worked on making their results more dependable.
+      text: Integration tests that we couldn't rely on. I worked on making them more dependable.
       source: LinkedIn profile, software engineer V role
     - kind: work
       label: Added
@@ -163,7 +163,7 @@
       source: Résumé, December 2026, and the article itself
     - kind: work
       label: Added
-      text: My first time teaching, which was a lecture in Manipal on how health systems share data with each other.
+      text: My first time teaching, a lecture in Manipal on how health systems share data with each other.
       source: LinkedIn profile, software engineer IV role
     - kind: work
       label: Added

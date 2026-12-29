@@ -57,8 +57,18 @@ describe('a project', () => {
       { ...summary, links: [{ ...link, href: 'javascript:void' }] },
       'summary.links.0.href',
     ],
+    [
+      'a link to another site without its https',
+      { ...summary, links: [{ ...link, href: '//github.com/aakarshsingh/qui7' }] },
+      'summary.links.0.href',
+    ],
   ])('is rejected with %s', (_name, change, path) => {
     expect(problemsWith({ summary: change })).toEqual([path]);
+  });
+
+  test('can link to a page on this site', () => {
+    const slides = { label: 'Slides', href: '/talks/architect-typist/' };
+    expect(problemsWith({ summary: { ...summary, links: [slides, link] } })).toEqual([]);
   });
 
   test('can have a drawing in place of a picture, but not both or neither', () => {

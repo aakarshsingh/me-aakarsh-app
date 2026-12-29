@@ -24,6 +24,12 @@ const withPictures = projects.filter(({ hasDrawing }) => !hasDrawing);
 
 const main = (page: Page) => page.getByRole('main');
 
+/** Whether a link stays on this site, so it opens in the same tab. */
+const staysHere = (href: string) => href.startsWith('/');
+/** How paper shows where a link goes. */
+const printed = (href: string) =>
+  staysHere(href) ? `me.aakarsh.app${href}` : href.replace('https://', '');
+
 test('the five projects have pages, and the changelog links to each', async ({ page }) => {
   expect(projects.map(({ path }) => path)).toEqual([
     '/projects/architect-typist/',
@@ -90,7 +96,9 @@ test.describe('/projects/ with JavaScript off', () => {
 
       expect(links.at(-1)!.label).toBe('Code');
       const shown = project.locator('.links').getByRole('link');
-      await expect(shown).toHaveText(links.map(({ label }) => `${label} opens in a new tab`));
+      await expect(shown).toHaveText(
+        links.map(({ label, href }) => (staysHere(href) ? label : `${label} opens in a new tab`)),
+      );
       for (const [at, { href }] of links.entries()) {
         const link = shown.nth(at);
         await expect(link).toHaveAttribute('href', href);
@@ -123,18 +131,22 @@ test.describe('/projects/ with JavaScript off', () => {
     await expect(page.locator('#projects .links')).toHaveCount(0);
   });
 
+  test("Architect-Typist's slides open in the same tab", async ({ page }) => {
+    await page.goto('/projects/');
+    await main(page).getByRole('link', { name: 'Slides', exact: true }).click();
+    await expect(page).toHaveURL('/talks/architect-typist/');
+  });
+
   test('on paper, each link has its address', async ({ page }) => {
     await page.goto('/projects/');
     await page.emulateMedia({ media: 'print' });
-    const printed = await main(page)
+    const shown = await main(page)
       .locator('.links li')
       .evaluateAll((all) => all.map((link) => getComputedStyle(link, '::after').content));
     const addresses = projects.flatMap(({ links }) => links.map(({ href }) => href));
     expect(addresses).not.toEqual([]);
-    expect(printed).toHaveLength(addresses.length);
-    expect(printed.toSorted()).toEqual(
-      addresses.map((href) => `" ${href.replace('https://', '')}"`).toSorted(),
-    );
+    expect(shown).toHaveLength(addresses.length);
+    expect(shown.toSorted()).toEqual(addresses.map((href) => `" ${printed(href)}"`).toSorted());
   });
 
   test('shows a picture for every project', async ({ page }) => {
@@ -213,12 +225,28 @@ test("Architect-Typist's page has the drawing from the home page, with its own c
   expect(home.described).toMatch(/\S/);
   await expect(figure.locator('img')).toHaveCount(0);
   await expect(figure.locator('figcaption')).toHaveText(
-    "This is the order I work in. The coding agent is told not to start building until I've approved the plan.",
+    'This is the order I work in. The coding agent asks questions and makes suggestions in the first three steps, and I decide what we build.',
   );
   // Big enough to read.
   for (const word of await figure.locator('text').filter({ visible: true }).all()) {
     expect((await word.boundingBox())!.height).toBeGreaterThanOrEqual(16);
   }
+});
+
+test("Architect-Typist's page links to its slides near the top, and shows their address on paper", async ({
+  page,
+}) => {
+  await page.goto('/projects/architect-typist/');
+  const link = main(page).locator('.opening p a[href="/talks/architect-typist/"]');
+  await expect(link).toHaveText('slides');
+  const after = () => link.evaluate((element) => getComputedStyle(element, '::after').content);
+  expect(await after()).toBe('none');
+  await page.emulateMedia({ media: 'print' });
+  // Its two halves are put together from the site's address and the link's own.
+  expect((await after()).replaceAll('" "', '')).toContain('me.aakarsh.app/talks/architect-typist/');
+  await page.emulateMedia({ media: null });
+  await link.click();
+  await expect(page).toHaveURL('/talks/architect-typist/');
 });
 
 for (const { path, name, changes, hasDrawing } of projects) {

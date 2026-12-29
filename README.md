@@ -46,10 +46,12 @@ page.
 | File | What it holds |
 |---|---|
 | `changelog.yaml` | Every changelog entry |
+| `beyond-work.yaml` | The map, the games, the films and the desk at the top of `/beyond-work/` |
 | `skills.yaml` | The overview, every skill with where it was used, and the items under Still learning |
 | `landing.yaml` | What the landing page says that no other file does, and the openings of `/skills/` and `/projects/` |
 | `site.yaml` | The opening, how changes get made, known issues and the links at the bottom |
 | `projects/*.md` | One file for each project page, with its lines and links on `/projects/` |
+| `slides.yaml` | Every slide of the talk at `/talks/architect-typist/` |
 
 **To add a changelog entry,** put it under its period in `changelog.yaml`:
 
@@ -109,7 +111,7 @@ work:
 
 - `date` is shown beside the heading. Change it whenever you change a highlight,
   because nothing else tells a visitor how recent they are.
-- `work` and `notWork` each need at least one highlight, and each ends with a link to
+- `work` and `beyondWork` each need at least one highlight, and each ends with a link to
   its own changelog page.
 - The build fails when the date or a `source` is missing.
 
@@ -126,9 +128,52 @@ summary:
 
 - All of it is required, with at least one link, or the build fails. The landing page
   doesn't show it.
+- A link goes to an `https` address, or to a page on this site, such as
+  `/talks/architect-typist/`. One that stays on this site opens in the same tab.
 - Keep it true to the rest of the file, which has the longer version.
 - A project has a picture, or a `drawing` like the one in `architect-typist.md`. The
   landing page uses the same one, unless `landing.yaml` has another picture for it.
+
+**To add or change a game on `/beyond-work/`,** edit `games` in `beyond-work.yaml`:
+
+```yaml
+- name: The game
+  text: What I do in it. [My profile](https://example.com)
+  source: Where the facts come from
+```
+
+- The first one is beside the map, so it stays GeoGuessr. The others are in a row below
+  it with `films`, where four fit on one line on a computer. `desk` has its own row.
+- `source` is required, or the build fails. It works as it does in the changelog.
+- The years on that page are the entries in `changelog.yaml` with `kind: life`.
+
+**To add or change a slide,** edit the list in `slides.yaml`:
+
+```yaml
+- id: the-slide
+  heading: What it's about
+  content:
+    - A paragraph, which can have a [link](https://example.com).
+    - said:
+        - by: The coding agent
+          text: What the agent says, in typewriter type.
+        - by: Me
+          text: What Aakarsh says, in blue.
+    - drawing: architect-typist
+  source: Where the facts come from
+```
+
+- Slides appear in the order they're written.
+- `id` is the slide's own address, such as `/talks/architect-typist/#the-slide`.
+  Changing it breaks links that people have shared.
+- `content` is any mix of paragraphs, conversations and a project's drawing. `by` is
+  `Me`, `The coding agent` or `The coding agent's notes`.
+- `source` is required, or the build fails. It isn't on the page, but anyone can read it
+  here.
+- A slide with a reconstructed conversation or story has a link to the first one, which
+  says that this is a retelling.
+- Look at a changed slide on a phone. When the words don't fit, the slide scrolls and
+  shows "More below".
 
 **After changing a project's name or the first sentence of a description,** or
 adding a project, remake the share images and look at them. No check notices an
@@ -158,6 +203,8 @@ dashboard:
 - **Releases:** a push to `main` goes live only after its GitHub checks pass.
 - **Previews:** each pull request gets its own temporary public address.
 - **Headers:** `public/_headers` sets them on every page.
+- **Old addresses:** `public/_redirects` forwards them. `astro preview` ignores that file,
+  so try one on a preview.
 - **Search engines:** every page has a `noindex` tag unless
   `RAILWAY_ENVIRONMENT_NAME` is `production` during the build. Railway sets that
   name, so previews and local builds stay hidden. `robots.txt` allows crawling

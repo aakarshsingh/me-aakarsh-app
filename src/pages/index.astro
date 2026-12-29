@@ -15,7 +15,7 @@ const { skills } = (await getEntry('skills', 'skills'))!.data;
 // Each leads to its own half of the changelog.
 const parts = [
   { id: 'work', href: '/work/', ...now.work },
-  { id: 'not-work', href: '/not-work/', ...now.notWork },
+  { id: 'beyond-work', href: '/beyond-work/', ...now.beyondWork },
 ];
 const periods = selectPeriods(await getCollection('changelog'));
 
@@ -373,6 +373,11 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     .two > div,
     .highlight {
       break-inside: avoid;
+    }
+
+    /* Small enough that the last sheet isn't left with one entry and the links. */
+    #projects {
+      --printed-picture: 4fr;
     }
   }
 </style>

@@ -1,0 +1,35 @@
+---
+// One page for each talk in src/content/slides.yaml, with the name of the project
+// it's about.
+import { getCollection, getEntry } from 'astro:content';
+import Slides from '../../components/Slides.astro';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('slides')).map((talk) => ({
+    params: { slug: talk.id },
+    props: { talk: talk.data },
+  }));
+}
+
+const { description, slides } = Astro.props.talk;
+const site = (await getEntry('site', 'site'))!.data;
+---
+
+<Base title={slides[0].heading} description={description} wide>
+  <p class="owner">{site.name}, {Astro.site!.host}</p>
+  <Slides slides={slides} />
+</Base>
+
+<style>
+  /* Only on paper, where the links at the top, which have their name, are hidden. */
+  .owner {
+    display: none;
+  }
+
+  @media print {
+    .owner {
+      display: block;
+    }
+  }
+</style>

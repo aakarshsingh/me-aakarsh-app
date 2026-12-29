@@ -1,6 +1,6 @@
 ---
 name: QUI7
-description: A live quiz with scoring that works like a Test match in cricket. This page covers who it's for, one decision behind it, one thing that broke, and how it has changed.
+description: A live quiz with scoring that works like a Test match in cricket.
 
 intro:
   - QUI7 is a live quiz with scoring that works like a Test match in cricket. There are seven questions, and each one has a list of eleven answers. The first answer on the list scores the fewest runs, and the seventh scores the most. An answer from the eighth to the eleventh loses runs instead. Each team names one answer, and tries to land as close to seventh place as it can without going past it.
@@ -49,7 +49,7 @@ changelog:
   - title: 15 December 2026
     entries:
       - label: Fixed
-        text: The sound of the crowd gasping, which [came across as a moan](https://github.com/aakarshsingh/qui7/pull/13). I replaced it with a different sound.
+        text: The sound of the crowd gasping, which [didn't sound right](https://github.com/aakarshsingh/qui7/pull/13). I replaced it with a different sound.
         source: https://github.com/aakarshsingh/qui7/pull/13
       - label: Changed
         text: The murmur of the crowd, which now plays only while the clock is running.

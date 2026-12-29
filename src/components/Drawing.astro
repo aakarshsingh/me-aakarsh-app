@@ -41,9 +41,9 @@ function lines(note: string, longest: number): string[] {
             <path class="tick" d={`M${at * 108 + 59} 112l5 5 8-10`} />
           </>
         )}
-        {/* My note leads to a shared step from above, and the AI's from below. */}
+        {/* The agent's note is above its steps, and mine leads to a shared one from below. */}
         {at >= steps.length - drawing.shared.steps.length && (
-          <path class="stem" d={`M${at * 108 + 65} 150V92`} />
+          <path class="stem" d={`M${at * 108 + 65} 214v26`} />
         )}
       </>
     ),
@@ -51,12 +51,14 @@ function lines(note: string, longest: number): string[] {
   <text class="note mine" x="14" y="76">
     {drawing.mine.note}
   </text>
-  <text class="note mine" x="548" y="76" text-anchor="end">
+  {lines(drawing.after.note, 19).map((line, at) => (
+    <text class="note" x="548" y={76 + at * 27} text-anchor="end">
+      {line}
+    </text>
+  ))}
+  <path class="line" d={`M${drawing.mine.steps.length * 108 + 14} 136v-8H548v8`} />
+  <text class="note mine" x="548" y="264" text-anchor="end">
     {drawing.shared.note}
-  </text>
-  <path class="line" d={`M${drawing.mine.steps.length * 108 + 14} 224v8H548v-8`} />
-  <text class="note" x="548" y="262" text-anchor="end">
-    {drawing.after.note}
   </text>
 </svg>
 <svg class="tall" viewBox="0 0 312 286" role="img" aria-label={drawing.alt}>

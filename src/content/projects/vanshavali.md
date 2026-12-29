@@ -1,6 +1,6 @@
 ---
 name: Vanshavali
-description: An app for our family tree, in English and Hindi. This page covers who it's for, one decision behind it, one thing that broke, and how it has changed.
+description: An app for our family tree, in English and Hindi.
 
 intro:
   - Vanshavali is an app for our family tree, in English and Hindi. The tree is drawn like the ones that used to be done by hand. The code is [on GitHub](https://github.com/aakarshsingh/katari-vanshavali).
@@ -24,7 +24,7 @@ broke:
 # Only for /projects/.
 summary:
   audience: My family. They can look someone up, add or correct a name, and print the whole tree.
-  broke: When I edited someone's private notes, the notes showed up in the app's public list of changes.
+  broke: When I edited someone's private notes, the notes showed up in the app's public list of changes. I've fixed that since.
   links:
     - label: Code
       href: https://github.com/aakarshsingh/katari-vanshavali

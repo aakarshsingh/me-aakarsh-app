@@ -1,0 +1,565 @@
+---
+// The slides of a talk as sheets on a green desk, one below the other. Each has its
+// own address. On paper, each is a sheet of its own. With JavaScript, one shows at a
+// time, and src/slides/controls.ts moves between them.
+import '@fontsource/courier-prime/latin-400.css';
+import { getEntry, type CollectionEntry } from 'astro:content';
+import Drawing from './Drawing.astro';
+import SiteLink from './SiteLink.astro';
+
+type Props = Pick<CollectionEntry<'slides'>['data'], 'slides'>;
+
+const slides = await Promise.all(
+  Astro.props.slides.map(async ({ id, heading, content }) => ({
+    id,
+    heading,
+    content: await Promise.all(
+      content.map(async (part) => {
+        if (typeof part === 'string') return { text: part };
+        if ('said' in part) return part;
+        const picture = (await getEntry(part.drawing))?.data.picture;
+        if (!picture || !('drawing' in picture)) {
+          throw new Error(`The slide "${id}" needs the drawing of a project that has none.`);
+        }
+        return picture;
+      }),
+    ),
+  })),
+);
+---
+
+<div class="talk">
+  <div class="track">
+    {
+      slides.map(({ id, heading, content }, at) => {
+        const Heading = at === 0 ? 'h1' : 'h2';
+        return (
+          <section class="slide" id={id} aria-labelledby={`${id}-heading`}>
+            <div class="sheet">
+              <Heading id={`${id}-heading`}>{heading}</Heading>
+              {content.map((part) =>
+                'text' in part ? (
+                  <p>
+                    <SiteLink text={part.text} />
+                  </p>
+                ) : 'said' in part ? (
+                  <dl>
+                    {part.said.map(({ by, text }) => (
+                      <>
+                        <dt>{by}</dt>
+                        <dd class={by === 'Me' ? 'me' : 'agent'}>{text}</dd>
+                      </>
+                    ))}
+                  </dl>
+                ) : (
+                  <div class="drawing">
+                    <Drawing drawing={part.drawing} />
+                  </div>
+                ),
+              )}
+            </div>
+          </section>
+        );
+      })
+    }
+  </div>
+  <div class="below" hidden>
+    <button type="button" class="more">More below</button>
+  </div>
+  <div class="bar">
+    <div class="controls">
+      <div><button type="button" class="back">Back</button></div>
+      <div>
+        {/* A screen reader also hears the heading of the slide. */}
+        <div class="where" aria-live="polite" aria-atomic="true">
+          <span class="count"></span><span class="heading new-tab"></span>
+        </div>
+        <div class="marks" aria-hidden="true">
+          {slides.map(({ heading }) => <i title={heading} />)}
+        </div>
+      </div>
+      <div class="right">
+        <button type="button" class="full" hidden>Full screen</button>
+        <button type="button" class="next">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '../slides/controls';
+</script>
+
+<style>
+  /* Every size on a slide follows --text. */
+  .talk {
+    --text: clamp(1.125rem, 1rem + 0.75vw, 1.625rem);
+    --heading: calc(var(--text) * 1.65);
+    --mine: calc(var(--text) * 1.1);
+    --who: clamp(1rem, var(--text) * 0.9, 1.125rem);
+    --drawing: 54rem;
+    /* The screen's width limits these, so that very large text still fits a phone. */
+    --edge: min(0.75rem, 3vw);
+    --inline: min(1.25rem, 5vw);
+  }
+
+  /* For the parts whose layout depends on the width of the sheet. */
+  .sheet {
+    container-type: inline-size;
+  }
+
+  /* A shared address moves the focus to its slide. Only someone using the keyboard needs
+     to see that, and never on paper. */
+  .slide:focus {
+    outline: none;
+  }
+
+  /* Only for moving between slides, which needs the script and a screen. */
+  .below,
+  .bar {
+    display: none;
+  }
+
+  @media screen {
+    /* The same green as the AS tile in Base.astro. */
+    .talk {
+      background: #17443f;
+    }
+
+    .track {
+      display: grid;
+      grid-template-columns: minmax(0, 72rem);
+      justify-content: center;
+      gap: 1rem;
+      padding: 1rem var(--edge);
+    }
+
+    .slide {
+      display: grid;
+      align-items: center;
+      padding: 2rem var(--inline);
+      background: #fffdf9;
+      border-radius: 4px;
+      /* A shared address then opens with a little of the green above the slide. */
+      scroll-margin-top: 1rem;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 62rem;
+      margin-inline: auto;
+    }
+  }
+
+  @media screen and (min-width: 48em) {
+    .talk {
+      --heading: calc(var(--text) * 2.05);
+      --mine: calc(var(--text) * 1.25);
+      --edge: min(4rem, 5vw);
+      --inline: min(4rem, 5vw);
+    }
+
+    .track {
+      gap: 1.5rem;
+      padding-block: 1.5rem;
+    }
+
+    /* So that a short slide is still a sheet, and not a strip. */
+    .slide {
+      min-height: 30rem;
+      padding-block: 3rem;
+    }
+  }
+
+  h1,
+  h2 {
+    margin-bottom: calc(var(--text) * 0.7);
+    font-size: var(--heading);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 34em;
+    margin-bottom: calc(var(--text) * 0.6);
+    font-size: var(--text);
+    line-height: 1.4;
+  }
+
+  .sheet > :last-child {
+    margin-bottom: 0;
+  }
+
+  dl {
+    margin: calc(var(--text) * 0.8) 0;
+  }
+
+  /* Who is speaking is written out, so it never depends on the colour or the type. */
+  dt {
+    font-size: var(--who);
+    line-height: 1.4;
+    color: var(--quiet);
+  }
+
+  dd {
+    max-width: 30em;
+    margin: 0 0 calc(var(--text) * 0.7);
+    line-height: 1.35;
+  }
+
+  dd:last-child {
+    margin-bottom: 0;
+  }
+
+  .agent {
+    font-family: 'Courier Prime', 'Courier New', monospace;
+    font-size: max(1rem, var(--text) * 0.95);
+    line-height: 1.4;
+  }
+
+  .me {
+    font-size: var(--mine);
+    color: var(--link);
+  }
+
+  .drawing {
+    max-width: 24rem;
+    margin-bottom: calc(var(--text) * 0.5);
+  }
+
+  /* The site's own drawing turns wide later than a slide has room for it. */
+  @container (min-width: 32em) {
+    .drawing {
+      max-width: var(--drawing);
+    }
+
+    .drawing :global(.tall) {
+      display: none;
+    }
+
+    /* It has blank room above and below it that a slide doesn't need. */
+    .drawing :global(.wide) {
+      display: block;
+      margin-block: -8% -6%;
+    }
+
+    .drawing + p {
+      max-width: 42em;
+    }
+  }
+
+  /* With the script, one slide fills the screen under the links at the top, so it has to
+     fit the height as well as the width. The script measures --top. */
+  @media screen {
+    .deck {
+      --tall: calc(100svh - var(--top, 3.5rem));
+      --edge: min(1.5rem, 5vw);
+      --gap: min(0.75rem, 2vw);
+      --inline: clamp(0.75rem, 10vw - 1.5rem, 1.25rem);
+      --block: clamp(0.5rem, 5vh - 1.4rem, 2.5rem);
+      --around: clamp(0.4375rem, 2vh, 1rem);
+      /* Never below 16px. */
+      --text: clamp(1rem, min(1rem + 0.75vw, 2.7vh), 1.625rem);
+      /* What the rest of the slide with the drawing needs. */
+      --rest: calc(2 * (var(--block) + var(--around)) + 4rem + var(--text) * 5.4);
+      --drawing: clamp(30rem, (var(--tall) - var(--rest)) * 2.3, 56rem);
+      display: flex;
+      flex-direction: column;
+      height: var(--tall);
+      /* With very large text on a short screen, the links at the top scroll away first. */
+      --least: min(100svh, 13rem);
+      min-height: var(--least);
+    }
+
+    .deck:fullscreen {
+      --top: 0px;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .deck .track {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: start;
+      gap: var(--gap);
+      min-height: 0;
+      padding: var(--around) var(--edge);
+      overflow: auto hidden;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    /* A mouse can drag the row, but not from words, because those can be selected. */
+    .deck .track {
+      cursor: grab;
+      user-select: none;
+    }
+
+    .deck .sheet > * {
+      width: fit-content;
+      cursor: auto;
+      user-select: text;
+    }
+
+    .deck .sheet > .drawing {
+      width: auto;
+    }
+
+    .deck .dragging {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+
+    /* A little of the next sheet always shows, so there is something to swipe to. One
+       that can't fit at a readable size scrolls by itself, above the bar. */
+    .deck .slide {
+      flex: 0 0 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: var(--block) var(--inline);
+      overflow: hidden auto;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      /* A shared address then opens with the bar in view, and as much of the links at the
+         top as there's room for. */
+      scroll-margin-top: calc(
+        min(var(--top, 3.5rem), 100svh - var(--least)) + var(--around)
+      );
+    }
+
+    .deck .slide[inert] {
+      cursor: pointer;
+    }
+
+    /* Only their edges show while the row is still, so their words are hidden as well. */
+    .deck .track:not(.moving) .slide[inert] .sheet {
+      visibility: hidden;
+    }
+
+    .deck.keys .slide:focus {
+      outline: 2px solid var(--link);
+      outline-offset: -6px;
+    }
+
+    /* These margins centre it, and unlike align-items they never cut off its top. */
+    .deck .sheet {
+      flex: none;
+      margin: auto;
+    }
+
+    /* As wide as the height leaves room for, but never too small to read. It has blank
+       edges of its own, so it can be a little wider than the text. */
+    .deck .drawing {
+      max-width: clamp(19.5rem, (var(--tall) - var(--rest)) * 1.09, 24rem);
+      margin-inline: -0.5rem;
+    }
+
+    @container (min-width: 32em) {
+      .deck .drawing {
+        max-width: var(--drawing);
+        margin-inline: 0;
+      }
+    }
+
+    /* Shows only when the open slide has more than fits. */
+    .deck .below:not([hidden]) {
+      position: relative;
+      z-index: 1;
+      display: block;
+      height: 0;
+    }
+
+    .below::before {
+      content: '';
+      position: absolute;
+      right: var(--edge);
+      bottom: var(--around);
+      left: var(--edge);
+      height: 3.75rem;
+      background: linear-gradient(#fffdf900, #fffdf9 1rem);
+      border-radius: 0 0 4px 4px;
+      pointer-events: none;
+    }
+
+    .deck .bar {
+      container-type: inline-size;
+      flex: none;
+      display: block;
+      padding: 0 var(--edge) var(--around);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      /* The space between the sheets grows with the screen, and this one mustn't. */
+      gap: min(var(--gap), 1.5rem);
+    }
+
+    /* Very large text on the smallest phones doesn't fit on one line. */
+    @container (max-width: 8.5em) {
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .controls > :nth-child(2) {
+        grid-area: 1 / 1 / auto / -1;
+      }
+    }
+
+    .where {
+      font-size: 1.0625rem;
+      text-align: center;
+      color: #fff;
+    }
+
+    /* Narrow enough for eleven of them to fit between the buttons on a phone. */
+    .marks {
+      display: flex;
+      justify-content: center;
+      gap: min(0.25rem, 1vw);
+      margin-top: 0.25rem;
+    }
+
+    .marks i {
+      width: min(1.25rem, 1.8vw);
+      height: 3px;
+      background: #6f9691;
+      pointer-events: none;
+    }
+
+    .marks .on {
+      background: #fff;
+    }
+
+    button {
+      min-width: min(6.25rem, 25vw);
+      min-height: 2.75rem;
+      padding: 0.375rem min(1.125rem, 3vw);
+      font: inherit;
+      white-space: nowrap;
+      color: #fff;
+      background: transparent;
+      border: 1px solid #fff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    button:focus-visible {
+      outline-color: #fff;
+    }
+
+    .next {
+      color: var(--ink);
+      background: #fffdf9;
+      border-color: #fffdf9;
+    }
+
+    /* It keeps its place at either end, so the others don't move. */
+    button:disabled {
+      visibility: hidden;
+    }
+
+    .more {
+      position: absolute;
+      bottom: var(--around);
+      left: 50%;
+      min-width: 0;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      border: 0;
+      transform: translateX(-50%);
+    }
+
+    .more:focus-visible {
+      outline-color: var(--link);
+      outline-offset: -5px;
+    }
+
+    .right {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    .full {
+      display: none;
+    }
+
+    /* Only where it fits beside the others, whatever the size of the text. */
+    @container (min-width: 33em) {
+      .full:not([hidden]) {
+        display: block;
+      }
+    }
+  }
+
+  /* A mark can be clicked where each has 24px of its own beside the buttons, and never on a
+     phone, where a finger would miss. */
+  @media screen and (min-height: 30em) {
+    @container (min-width: 35em) {
+      .marks {
+        gap: 0.25rem;
+      }
+
+      .marks i {
+        position: relative;
+        width: 1.25rem;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+
+      .marks i::before {
+        content: '';
+        position: absolute;
+        inset: calc(1.5px - 0.75rem) -0.125rem;
+      }
+
+      .marks i:hover {
+        background: #fff;
+        outline: 1px solid #fff;
+      }
+    }
+  }
+
+  @media screen and (min-width: 48em) {
+    .deck {
+      --edge: max(min(4rem, 8vw), 50vw - 36rem);
+      /* So no more than 2.5rem of the sheets beside it show, which is less than their margins. */
+      --gap: max(1.5rem, var(--edge) - 2.5rem);
+      --inline: min(4rem, 5vw);
+      --text: clamp(1rem, min(1rem + 0.75vw, 3.4vh), 1.625rem);
+    }
+  }
+
+  @media print {
+    @page {
+      size: landscape;
+    }
+
+    .talk {
+      --text: 2.4rem;
+      --heading: 4.2rem;
+      --mine: 2.7rem;
+      --who: 1.7rem;
+      --drawing: 72rem;
+    }
+
+    .slide {
+      break-inside: avoid;
+    }
+
+    .slide + .slide {
+      break-before: page;
+    }
+  }
+</style>
