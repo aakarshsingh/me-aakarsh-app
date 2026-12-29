@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Read from the content file, so changing a word can't break a test.
@@ -18,6 +19,32 @@ const paths = readdirSync('dist', { recursive: true, encoding: 'utf8' })
 
 const main = (page: Page) => page.getByRole('main');
 const wayIn = (page: Page) => page.locator('#how-i-work').getByRole('link', { name: 'floor plans' });
+
+const drawing = (page: Page) => page.locator('canvas');
+const button = (page: Page, name: string) => main(page).getByRole('button', { name: values(name)[0] });
+/** What's on the drawing now. */
+const picture = (page: Page) =>
+  drawing(page).evaluate(async (canvas: HTMLCanvasElement) => {
+    await document.fonts.ready;
+    return canvas.toDataURL();
+  });
+/** Whether the drawing changes within half a second. */
+const isMoving = async (page: Page) => {
+  const before = await picture(page);
+  await page.waitForTimeout(500);
+  return (await picture(page)) !== before;
+};
+/** The first plan and its words, and no other part of the story. */
+const expectDrawing = async (page: Page) => {
+  await expect(drawing(page)).toBeVisible();
+  await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([headings[0]]);
+  await expect(button(page, 'asText')).toBeVisible();
+};
+const expectText = async (page: Page) => {
+  await expect(drawing(page)).toBeHidden();
+  await expect(main(page).getByRole('heading', { level: 2 })).toHaveText(headings);
+  for (const part of await main(page).locator('h1, h2, p').all()) await expect(part).toBeVisible();
+};
 
 type Transition = { parts: string[]; levels: string[] } | null;
 /** Remembers the transition that opened each page, or null when there was none. */
@@ -51,6 +78,9 @@ test.describe('with JavaScript off', () => {
     await expect(main(page).getByRole('heading', { level: 2 })).toHaveText(headings);
     await expect(main(page).locator('p:not(.back)')).toHaveText(paragraphs);
     for (const part of await main(page).locator('h1, h2, p').all()) await expect(part).toBeVisible();
+    // There's nothing to draw, and nothing to press.
+    await expect(drawing(page)).toBeHidden();
+    for (const button of await main(page).locator('button').all()) await expect(button).toBeHidden();
 
     // They're for the people who edit the file.
     const shown = await main(page).innerText();
@@ -190,4 +220,106 @@ test('text is easy to read, also where lines of the grid cross, and prints as da
   await expect(page.locator('.grid')).toBeHidden();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(main(page).locator('p').nth(1)).toHaveCSS('color', 'rgb(26, 26, 26)');
+});
+
+test('the first plan runs to its end, and then stays as it is', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.clock.install();
+  await page.goto('/blueprint/');
+  await expectDrawing(page);
+  await expect(drawing(page)).toHaveAccessibleName(/three rooms/);
+  await drawing(page).scrollIntoViewIfNeeded();
+
+  const beginning = await picture(page);
+  await page.clock.runFor(3000);
+  const middle = await picture(page);
+  expect(middle).not.toBe(beginning);
+  await page.clock.runFor(27000);
+  const end = await picture(page);
+  expect(end).not.toBe(middle);
+  await page.clock.runFor(2000);
+  expect(await picture(page)).toBe(end);
+
+  // With reduced motion, the same end is there at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expectDrawing(page);
+  expect(await picture(page)).toBe(end);
+  expect(errors).toEqual([]);
+});
+
+test('nothing on the drawing moves when reduced motion is on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/blueprint/');
+  await drawing(page).scrollIntoViewIfNeeded();
+  expect(await isMoving(page)).toBe(false);
+});
+
+test('the code stops while nobody can see it', async ({ page }) => {
+  // Short enough that the drawing can leave the screen.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 300 });
+  await page.goto('/blueprint/');
+  await drawing(page).scrollIntoViewIfNeeded();
+  expect(await isMoving(page)).toBe(true);
+
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(drawing(page)).not.toBeInViewport();
+  await expect.poll(() => isMoving(page)).toBe(false);
+  await drawing(page).scrollIntoViewIfNeeded();
+  await expect.poll(() => isMoving(page)).toBe(true);
+
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await setHidden(true);
+  expect(await isMoving(page)).toBe(false);
+  await setHidden(false);
+  expect(await isMoving(page)).toBe(true);
+});
+
+test('the story can be read as text, and the drawing comes back', async ({ page }) => {
+  await page.goto('/blueprint/');
+  await expectDrawing(page);
+  await button(page, 'asText').press('Enter');
+  await expectText(page);
+  await expect(button(page, 'asDrawing')).toBeFocused();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+
+  await button(page, 'asDrawing').press('Enter');
+  await expectDrawing(page);
+  await expect(button(page, 'asText')).toBeFocused();
+});
+
+test('the first plan can be left for the next one at any time', async ({ page }) => {
+  await page.goto('/blueprint/');
+  await button(page, 'next').press('Enter');
+  await expectText(page);
+  const heading = main(page).getByRole('heading', { name: headings[1] });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+});
+
+test('without its drawing, the page goes back to the text', async ({ page }) => {
+  // The rest of the script doesn't arrive.
+  await page.route(/\.js$/, (route) => route.abort());
+  await page.goto('/blueprint/');
+  await expectText(page);
+  await expect(main(page).getByRole('button')).toHaveCount(0);
+
+  // The browser can't draw.
+  await page.unroute(/\.js$/);
+  await page.addInitScript(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await page.goto('/blueprint/');
+  await expectText(page);
+  await expect(main(page).getByRole('button')).toHaveCount(0);
+});
+
+test('the names on the drawing are as large as the text of a page', async ({ page }) => {
+  await page.goto('/blueprint/');
+  const size = await drawing(page).evaluate((canvas) => parseFloat(getComputedStyle(canvas).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
 });

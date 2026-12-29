@@ -1,13 +1,19 @@
 ---
 // Three floor plans about working with a coding agent. The whole story is here as text,
-// so it can be read without a script.
+// so it can be read without a script. With one, src/blueprint/controls.ts shows a plan at
+// a time with its drawing, and the visitor can go back to the text.
 import { getEntry } from 'astro:content';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
 import '../styles/blueprint.css';
 
-const { title, description, opening, plans, signature } = (await getEntry('blueprint', 'blueprint'))!.data;
+const { title, description, opening, drawings, plans, signature } = (await getEntry(
+  'blueprint',
+  'blueprint',
+))!.data;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
+const { asText, asDrawing, entrance, exit } = drawings;
+const parts = [...plans, { ...signature, drawing: undefined }];
 ---
 
 <Base title={title} description={description} wide>
@@ -17,22 +23,54 @@ const { sections } = (await getEntry('landing', 'landing'))!.data;
       <i></i><i></i><i></i><i></i><i></i>
       <b></b>
     </div>
+    {/* Before the words show, so that they don't make way for the drawing later. They come
+        back if the drawing can't start. It's after the lines, because a browser can show
+        the page while it runs this, and the transition needs them. */}
+    <script is:inline>
+      {
+        const { classList } = document.documentElement;
+        classList.add('drawing');
+        // Chrome can show a page with a script before it has read that its style sheet
+        // allows a transition, and then there is none. Asking for a style makes it read that.
+        getComputedStyle(document.documentElement).color;
+        addEventListener('load', () => {
+          if (!document.querySelector('.blueprint[data-ready]')) classList.remove('drawing');
+        });
+      }
+    </script>
     <div class="inner">
-      <p class="back"><a href="/#how-i-work">{sections.howIWork}</a></p>
+      <div class="top">
+        <p class="back"><a href="/#how-i-work">{sections.howIWork}</a></p>
+        <button type="button" class="switch on-screen" data-drawing={asDrawing}>{asText}</button>
+      </div>
       <h1>{title}</h1>
       <div class="opening">
         {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
       </div>
       {
-        [...plans, signature].map(({ heading, paragraphs }) => (
-          <section>
-            <h2>{heading}</h2>
+        parts.map(({ heading, paragraphs, drawing }, at) => (
+          <section class:list={{ current: at === 0 }}>
+            <h2 tabindex="-1">{heading}</h2>
             <div>
+              {drawing && (
+                <canvas
+                  class="on-screen"
+                  role="img"
+                  aria-label={drawing.alt}
+                  data-plan={drawing.plan}
+                  data-words={JSON.stringify({ ...drawing.rooms, entrance, exit })}
+                />
+              )}
               {paragraphs.map((text) => (
                 <p>
                   <SiteLink text={text} />
                 </p>
               ))}
+              {drawing && (
+                <button type="button" class="next on-screen">
+                  {drawing.next}
+                </button>
+              )}
             </div>
           </section>
         ))
@@ -40,3 +78,7 @@ const { sections } = (await getEntry('landing', 'landing'))!.data;
     </div>
   </div>
 </Base>
+
+<script>
+  import '../blueprint/controls';
+</script>

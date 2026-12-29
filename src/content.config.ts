@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { plans, type PlanName } from './blueprint/plans.ts';
 import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
@@ -349,6 +350,20 @@ const slides = defineCollection({
 
 // The story on /blueprint/, and the link to it on the home page.
 const told = z.strictObject({ paragraphs, source: text });
+const floorPlan = z
+  .strictObject({
+    plan: z.enum(Object.keys(plans) as PlanName[]),
+    alt: text,
+    // What each room is called, by its id in src/blueprint/plans.ts.
+    rooms: z.record(z.string(), text),
+    // The button that leaves this plan.
+    next: text,
+  })
+  .refine(
+    ({ plan, rooms }) =>
+      Object.keys(rooms).toSorted().join() === plans[plan].rooms.map(({ id }) => id).toSorted().join(),
+    { path: ['rooms'], error: 'These have to be the rooms of the plan in src/blueprint/plans.ts' },
+  );
 const blueprint = defineCollection({
   loader: file('src/content/blueprint.yaml'),
   schema: z.strictObject({
@@ -356,7 +371,8 @@ const blueprint = defineCollection({
     description: text,
     wayIn: linkedText,
     opening: told,
-    plans: z.array(told.extend({ heading: text })).length(3),
+    drawings: z.strictObject({ asText: text, asDrawing: text, entrance: text, exit: text }),
+    plans: z.array(told.extend({ heading: text, drawing: floorPlan.optional() })).length(3),
     signature: told.extend({ heading: text }),
   }),
 });

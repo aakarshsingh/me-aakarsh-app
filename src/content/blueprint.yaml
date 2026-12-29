@@ -10,19 +10,37 @@ blueprint:
   wayIn: I've also drawn this as [three floor plans](/blueprint/).
 
   opening:
+    # The second one also shows above the drawings.
     paragraphs:
       - Before a coding agent starts on something, I work out what it should do and what it must leave alone. Here I've drawn that as a floor plan for each of three projects.
-      - The code comes in at one end of a plan and takes the shortest way to the other, where the finished software is. The rooms are parts of the project. A wall is a limit, and a doorway is a way past it.
+      - The code comes in at one end of a plan and comes out at the other as finished software. The rooms are parts of the project, and the code goes through any doorway that's open. When I set a limit, I close a doorway.
       - The projects are real. The rooms, and the code moving through them, are only a picture.
     source: How changes get made in site.yaml, for the first sentence. The rest describes the plans
 
-  # In the order they're shown.
+  # Around the drawings, which need a script.
+  drawings:
+    asText: Read it as text
+    asDrawing: See the drawing
+    # The two ends of every plan.
+    entrance: Code
+    exit: Finished software
+
+  # In the order they're shown. A plan with a drawing has its rooms in src/blueprint/plans.ts.
   plans:
     - heading: The project I deleted
+      drawing:
+        plan: deleted
+        # For people who can't see it.
+        alt: A floor plan with three rooms, called the data model, the DTOs and the API. Every doorway is open. The code goes into all of the rooms on its way through, and they fill up with it.
+        rooms:
+          model: The data model
+          dtos: The DTOs
+          api: The API
+        next: Go to the live quiz
       paragraphs:
         - In 2025, I let a coding agent start on a Java project at work before I understood the design. There are no limits on this plan, so the code goes into every room.
         - The data model got so complicated that I couldn't fix it by hand, and I deleted all of the code. There's [more about that project](/work/rebuild/) on its own page.
-      source: The 2025 entries in changelog.yaml, and the second slide in slides.yaml
+      source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, and deep-dives/rebuild.md for the rooms
     - heading: The live quiz
       paragraphs:
         - "[QUI7](/projects/qui7/) is a live quiz that I built and host. My own screen has the answers on it, and the teams mustn't see them until it's time."

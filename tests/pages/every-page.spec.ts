@@ -272,11 +272,14 @@ for (const path of paths) {
       // With a script, a talk shows one slide at a time, so its slides are read whether
       // they show or not. slides.spec.ts checks that they all show without one.
       const isTalk = path.startsWith('/talks/');
+      // The blueprint shows one plan and its drawing in place of the rest of its story.
+      const isBlueprint = path === '/blueprint/';
+      const parts = isTalk ? '.slide' : isBlueprint ? 'main :is(h1, h2, p)' : undefined;
       const read = async (from: Page) => {
         await from.goto(`${baseURL}${path}`);
         return {
-          text: isTalk
-            ? (await from.locator('body > header, .slide, body > footer').allTextContents()).join('\n')
+          text: parts
+            ? (await from.locator(`body > header, ${parts}, body > footer`).allTextContents()).join('\n')
             : await from.locator('body').innerText(),
           slides: await from.locator('.slide').evaluateAll((slides) => slides.map(({ id }) => id)),
           links: await from
@@ -286,7 +289,13 @@ for (const path of paths) {
       };
       const withScript = await read(page);
       const context = await browser.newContext({ javaScriptEnabled: false });
-      const withoutScript = await read(await context.newPage());
+      const plain = await context.newPage();
+      const withoutScript = await read(plain);
+      if (isBlueprint) {
+        const story = await plain.locator(parts!).all();
+        expect(story.length).toBeGreaterThan(10);
+        for (const part of story) await expect(part).toBeVisible();
+      }
       await context.close();
 
       expect(withoutScript.text).toMatch(/\S/);
