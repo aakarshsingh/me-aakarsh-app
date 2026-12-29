@@ -19,6 +19,9 @@ const [mistake, whoSigns, slides] = signature.paragraphs;
 ---
 
 <Base title={title} description={description} wide>
+  {/* A browser can show the start of a page before the rest arrives. This one waits for the
+      lines and the script after them, or there is no transition from the home page. */}
+  <link slot="head" rel="expect" href="#lines-drawn" blocking="render" />
   <div class="blueprint">
     {/* The first five lines across are the ones from How I work on the home page. */}
     <div class="grid" aria-hidden="true">
@@ -41,7 +44,7 @@ const [mistake, whoSigns, slides] = signature.paragraphs;
       }
     </script>
     <div class="inner">
-      <div class="top">
+      <div class="top" id="lines-drawn">
         <p class="back"><a href="/#how-i-work">{sections.howIWork}</a></p>
         <button type="button" class="switch on-screen" data-drawing={asDrawing}>{asText}</button>
       </div>

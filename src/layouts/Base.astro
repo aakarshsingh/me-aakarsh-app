@@ -79,6 +79,7 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
     {!isProduction && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
   </head>
   <body class:list={{ wide }}>
     <a class="skip" href={`#${skipTo}`}>Skip to the content</a>

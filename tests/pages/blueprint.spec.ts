@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -274,6 +276,38 @@ test('the lines of How I work become the grid, and go back on leaving', async ({
     expect.arrayContaining([...seen, '::view-transition-old(verticals)', '::view-transition-old(blueprint)']),
   );
   expect(leaving?.levels).toEqual(['-1', '-1']);
+});
+
+test('the lines become the grid when the page arrives in two parts', async ({ page }) => {
+  // The preview server sends a page whole, and a real one often doesn't.
+  const html = readFileSync('dist/blueprint/index.html', 'utf8');
+  const start = html.indexOf('<main');
+  expect(start).toBeGreaterThan(0);
+  const server = createServer(async ({ url }, response) => {
+    if (url === '/blueprint/') {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.write(html.slice(0, start));
+      setTimeout(() => response.end(html.slice(start)), 200);
+      return;
+    }
+    const file = await page.request.get(url!);
+    response.writeHead(file.status(), { 'content-type': file.headers()['content-type'] ?? '' });
+    response.end(await file.body());
+  });
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  try {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    await watch(page);
+    await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`);
+    await wayIn(page).click();
+    await expect(page).toHaveURL(/\/blueprint\/$/);
+    expect((await transition(page))?.parts).toContain('::view-transition-new(blueprint)');
+    expect(errors).toEqual([]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });
 
 test('opening it directly or refreshing it needs no transition', async ({ page }) => {
