@@ -84,12 +84,12 @@
       source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
     - kind: work
       label: Added
-      text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I encoded the way that I work so that a coding agent can follow it.
+      text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I encoded the way that I work so that a coding agent can follow it. The whole story is in [How rebuilding a project shaped my AI philosophy](/work/rebuild/).
       source: Aakarsh, 2026-12-23 and 2026-12-27, and 2026-12-28 for Cline, the control and how it went
     - kind: work
       label: Changed
-      text: About 110 of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built it with Java 17 and compiled it to run on Java 8. The upgrade also cleared about half of the known security issues.
-      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 for the year, the 110 services, "about half", the software at the edge and their own part in it
+      text: 100+ of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built the frameworks that both sides use with Java 17, and compiled them to run on Java 8. The upgrade also cleared about half of the known security issues. The whole story is in [How we upgraded 100+ services to Java 17](/work/java-upgrade/).
+      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 and 2026-12-29 for the year, the 100+ services, "about half", the software at the edge and their own part in it
     - kind: work
       label: Changed
       text: Our cloud setup, which moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
@@ -147,7 +147,7 @@
   entries:
     - kind: work
       label: Added
-      text: Live updates from electronic medical records, which our platform passes to the software that shows information in patient rooms. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it.
+      text: Live notifications, which our platform sends to the software that shows information in patient rooms. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it. The whole story is in [How we sent live updates between systems](/work/live-updates/).
       source: LinkedIn profile, software engineer IV role, and Aakarsh on 2026-12-26 and 2026-12-27
     - kind: work
       label: Added

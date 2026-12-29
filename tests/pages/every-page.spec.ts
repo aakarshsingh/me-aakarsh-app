@@ -239,6 +239,35 @@ for (const path of paths) {
       }
     });
 
+    test('keeps its height while its pictures load', async ({ page }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/\.(webp|png|jpg|svg)$/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      // The styles can arrive after the page's own words.
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].every(({ sheet }) => sheet),
+      );
+      const height = () =>
+        page.evaluate(async () => {
+          await document.fonts.ready;
+          return document.documentElement.scrollHeight;
+        });
+      const before = await height();
+      release();
+      await page.evaluate(async () => {
+        for (const img of document.images) img.loading = 'eager';
+        // A picture inside something folded or hidden never has to load.
+        const shown = [...document.images].filter((img) => img.checkVisibility());
+        await Promise.all(shown.map((img) => img.decode()));
+      });
+      // The smaller copies of a picture are rounded to whole pixels.
+      expect(Math.abs((await height()) - before)).toBeLessThanOrEqual(1);
+    });
+
     test('has the same text and links with JavaScript off', async ({ page, browser, baseURL }) => {
       // With a script, a talk shows one slide at a time, so its slides are read whether
       // they show or not. slides.spec.ts checks that they all show without one.
@@ -267,7 +296,10 @@ for (const path of paths) {
 
     test('prints its words without the parts for using the page', async ({ page }) => {
       await page.goto(path);
-      const words = await main(page).locator('h1, h2, h3, li, p').allInnerTexts();
+      // On the home page, a whole section is only for the screen.
+      const words = await main(page)
+        .locator(':is(h1, h2, h3, li, p):not(.on-screen *)')
+        .allInnerTexts();
       const controls = 'nav, .back, .on-screen';
       const left = await main(page)
         .locator('nav a, .back a, .on-screen')

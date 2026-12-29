@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 const sections = [
   { name: 'Currently working on', id: 'now' },
   { name: 'Skills', id: 'skills' },
+  { name: 'Deep dives', id: 'deep-dives' },
   { name: 'How I work', id: 'how-i-work' },
   { name: 'Projects', id: 'projects' },
   { name: 'Changelog', id: 'changelog' },
@@ -23,8 +24,8 @@ const topLinks = [
  * and the 404 page have none. */
 const currentLink = (path: string): string | undefined => {
   if (/^\/(projects|talks)\//.test(path)) return '/projects/';
+  if (path.startsWith('/work/')) return '/work/';
   const others: Record<string, string> = {
-    '/work/': '/work/',
     '/skills/': '/skills/',
     '/beyond-work/': '/beyond-work/',
   };
@@ -69,6 +70,7 @@ test.describe('with JavaScript off', () => {
     await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([
       'Currently working on',
       'Skills',
+      'Deep dives',
       'How I work',
       'Known issues',
       'Projects',
@@ -307,7 +309,8 @@ test.describe('with JavaScript off', () => {
           .map((link) => [link.getAttribute('href'), link.getAttribute('aria-current')]),
       );
       const current = currentLink(path);
-      // A project's page is under Projects, but it isn't the page that Projects opens.
+      // A project's page is under Projects, but it isn't the page that Projects opens. A deep
+      // dive is under Work in the same way.
       expect(marked).toEqual(current ? [[current, current === path ? 'page' : 'true']] : []);
 
       // A line under it, so that colour isn't the only sign.

@@ -1,0 +1,202 @@
+---
+// One page for each file in src/content/deep-dives, with the whole story first.
+import { getCollection } from 'astro:content';
+import BuildDrawing from '../../components/BuildDrawing.astro';
+import SequenceDrawing from '../../components/SequenceDrawing.astro';
+import SiteLink from '../../components/SiteLink.astro';
+import SystemDrawing from '../../components/SystemDrawing.astro';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('deepDives')).sort((a, b) => a.data.order - b.data.order);
+  return all.map((deepDive, at) => {
+    // The words all go in the fields, so anything below them would silently go missing.
+    if (deepDive.body?.trim()) throw new Error(`${deepDive.id}.md has text below its fields.`);
+    // Two with the same place would follow each other in any order.
+    const next = all.at(at + 1);
+    if (next?.data.order === deepDive.data.order) {
+      throw new Error(`${deepDive.id}.md and ${next.id}.md have the same order.`);
+    }
+    return { params: { slug: deepDive.id }, props: { deepDive: deepDive.data, next } };
+  });
+}
+
+const { deepDive, next } = Astro.props;
+const { title, description, when, story, drawing, parts } = deepDive;
+---
+
+<Base title={title} description={description}>
+  <p class="back"><a href="/work/">All my work</a></p>
+  <h1>{title}</h1>
+  <p class="when">{when}</p>
+  <div class:list={['opening', { beside: drawing }]}>
+    <p><SiteLink text={story.text} /></p>
+    {
+      drawing && (
+        <div class="drawing">
+          {drawing.kind === 'lanes' ? (
+            <BuildDrawing drawing={drawing} />
+          ) : (
+            <SystemDrawing drawing={drawing} />
+          )}
+        </div>
+      )
+    }
+  </div>
+
+  {
+    parts.map(({ heading, paragraphs, drawing }) => (
+      <section>
+        <h2>{heading}</h2>
+        <div>
+          {paragraphs.map((text) => (
+            <p>
+              <SiteLink text={text} />
+            </p>
+          ))}
+          {drawing && (
+            <div class="sequence">
+              <SequenceDrawing drawing={drawing} />
+            </div>
+          )}
+        </div>
+      </section>
+    ))
+  }
+
+  {next && <p class="next on-screen">Next: <a href={`/work/${next.id}/`}>{next.data.title}</a></p>}
+</Base>
+
+<style>
+  .back a,
+  .next a {
+    display: inline-block;
+    padding: 0.5rem 0;
+  }
+
+  .when {
+    margin: 0 0 1.25rem;
+    color: var(--quiet);
+  }
+
+  .opening > p {
+    margin: 0;
+    font-size: 1.375rem;
+    line-height: 1.45;
+  }
+
+  .drawing {
+    max-width: 26rem;
+    margin-top: 1.75rem;
+  }
+
+  section {
+    margin-top: 2.5rem;
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+  }
+
+  .next {
+    margin-top: 2.5rem;
+  }
+
+  /* With room, the headings are on the left, as on a project's page. */
+  @media screen {
+    @container (min-width: 38em) {
+      .opening {
+        margin-bottom: 3rem;
+      }
+
+      .opening > p {
+        max-width: 34em;
+      }
+
+      section {
+        display: grid;
+        grid-template-columns: var(--year) minmax(0, 1fr);
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--line);
+      }
+
+      section p {
+        max-width: 42em;
+      }
+
+      section p:last-child {
+        margin-bottom: 0;
+      }
+
+      h2 {
+        padding-right: 1.5rem;
+        font-size: 1.375rem;
+      }
+    }
+
+    @container (min-width: 48em) {
+      .beside {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+        gap: 3.5rem;
+      }
+
+      .beside .drawing {
+        margin-top: 0;
+      }
+    }
+  }
+
+  /* The drawing goes beside the story here too, so that a short page fits one sheet. */
+  .sequence {
+    max-width: 22rem;
+    margin-top: 1.5rem;
+  }
+
+  @media print {
+    /* Beside its words, to save room. */
+    section > div:has(.sequence) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 10.5rem;
+      column-gap: 2rem;
+    }
+
+    /* Next to all of the paragraphs, however many there are. */
+    .sequence {
+      grid-column: 2;
+      grid-row: 1 / span 20;
+      margin-top: 0;
+    }
+
+    .beside {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 11.5rem;
+      gap: 2rem;
+    }
+
+    .opening > p {
+      font-size: 1.125rem;
+    }
+
+    .drawing {
+      margin-top: 0;
+    }
+
+    section {
+      margin-top: 0.75rem;
+      break-inside: avoid;
+    }
+
+    section p {
+      max-width: none;
+      font-size: 0.9375rem;
+      margin-bottom: 0.4rem;
+      line-height: 1.4;
+    }
+
+    .next {
+      display: none;
+    }
+  }
+</style>

@@ -12,6 +12,7 @@ const { name, intro, howChangesGetMade, knownIssues } = (await getEntry('site', 
 const landing = (await getEntry('landing', 'landing'))!.data;
 const { title, description, photo, sections, now } = landing;
 const { skills } = (await getEntry('skills', 'skills'))!.data;
+const deepDives = (await getCollection('deepDives')).sort((a, b) => a.data.order - b.data.order);
 // Each leads to its own half of the changelog.
 const parts = [
   { id: 'work', href: '/work/', ...now.work },
@@ -97,6 +98,26 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
               </h3>
               <p>
                 <SiteLink text={whole(short)} />
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="deep-dives" class="on-screen">
+    <div class="inner">
+      <div class="head"><h2>{sections.deepDives}</h2></div>
+      <div class="two all">
+        {
+          deepDives.map(({ id, data: { title, story } }) => (
+            <div>
+              <h3>
+                <a href={`/work/${id}/`}>{whole(title)}</a>
+              </h3>
+              <p>
+                <SiteLink text={whole(story.short)} />
               </p>
             </div>
           ))
@@ -225,8 +246,8 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     margin-bottom: 0;
   }
 
-  /* A line above each skill. With an odd number, the last one's line runs all the
-     way across, so its row looks finished. */
+  /* A line above each skill and deep dive. With an odd number, the last one's line runs
+     all the way across, so its row looks finished. */
   .all {
     row-gap: 1.5rem;
   }
@@ -373,6 +394,11 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     .two > div,
     .highlight {
       break-inside: avoid;
+    }
+
+    /* It's a list of links, and it would add a sheet. */
+    .on-screen {
+      display: none;
     }
 
     /* Small enough that the last sheet isn't left with one entry and the links. */

@@ -1,0 +1,130 @@
+---
+// The parts of a system and its boundary: where changes come from, a broker's queues, the addresses that each
+// have one or more of them, and the receivers outside. The page around it sets its size.
+import type { CollectionEntry } from 'astro:content';
+
+type Drawing = NonNullable<CollectionEntry<'deepDives'>['data']['drawing']>;
+
+interface Props {
+  drawing: Extract<Drawing, { kind: 'system' }>;
+}
+
+const { alt, origin, boundary, broker, queue, framework, address, receiver, connection, message, acknowledgement } =
+  Astro.props.drawing;
+
+// A message goes down on the left of each middle, and its acknowledgement up on the right.
+const queues = [78, 180, 282];
+const receivers = [
+  { x: 32, width: 194, middle: 129 },
+  { x: 236, width: 92, middle: 282 },
+];
+---
+
+<svg viewBox="0 0 360 458" role="img" aria-label={alt}>
+  <rect class="box" x="58" y="4" width="244" height="36"></rect>
+  <text class="name" x="180" y="28" text-anchor="middle">{origin}</text>
+  <path class="track" d="M180 40V98"></path>
+  <path class="head" d="M174 90l6 10 6-10"></path>
+
+  <g transform="translate(0 60)">
+  <rect class="boundary" x="6" y="6" width="348" height="264" rx="4"></rect>
+  <text class="quiet" x="22" y="29">{boundary}</text>
+
+  <rect class="box" x="22" y="40" width="316" height="80"></rect>
+  <text class="name" x="180" y="62" text-anchor="middle">{broker}</text>
+  {
+    queues.map((middle, at) => (
+      <>
+        <rect class="part" x={middle - 46} y="74" width="92" height="34" />
+        <text x={middle} y="97" text-anchor="middle">
+          {queue} {at + 1}
+        </text>
+        <path class="track" d={`M${middle - 10} 108V178`} />
+        <path class="head" d={`M${middle - 16} 170l6 10 6-10`} />
+        <path class="track reply" d={`M${middle + 10} 180V110`} />
+        <path class="head" d={`M${middle + 4} 118l6-10 6 10`} />
+      </>
+    ))
+  }
+
+  <rect class="box" x="22" y="168" width="316" height="86"></rect>
+  <text class="name" x="180" y="241" text-anchor="middle">{framework}</text>
+  {
+    receivers.map(({ x, width, middle }, at) => (
+      <>
+        <rect class="part" x={x} y="180" width={width} height="34" />
+        <text x={middle} y="203" text-anchor="middle">
+          {address} {at + 1}
+        </text>
+        <path class="track" d={`M${middle - 10} 254V320`} />
+        <path class="head" d={`M${middle - 16} 312l6 10 6-10`} />
+        <path class="track reply" d={`M${middle + 10} 322V256`} />
+        <path class="head" d={`M${middle + 4} 264l6-10 6 10`} />
+        <rect class="box" x={x} y="322" width={width} height="36" />
+        <text class="name" x={middle} y="346" text-anchor="middle">
+          {receiver}
+        </text>
+      </>
+    ))
+  }
+  <text class="quiet" x="205" y="300" text-anchor="middle">{connection}</text>
+
+  <path class="track" d="M22 385H50"></path>
+  <path class="head" d="M42 379l10 6-10 6"></path>
+  <text x="60" y="391">{message}</text>
+  <path class="track reply" d="M150 385H178"></path>
+  <path class="head" d="M170 379l10 6-10 6"></path>
+  <text x="188" y="391">{acknowledgement}</text>
+  </g>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: inherit;
+  }
+
+  text {
+    font-size: 17px;
+    fill: var(--ink);
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .quiet {
+    fill: var(--quiet);
+  }
+
+  rect,
+  path {
+    fill: none;
+  }
+
+  .boundary {
+    stroke: var(--quiet);
+    stroke-dasharray: 7 5;
+  }
+
+  .box {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .part {
+    stroke: var(--quiet);
+  }
+
+  .track,
+  .head {
+    stroke: var(--link);
+    stroke-width: 2;
+  }
+
+  .reply {
+    stroke-dasharray: 5 4;
+  }
+</style>

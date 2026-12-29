@@ -1,0 +1,86 @@
+---
+// Three lanes between two versions: what moves to the new one, what stays on the old
+// one, and what is built with the new one to run on the old one. The page around it
+// sets its size.
+import type { CollectionEntry } from 'astro:content';
+
+type Drawing = NonNullable<CollectionEntry<'deepDives'>['data']['drawing']>;
+
+interface Props {
+  drawing: Extract<Drawing, { kind: 'lanes' }>;
+}
+
+const { alt, before, after, move, stay, hybrid } = Astro.props.drawing;
+---
+
+<svg viewBox="0 0 360 312" role="img" aria-label={alt}>
+  <text class="version" x="44" y="22" text-anchor="middle">{before}</text>
+  <text class="version" x="316" y="22" text-anchor="middle">{after}</text>
+  <path class="guide" d="M44 34V310M316 34V310"></path>
+
+  {
+    [move, stay, hybrid].map(({ name, detail }, at) => (
+      <>
+        <text class="name" x="180" y={at * 86 + 56} text-anchor="middle">
+          {name}
+        </text>
+        <text x="180" y={at * 86 + 77} text-anchor="middle">
+          {detail}
+        </text>
+      </>
+    ))
+  }
+
+  <path class="track" d="M44 94H304"></path>
+  <path class="head" d="M300 87l14 7-14 7z"></path>
+  <circle cx="44" cy="94" r="6"></circle>
+
+  <circle cx="44" cy="180" r="6"></circle>
+
+  <path class="track" d="M316 266H56"></path>
+  <path class="head" d="M60 259l-14 7 14 7z"></path>
+  <circle cx="316" cy="266" r="6"></circle>
+  <text class="end" x="54" y="292">{hybrid.runs}</text>
+  <text class="end" x="306" y="292" text-anchor="end">{hybrid.built}</text>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: inherit;
+  }
+
+  text {
+    font-size: 17px;
+    fill: var(--ink);
+  }
+
+  .version,
+  .name {
+    font-weight: 600;
+  }
+
+  .end {
+    font-size: 16px;
+    fill: var(--quiet);
+  }
+
+  .guide {
+    fill: none;
+    stroke: var(--line);
+    stroke-dasharray: 4 5;
+  }
+
+  .track {
+    fill: none;
+    stroke: var(--link);
+    stroke-width: 2;
+  }
+
+  .head,
+  circle {
+    fill: var(--link);
+  }
+</style>
