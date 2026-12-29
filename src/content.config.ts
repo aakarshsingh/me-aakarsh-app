@@ -416,7 +416,25 @@ const blueprint = defineCollection({
       }),
     }),
     plans: z.array(told.extend({ heading: text, drawing: floorPlan.optional() })).length(3),
-    signature: told.extend({ heading: text }),
+    signature: told.extend({
+      heading: text,
+      how: text,
+      cross: text,
+      box: text,
+      empty: text,
+      entry: z.strictObject({
+        closed: text,
+        opened: text,
+        keptClosed: text,
+        one: withPlaces('doorways', 'room'),
+        many: withPlaces('doorways', 'room'),
+        some: withPlaces('doors', 'plan'),
+        all: withPlaces('plan'),
+        none: withPlaces('plan'),
+      }),
+      // What the box is for, what the text says of the entry, and what comes after it.
+      paragraphs: z.array(linkedText).length(3),
+    }),
   }),
 });
 

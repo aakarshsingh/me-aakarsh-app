@@ -34,19 +34,19 @@ const roomAt = (plan: PlanName, { x, y }: { x: number; y: number }) =>
     (room) => x > room.x && x < room.x + room.width && y > room.y && y < room.y + room.height,
   )?.id;
 
-describe('the project I deleted', () => {
+describe('the project I restarted', () => {
   test('has nothing closed, and the code goes into every room', () => {
-    const end = finish(start('deleted'));
+    const end = finish(start('restarted'));
     expect(end.closed).toEqual([]);
     expect(end.reached.toSorted()).toEqual(['api', 'dtos', 'model']);
-    for (const { id } of plans.deleted.rooms) {
+    for (const { id } of plans.restarted.rooms) {
       // Enough of it stays behind to see on the plan.
       expect(end.left.filter(({ room }) => room === id).length, id).toBeGreaterThan(50);
     }
   });
 
   test('ends by itself, in less than half a minute', () => {
-    const end = finish(start('deleted'));
+    const end = finish(start('restarted'));
     expect(isFinished(end)).toBe(true);
     expect(end.pieces).toEqual([]);
     expect(end.time).toBeLessThan(30);
@@ -55,7 +55,7 @@ describe('the project I deleted', () => {
 
   test('whatever the seed is', () => {
     for (let seed = 1; seed <= 5; seed++) {
-      expect(finish(start('deleted', seed)).reached, `seed ${seed}`).toHaveLength(3);
+      expect(finish(start('restarted', seed)).reached, `seed ${seed}`).toHaveLength(3);
     }
   });
 });

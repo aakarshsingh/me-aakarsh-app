@@ -118,6 +118,75 @@
   margin-bottom: 0;
 }
 
+/* The box to sign, and the visitor's own entry. A signed one stays with the text and on paper. */
+.blueprint .sign {
+  display: none;
+  margin-bottom: 0.875rem;
+}
+
+.blueprint .sign.signed {
+  display: block;
+}
+
+.blueprint .sign svg {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  border: 1px solid var(--quiet);
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blueprint .rule {
+  opacity: 0.5;
+  stroke-width: 0.75;
+}
+
+.blueprint .ink {
+  stroke-width: 2;
+}
+
+/* Like a year on the changelog, in Changelog.astro. */
+.blueprint .entry {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  padding: 1.25rem 0 1.3125rem;
+  border-block: 1px solid var(--line);
+}
+
+.blueprint .entry ul {
+  display: grid;
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blueprint .entry li {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.blueprint .label {
+  flex: 0 0 7.4rem;
+  font-weight: 600;
+}
+
+.blueprint .label + span {
+  flex: 1 1 10rem;
+  min-width: 0;
+  max-width: 38em;
+}
+
+@media (max-width: 35em) {
+  .blueprint .entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+
 /* With room, the headings are on the left, as on the other pages with a story. */
 @media screen {
   @container (min-width: 38em) {
@@ -191,9 +260,25 @@
     margin-top: 1.5rem;
   }
 
-  .drawing .blueprint :is(.board, .how) {
+  .drawing .blueprint :is(.board, .how, .sign) {
     display: block;
     margin-bottom: 1rem;
+  }
+
+  /* All of it is for signing, so a finger can't scroll the page from here. */
+  .drawing .blueprint .sign svg {
+    touch-action: pinch-zoom;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  /* With the text, it's only something to look at. */
+  html:not(.drawing) .blueprint .sign svg {
+    pointer-events: none;
+  }
+
+  html:not(.drawing) .blueprint .sign .row {
+    display: none;
   }
 
   /* Upright on a phone, where the plan is turned. */
@@ -233,23 +318,27 @@
     margin-top: 0.75rem;
   }
 
-  .blueprint :is(.limits, .requests) .row {
+  .blueprint .sign .row {
+    margin-top: 0.75rem;
+  }
+
+  .blueprint :is(.limits, .requests, .sign) .row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
 
-  .blueprint :is(.limits, .requests) button {
+  .blueprint :is(.limits, .requests, .sign) button {
     min-width: 2.75rem;
     padding: 0.25rem 0.75rem;
   }
 
-  .blueprint :is(.limits, .requests) .send {
+  .blueprint :is(.send, .cross) {
     color: var(--blue);
     background: var(--ink);
   }
 
-  .blueprint :is(.limits, .requests) [aria-disabled='true'] {
+  .blueprint :is(.limits, .requests, .sign) [aria-disabled='true'] {
     color: var(--quiet);
     text-decoration: none;
     border-color: var(--line);
@@ -280,7 +369,7 @@
     }
 
     .drawing .blueprint section h2,
-    .drawing .blueprint section > div > :not(.board) {
+    .drawing .blueprint section > div > :not(.board, .sign, .after) {
       grid-column: 1;
       justify-self: start;
       margin-right: 1.5rem;
@@ -289,6 +378,14 @@
     .drawing .blueprint .board {
       grid-area: 1 / 2 / -1 / 3;
       margin: 0;
+    }
+
+    .drawing .blueprint .sign {
+      grid-area: 1 / 2 / -2 / 3;
+    }
+
+    .drawing .blueprint .after {
+      grid-area: -2 / 2 / -1 / 3;
     }
   }
 }
@@ -311,6 +408,31 @@
   .blueprint p {
     max-width: none;
     margin-bottom: 0.5rem;
+  }
+
+  .blueprint .sign {
+    position: relative;
+  }
+
+  /* Under the date, so that a long entry still fits. */
+  .blueprint .sign svg {
+    position: absolute;
+    top: 2.5rem;
+    width: 10rem;
+  }
+
+  .blueprint .entry {
+    min-height: 6.5rem;
+    padding: 0.5rem 0;
+  }
+
+  .blueprint .entry ul {
+    gap: 0.2rem;
+  }
+
+  .blueprint .label {
+    font-weight: 400;
+    color: var(--quiet);
   }
 }
 

@@ -52,7 +52,7 @@ test('a name in the links at the bottom never means two places', async ({ page }
   expect(bottom.filter((name) => projects.includes(name))).toEqual([]);
 });
 
-test("each project and the skills page has its own share image, a talk has its project's, and the other pages have one between them", async ({
+test("each project, the skills page and the blueprint have their own share image, a talk has its project's, and the other pages have one between them", async ({
   page,
 }) => {
   const images: Record<string, string | null> = {};
@@ -60,7 +60,7 @@ test("each project and the skills page has its own share image, a talk has its p
     await page.goto(path);
     images[path] = await preview(page, 'og:image');
   }
-  const own = paths.filter((path) => /^\/projects\/./.test(path) || path === '/skills/');
+  const own = paths.filter((path) => /^\/projects\/./.test(path) || ['/skills/', '/blueprint/'].includes(path));
   expect(new Set(own.map((path) => images[path])).size).toBe(own.length);
   for (const path of own) expect(images[path]).not.toBe(images['/']);
   const talks = paths.filter((path) => path.startsWith('/talks/'));

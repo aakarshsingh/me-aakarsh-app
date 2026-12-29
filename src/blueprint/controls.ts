@@ -1,9 +1,10 @@
 // Shows a plan with its drawing in place of the text, runs the code through it, and lets the
-// visitor close its doorways, or answer when the code asks for them. It goes back to the text
-// when the visitor asks for it. Without this script the page is only text. blueprint.astro has
-// the parts it uses.
+// visitor close its doorways, or answer when the code asks for them. At the end they can sign,
+// and get what they did as a changelog entry. It goes back to the text when the visitor asks
+// for it. Without this script the page is only text. blueprint.astro has the parts it uses.
 
 import { drawingOn } from './draw.ts';
+import { entryOf, inSentence, type EntryWords, type Played } from './entry.ts';
 import type { PlanName } from './plans.ts';
 import { answer, asked, askWhy, begin, tick } from './requests.ts';
 import {
@@ -32,11 +33,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const MOST_STEPS = 4;
 /** A finger or a mouse that moves less than this has pressed one place. */
 const TAP = 8;
+/** The X for a visitor who doesn't draw, in the units of the box to sign. */
+const CROSS = 'M129 25Q147 44 171 75M170 22Q150 47 126 78';
 
-/** The name of a room, as it's written in the middle of a sentence. */
-const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
-
-/** Makes a plan work: its drawing, and its buttons when it has them. */
+/** Makes a plan work: its drawing, and its buttons when it has them. Returns a way to ask
+    how the visitor left it, if there was something to do. */
 function open(canvas: HTMLCanvasElement) {
   const plan = canvas.dataset.plan as PlanName;
   const names: Record<string, string> = JSON.parse(canvas.dataset.words!);
@@ -280,6 +281,102 @@ function open(canvas: HTMLCanvasElement) {
   document.fonts.ready.then(fit);
   fit();
   move();
+  return controls && ((): Played => ({ state, name: canvas.dataset.name!, rooms: names }));
+}
+
+/** A signature is one mark or more, each written as a path in the box. */
+function letSign(part: HTMLElement, played: () => Played[]) {
+  const words: EntryWords & { empty: string } = JSON.parse(part.dataset.words!);
+  const box = part.querySelector('svg')!;
+  const ink = box.querySelector('.ink')!;
+  const now = part.querySelector('.now')!;
+  const back = part.querySelector('.undo')!;
+  let marks: string[] = [];
+  /** The mark that's being drawn, in the box's own units. */
+  let line: DOMPoint[] = [];
+  let isTap = true;
+  let from = { x: 0, y: 0 };
+
+  /** A path through the middle of each two points, so that it's round where the hand was. */
+  const path = ([first, ...rest]: DOMPoint[]) => {
+    const at = ({ x, y }: { x: number; y: number }) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    // On its own, the first point is a dot.
+    if (!rest.length) return `M${at(first)}h0`;
+    const curves = rest.slice(0, -1).map((point, index) => {
+      const next = rest[index + 1];
+      return `Q${at(point)} ${at({ x: (point.x + next.x) / 2, y: (point.y + next.y) / 2 })}`;
+    });
+    return `M${at(first)}${curves.join('')}L${at(rest.at(-1)!)}`;
+  };
+  const write = () => ink.setAttribute('d', [...marks, ...(line.length ? [path(line)] : [])].join(''));
+
+  function entry() {
+    const heading = document.createElement('h3');
+    heading.textContent = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(new Date());
+    const list = document.createElement('ul');
+    // Safari stops calling it a list without its bullets, unless the role says so.
+    list.setAttribute('role', 'list');
+    for (const { label, text } of entryOf(played(), words)) {
+      const item = document.createElement('li');
+      const [name, rest] = [label, text].map((words) => {
+        const part = document.createElement('span');
+        part.textContent = words;
+        return part;
+      });
+      name.className = 'label';
+      item.append(name, ' ', rest);
+      list.append(item);
+    }
+    const whole = document.createElement('div');
+    whole.className = 'entry';
+    whole.append(heading, list);
+    return whole;
+  }
+
+  function sign(next: string[]) {
+    const wasSigned = marks.length > 0;
+    const isSigned = next.length > 0;
+    marks = next;
+    write();
+    back.setAttribute('aria-disabled', String(!isSigned));
+    // A second mark doesn't change the entry, so a screen reader doesn't say it again.
+    if (isSigned === wasSigned) return;
+    part.classList.toggle('signed', isSigned);
+    now.replaceChildren(isSigned ? entry() : words.empty);
+  }
+
+  part.querySelector('.cross')!.addEventListener('click', () => {
+    if (!marks.includes(CROSS)) sign([...marks, CROSS]);
+  });
+  back.addEventListener('click', () => sign(marks.slice(0, -1)));
+
+  const placeOf = ({ clientX, clientY }: PointerEvent) =>
+    new DOMPoint(clientX, clientY).matrixTransform(box.getScreenCTM()!.inverse());
+  box.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    box.setPointerCapture(event.pointerId);
+    from = { x: event.clientX, y: event.clientY };
+    isTap = true;
+    line = [placeOf(event)];
+  });
+  box.addEventListener('pointermove', (event) => {
+    if (!line.length || !event.isPrimary) return;
+    if (Math.hypot(event.clientX - from.x, event.clientY - from.y) >= TAP) isTap = false;
+    line.push(placeOf(event));
+    write();
+  });
+  box.addEventListener('pointerup', (event) => {
+    if (!line.length || !event.isPrimary) return;
+    const drawn = path(line);
+    line = [];
+    // A dot can be part of a signature, but someone who only tapped the box hasn't signed.
+    if (isTap && !marks.length) write();
+    else sign([...marks, drawn]);
+  });
+  box.addEventListener('pointercancel', () => {
+    line = [];
+    write();
+  });
 }
 
 function show(asDrawing: boolean) {
@@ -292,15 +389,13 @@ change.addEventListener('click', () => show(!root.classList.contains('drawing'))
 for (const [at, section] of sections.entries()) {
   section.querySelector('.next')?.addEventListener('click', () => {
     const next = sections[at + 1];
-    // A plan that has no drawing yet goes on as text.
-    if (next.querySelector('canvas')) {
-      section.classList.remove('current');
-      next.classList.add('current');
-    } else show(false);
+    section.classList.remove('current');
+    next.classList.add('current');
     next.scrollIntoView();
     next.querySelector('h2')!.focus({ preventScroll: true });
   });
 }
 
-for (const canvas of page.querySelectorAll('canvas')) open(canvas);
+const plans = [...page.querySelectorAll('canvas')].flatMap((canvas) => open(canvas) ?? []);
+letSign(page.querySelector<HTMLElement>('.sign')!, () => plans.map((played) => played()));
 page.dataset.ready = '';

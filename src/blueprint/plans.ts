@@ -24,7 +24,7 @@ export const entrance = { x: 0.04, y: 0.5 };
 export const exit = { x: 0.96, y: 0.5 };
 
 export const plans = {
-  deleted: {
+  restarted: {
     rooms: [
       {
         id: 'model',

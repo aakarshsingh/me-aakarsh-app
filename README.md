@@ -53,6 +53,7 @@ page.
 | `projects/*.md` | One file for each project page, with its lines and links on `/projects/` |
 | `deep-dives/*.md` | One file for each longer story about work, such as `/work/java-upgrade/` |
 | `slides.yaml` | Every slide of the talk at `/talks/architect-typist/` |
+| `blueprint.yaml` | The floor plans, the signature and the visitor's entry at `/blueprint/`, and the link to it on the landing page |
 
 **To add a changelog entry,** put it under its period in `changelog.yaml`:
 
@@ -206,6 +207,14 @@ parts:
   says that this is a retelling.
 - Look at a changed slide on a phone. When the words don't fit, the slide scrolls and
   shows "More below".
+
+**To change a word on `/blueprint/`,** edit `blueprint.yaml`:
+
+- `paragraphs` is the story as text, which has to be complete without a script. With the
+  drawings, `how` takes the place of the second paragraph.
+- Words in `{braces}` are filled in by the script, and the build fails when one is missing.
+- The rooms and their doors are in `src/blueprint/plans.ts`. Look at a changed plan at
+  360, 390 and 768px.
 
 **After changing a project's name or the first sentence of a description,** or
 adding a project, remake the share images and look at them. No check notices an

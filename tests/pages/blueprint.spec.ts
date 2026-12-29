@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Read from the content file, so changing a word can't break a test.
 const words = readFileSync('src/content/blueprint.yaml', 'utf8');
@@ -18,6 +18,7 @@ const paths = readdirSync('dist', { recursive: true, encoding: 'utf8' })
   .map((file) => (file === '404.html' ? '/no-such-page/' : `/${file.replace(/index\.html$/, '')}`));
 
 const main = (page: Page) => page.getByRole('main');
+const box = (page: Page) => page.locator('.sign svg');
 const wayIn = (page: Page) => page.locator('#how-i-work').getByRole('link', { name: 'floor plans' });
 
 /** The plan that shows, or that would if the text didn't. */
@@ -42,9 +43,9 @@ const setHidden = (page: Page, hidden: boolean) =>
     Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
-/** One plan and its words, and no other part of the story. */
+/** One plan and its words, or the signature, and no other part of the story. */
 const expectDrawing = async (page: Page, plan = 0) => {
-  await expect(drawing(page)).toBeVisible();
+  await expect(plan === 3 ? box(page) : drawing(page)).toBeVisible();
   await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([headings[plan]]);
   await expect(button(page, 'asText')).toBeVisible();
 };
@@ -65,6 +66,12 @@ const openFamily = async (page: Page) => {
   await openQuiz(page);
   await current(page).locator('.next').press('Enter');
   await expectDrawing(page, 2);
+};
+/** The signature, right after the family tree. */
+const openSignature = async (page: Page) => {
+  await openFamily(page);
+  await current(page).locator('.next').press('Enter');
+  await expectDrawing(page, 3);
 };
 const allow = (page: Page) => button(page, 'allow');
 const refuse = (page: Page) => button(page, 'refuse');
@@ -131,6 +138,40 @@ const swipe = async (page: Page, place: number[], [across, down]: number[]) => {
   await page.waitForTimeout(150);
   await send('touchEnd');
 };
+
+const cross = (page: Page) => button(page, 'cross');
+const entry = (page: Page) => page.locator('.entry');
+/** The numbers of some doors and the room that they lead to, as the entry has them. */
+const doorsTo = (room: string, ...numbers: number[]) =>
+  say(numbers.length > 1 ? 'many' : 'one')
+    .replace('{doorways}', list(numbers))
+    .replace('{room}', say(room)[0].toLowerCase() + say(room).slice(1));
+/** A line of the entry, as its label and its text. */
+const line = (label: string, plan: number, doors: string[] | 'all' | 'none') => {
+  const name = headings[plan][0].toLowerCase() + headings[plan].slice(1);
+  const text = Array.isArray(doors) ? plain(say('some')).replace('{doors}', list(doors)) : say(doors);
+  return `${say(label)} ${text[0].toUpperCase()}${text.slice(1).replace('{plan}', name)}`;
+};
+const expectEntry = async (page: Page, ...lines: string[]) => {
+  await expect(entry(page).getByRole('listitem')).toHaveText(lines);
+};
+/** Draws in the box, from one part of it to others. */
+const write = async (page: Page, ...places: number[][]) => {
+  await box(page).scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await box(page).boundingBox())!;
+  const [from, ...rest] = places.map(([across, down]) => [x + across * width, y + down * height]);
+  await page.mouse.move(from[0], from[1]);
+  await page.mouse.down();
+  for (const [across, down] of rest) await page.mouse.move(across, down, { steps: 8 });
+  await page.mouse.up();
+};
+const ink = (page: Page) => page.locator('.sign .ink').getAttribute('d');
+const expectAccessible = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+};
+const expectNoSidewaysScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
 type Transition = { parts: string[]; levels: string[] } | null;
 /** Remembers the transition that opened each page, or null when there was none. */
@@ -554,7 +595,11 @@ test('a screen reader hears about a run twice, and not all the way through', asy
   expect(await heard()).toEqual([say('onItsWay'), wentEverywhere]);
 });
 
-for (const [plan, open] of [['the quiz', openQuiz], ['the family tree', openFamily]] as const) {
+for (const [plan, open] of [
+  ['the quiz', openQuiz],
+  ['the family tree', openFamily],
+  ['the signature', openSignature],
+] as const) {
   test(`${plan} has no accessibility violations, its buttons are large, and it fits the screen`, async ({ page }) => {
     await open(page);
     for (const isLarge of [false, true]) {
@@ -613,8 +658,7 @@ for (const [ending, answer, said, question] of [
     if (ending === 'allowed') await page.keyboard.press('Tab');
     await expect(current(page).locator('.next')).toBeFocused();
     await page.keyboard.press('Enter');
-    // The signature has no drawing yet.
-    await expectText(page);
+    await expectDrawing(page, 3);
     await expect(main(page).getByRole('heading', { name: headings[3] })).toBeFocused();
   });
 }
@@ -666,7 +710,7 @@ test('a visitor can leave the family tree while something is asked, and come bac
   await send(page).press('Enter');
   await page.clock.runFor(WHILE);
   await allow(page).press('Enter');
-  await current(page).locator('.next').press('Enter');
+  await button(page, 'asText').press('Enter');
   await expectText(page);
   // The next request waits for the drawing.
   await page.waitForTimeout(300);
@@ -743,4 +787,285 @@ test('the names on the drawing are as large as the text of a page', async ({ pag
   await page.goto('/blueprint/');
   const size = await drawing(page).evaluate((canvas) => parseFloat(getComputedStyle(canvas).fontSize));
   expect(size).toBeGreaterThanOrEqual(16);
+});
+
+test('the signature is made by keyboard, undone, and made again without losing the focus', async ({ page }) => {
+  await openSignature(page);
+  await expect(main(page).getByRole('heading', { name: headings[3] })).toBeFocused();
+  await expect(main(page).getByRole('heading', { name: headings[3] })).toBeInViewport();
+  await expect(entry(page)).toHaveCount(0);
+  await expect(now(page)).toHaveText(say('empty'));
+  const heard = await listen(page);
+
+  await page.keyboard.press('Tab');
+  await expect(cross(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(cross(page)).toBeFocused();
+  await expect(entry(page)).toBeInViewport();
+  const signed = await ink(page);
+  expect(signed).toBeTruthy();
+  // Once is enough, also with a key that's held down.
+  await page.keyboard.press('Enter');
+  expect(await ink(page)).toBe(signed);
+
+  const back = current(page).locator('.undo');
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(entry(page)).toHaveCount(0);
+  await expect(now(page)).toHaveText(say('empty'));
+  expect(await ink(page)).toBe('');
+  await expect(back).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Enter');
+  await expect(back).toBeFocused();
+  // A screen reader hears the entry once, and then that it's gone.
+  expect(await heard()).toHaveLength(2);
+});
+
+test('a visitor who did nothing can sign, and the entry says so', async ({ page }) => {
+  await openSignature(page);
+  await cross(page).press('Enter');
+  await expectEntry(page, line('closed', 1, 'none'), line('opened', 2, 'none'));
+  const today = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(new Date());
+  await expect(entry(page).getByRole('heading', { level: 3 })).toHaveText(today);
+  // The link to the slides comes after the entry, in the page and on the screen.
+  const slides = current(page).getByRole('link');
+  await expect(slides).toHaveAttribute('href', '/talks/architect-typist/');
+  const [above, below] = [(await entry(page).boundingBox())!, (await slides.boundingBox())!];
+  expect(below.y).toBeGreaterThan(above.y + above.height);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(slides).toBeFocused();
+});
+
+test('the entry leaves out what was undone, and has only the last round of the family tree', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await openQuiz(page);
+  for (const number of [1, 4, 5]) await press(page, 'close', number);
+  await undo(page).press('Enter');
+  await send(page).press('Enter');
+  await current(page).locator('.next').press('Enter');
+
+  await send(page).press('Enter');
+  for (let number = 1; number <= 6; number++) {
+    await page.clock.runFor(WHILE);
+    await allow(page).press('Enter');
+  }
+  // The second round stops while the third door is asked for.
+  await send(page).press('Enter');
+  await page.clock.runFor(WHILE);
+  await refuse(page).press('Enter');
+  await page.clock.runFor(WHILE);
+  await allow(page).press('Enter');
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('ask', 3));
+  await current(page).locator('.next').press('Enter');
+  await cross(page).press('Enter');
+  await expectEntry(
+    page,
+    line('closed', 1, [doorsTo('answers', 1), doorsTo('questions', 4)]),
+    line('opened', 2, [doorsTo('names', 2)]),
+    line('keptClosed', 2, [doorsTo('names', 1)]),
+  );
+});
+
+test('the signature can be drawn in more than one mark, and a click alone signs nothing', async ({ page }) => {
+  await openSignature(page);
+  await write(page, [0.5, 0.5]);
+  await expect(entry(page)).toHaveCount(0);
+  expect(await ink(page)).toBe('');
+
+  await write(page, [0.2, 0.6], [0.3, 0.2], [0.4, 0.7]);
+  await expect(entry(page)).toBeVisible();
+  const first = await ink(page);
+  const top = (await box(page).boundingBox())!.y;
+  const heard = await listen(page);
+  await write(page, [0.5, 0.6], [0.7, 0.3]);
+  // Now a dot counts, as on an i.
+  await write(page, [0.6, 0.1]);
+  const all = (await ink(page))!;
+  expect(all.startsWith(first!)).toBe(true);
+  expect(all.match(/M/g)).toHaveLength(3);
+  // The entry is the same, and the box stays under the hand.
+  expect(await heard()).toEqual([]);
+  expect((await box(page).boundingBox())!.y).toBe(top);
+
+  for (const _ of [1, 2]) await current(page).locator('.undo').press('Enter');
+  expect(await ink(page)).toBe(first);
+  await expect(entry(page)).toBeVisible();
+});
+
+test('a finger can sign in any direction without moving the page', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'needs a touch screen');
+  await openSignature(page);
+  const { x, y, width, height } = (await box(page).boundingBox())!;
+  const before = await page.evaluate(() => scrollY);
+  const touch = await page.context().newCDPSession(page);
+  for (const [type, at] of [['touchStart', 0.1], ['touchMove', 0.4], ['touchMove', 0.7], ['touchMove', 0.9]] as const) {
+    await touch.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: x + width / 2, y: y + at * height }] });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(entry(page)).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+});
+
+test('signing asks nobody for anything and keeps nothing', async ({ page, context }) => {
+  await openSignature(page);
+  await page.waitForLoadState('networkidle');
+  const asked: string[] = [];
+  context.on('request', (request) => asked.push(request.url()));
+  await cross(page).press('Enter');
+  await write(page, [0.2, 0.6], [0.4, 0.3]);
+  await expect(entry(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  const kept = await page.evaluate(async () => [
+    document.cookie,
+    localStorage.length,
+    sessionStorage.length,
+    (await indexedDB.databases()).length,
+    (await caches.keys()).length,
+    location.search + location.hash,
+  ]);
+  expect(kept).toEqual(['', 0, 0, 0, 0, '']);
+});
+
+test('a signed entry stays with the text and prints with its signature, and an empty box does neither', async ({
+  page,
+}) => {
+  await openSignature(page);
+  await button(page, 'asText').press('Enter');
+  await expectText(page);
+  await expect(box(page)).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(box(page)).toBeHidden();
+  await page.emulateMedia({ media: null });
+
+  await button(page, 'asDrawing').press('Enter');
+  await expectDrawing(page, 3);
+  await cross(page).press('Enter');
+  await button(page, 'asText').press('Enter');
+  await expectText(page);
+  await expect(entry(page)).toBeVisible();
+  await expect(box(page)).toBeVisible();
+  await expect(cross(page)).toBeHidden();
+  await expectAccessible(page);
+
+  await button(page, 'asDrawing').press('Enter');
+  await page.emulateMedia({ media: 'print' });
+  await expect(entry(page)).toBeVisible();
+  await expect(box(page)).toBeVisible();
+  await expect(page.locator('.sign .ink')).toHaveCSS('stroke', 'rgb(26, 26, 26)');
+  await expect(main(page).getByRole('button')).toHaveCount(0);
+  for (const heading of headings) await expect(main(page).getByRole('heading', { name: heading })).toBeVisible();
+  await page.emulateMedia({ media: null });
+  for (const format of ['A4', 'Letter']) {
+    const sheets = (await page.pdf({ format })).toString('latin1').match(/\/Type\s*\/Page\b/g);
+    expect(sheets, format).toHaveLength(1);
+  }
+});
+
+test('all three plans and the signature can be finished with only a keyboard', async ({ page }) => {
+  test.slow();
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  /** Presses Tab until something has the focus, and then Enter. */
+  const go = async (target: Locator) => {
+    const isFocused = () => target.evaluate((element) => element === document.activeElement);
+    for (let tabs = 0; !(await isFocused()); tabs++) {
+      expect(tabs, 'presses of Tab').toBeLessThan(25);
+      await page.keyboard.press('Tab');
+    }
+    await expect(target).toBeInViewport();
+    await page.keyboard.press('Enter');
+  };
+  const check = async (plan: number) => {
+    await expectDrawing(page, plan);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page);
+  };
+
+  await page.goto('/');
+  await go(wayIn(page));
+  await expect(page).toHaveURL('/blueprint/');
+  await check(0);
+  await go(current(page).locator('.next'));
+
+  await check(1);
+  await page.clock.install();
+  await go(send(page));
+  await page.waitForTimeout(300);
+  await page.clock.runFor(35000);
+  // Everything was open the first time.
+  await expect(now(page)).toHaveText(wentEverywhere);
+  await page.keyboard.press('Shift+Tab');
+  for (const number of ownDoorways) await go(current(page).locator('[data-doorway]').nth(number - 1));
+  await expect(now(page)).toHaveText(closed(1, 2, 3));
+  await expectAccessible(page);
+  await go(current(page).locator('.next'));
+
+  await check(2);
+  await go(send(page));
+  const answers = [true, true, false, true, false, false];
+  for (const [at, opened] of answers.entries()) {
+    await page.waitForTimeout(100);
+    await page.clock.runFor(WHILE);
+    await expect(now(page)).toHaveText(about('ask', at + 1));
+    if (!at) await expectAccessible(page);
+    const target = opened ? allow(page) : refuse(page);
+    // Back to the first of the two buttons, when that's the one.
+    if (opened && (await refuse(page).evaluate((element) => element === document.activeElement))) {
+      await page.keyboard.press('Shift+Tab');
+    }
+    await go(target);
+  }
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('whyOpen', 4));
+  await expectAccessible(page);
+  await go(current(page).locator('.next'));
+
+  await check(3);
+  await go(cross(page));
+  await expectEntry(
+    page,
+    line('closed', 1, [doorsTo('answers', 1, 2, 3)]),
+    line('opened', 2, [doorsTo('names', 1, 2), doorsTo('years', 4)]),
+    line('keptClosed', 2, [doorsTo('years', 3), doorsTo('notes', 5, 6)]),
+  );
+  await check(3);
+  // Before leaving, because Chrome reports that the next page has no transition.
+  expect(errors).toEqual([]);
+  await go(current(page).getByRole('link'));
+  await expect(page).toHaveURL(/^[^#]+\/talks\/architect-typist\//);
+});
+
+test('Back returns to the same place in the changelog after signing', async ({ page }) => {
+  const top = () => page.evaluate(() => Math.round(scrollY));
+  await page.goto('/changelog/');
+  await page.evaluate(() => scrollTo(0, 900));
+  const inChangelog = await top();
+  expect(inChangelog).toBeGreaterThan(500);
+  // The changelog leads to the home page, and that leads here.
+  await page.getByRole('link', { name: 'AS, Aakarsh Singh' }).evaluate((link: HTMLElement) => link.click());
+  await expect(page).toHaveURL('/');
+  await wayIn(page).scrollIntoViewIfNeeded();
+  const onHome = await top();
+  await wayIn(page).click();
+  await expect(page).toHaveURL('/blueprint/');
+  await expectDrawing(page);
+  for (let plan = 1; plan <= 3; plan++) {
+    await current(page).locator('.next').press('Enter');
+    await expectDrawing(page, plan);
+  }
+  await cross(page).press('Enter');
+  await expect(entry(page)).toBeVisible();
+
+  // Moving through the plans adds no steps to go back through.
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect.poll(top).toBe(onHome);
+  await page.goBack();
+  await expect(page).toHaveURL('/changelog/');
+  await expect.poll(top).toBe(inChangelog);
 });

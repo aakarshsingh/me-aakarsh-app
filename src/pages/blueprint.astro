@@ -5,6 +5,7 @@
 import { getEntry } from 'astro:content';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
+import { inSentence } from '../blueprint/entry';
 import { asks, doorways } from '../blueprint/rules';
 import '../styles/blueprint.css';
 
@@ -14,8 +15,7 @@ const { title, description, opening, drawings, plans, signature } = (await getEn
 ))!.data;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
 const { asText, asDrawing, entrance, exit, limits, requests } = drawings;
-const parts = [...plans, { ...signature, drawing: undefined }];
-const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
+const [mistake, whoSigns, slides] = signature.paragraphs;
 ---
 
 <Base title={title} description={description} wide>
@@ -50,7 +50,7 @@ const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
         {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
       </div>
       {
-        parts.map(({ heading, paragraphs, drawing }, at) => (
+        plans.map(({ heading, paragraphs, drawing }, at) => (
           <section class:list={{ current: at === 0 }}>
             <h2 tabindex="-1">{heading}</h2>
             <div>
@@ -69,6 +69,7 @@ const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
                     role="img"
                     aria-label={drawing.alt}
                     data-plan={drawing.plan}
+                    data-name={heading}
                     data-words={JSON.stringify({ ...drawing.rooms, entrance, exit })}
                   />
                   {drawing.limits && (
@@ -140,6 +141,28 @@ const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
           </section>
         ))
       }
+      <section class="signature">
+        <h2 tabindex="-1">{signature.heading}</h2>
+        <div>
+          <p><SiteLink text={mistake} /></p>
+          <div class="how on-screen">{signature.how}</div>
+          <p class="as-text"><SiteLink text={whoSigns} /></p>
+          {/* The visitor's own entry goes in here. Once it's there, it shows with the text
+              and on paper too. */}
+          <div class="sign" data-words={JSON.stringify({ empty: signature.empty, ...signature.entry })}>
+            <svg viewBox="0 0 300 96" role="img" aria-label={signature.box}>
+              <path class="rule" d="M16 74H284"></path>
+              <path class="ink"></path>
+            </svg>
+            <div class="row on-screen">
+              <button type="button" class="cross">{signature.cross}</button>
+              <button type="button" class="undo" aria-disabled="true">{limits.undo}</button>
+            </div>
+            <div class="now" role="status">{signature.empty}</div>
+          </div>
+          <p class="after"><SiteLink text={slides} /></p>
+        </div>
+      </section>
     </div>
   </div>
 </Base>

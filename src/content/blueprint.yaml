@@ -55,9 +55,9 @@ blueprint:
   # In the order they're shown. A plan with a drawing has its rooms in src/blueprint/plans.ts.
   # `how` is what to do, and takes the place of the second paragraph with the drawing.
   plans:
-    - heading: The project I deleted
+    - heading: The project I restarted
       drawing:
-        plan: deleted
+        plan: restarted
         # For people who can't see it.
         alt: A floor plan with three rooms, called the data model, the DTOs and the API. All of the doors are open. The code goes into every room and fills it up.
         rooms:
@@ -67,8 +67,8 @@ blueprint:
         next: Go to the live quiz
       paragraphs:
         - In 2025 I let a coding agent start on a Java project at work. I'd jumped in too soon, without understanding the design and without any sort of controls. So all of the doors are open.
-        - I don't think I noticed at first. By the time I did, the data model was severely complicated and the code felt alien to the repo. I tried to fix it by hand, couldn't, and deleted everything. Annoying. [How I rebuilt it](/work/rebuild/)
-      source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, deep-dives/rebuild.md, and Aakarsh on 2026-12-23
+        - I don't think I noticed at first. By the time I did, the data model was severely complicated and the code felt alien to the repo. I tried to fix it by hand, couldn't, and restarted it from scratch. Annoying. [How I rebuilt it](/work/rebuild/)
+      source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, deep-dives/rebuild.md, and Aakarsh on 2026-12-23 and on 2026-12-30 for restarting it
     - heading: The live quiz
       drawing:
         plan: quiz
@@ -106,6 +106,26 @@ blueprint:
 
   signature:
     heading: The signature
+    # What to do, in place of the second paragraph with the drawings.
+    how: Sign in the box, or press the button for an X. You'll get a changelog entry with the doors you opened and closed. I don't save any of it.
+    cross: Sign with an X
+    # For people who can't see the box.
+    box: The box to sign
+    empty: The box is empty.
+    # The visitor's own entry, under the date. In {doors}, the script writes a list of
+    # doors with the room that they lead to.
+    entry:
+      closed: Closed
+      opened: Opened
+      keptClosed: Kept closed
+      one: door {doorways} to {room}
+      many: doors {doorways} to {room}
+      some: "{doors} in {plan}."
+      all: All of the doors in {plan}.
+      none: None of the doors in {plan}.
+    # The last one comes after the entry.
     paragraphs:
       - There's a box to sign at the end. If something goes wrong after that, it's my mistake.
-    source: How changes get made in site.yaml
+      - Whoever is playing can sign it too, and gets a changelog entry with the doors they opened and closed.
+      - There are [slides](/talks/architect-typist/) too, about how I work with a coding agent, with my bill splitter as the example.
+    source: How changes get made in site.yaml, and the description of the slides in slides.yaml. The rest describes this page
