@@ -63,7 +63,7 @@
       source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26, and on 2026-12-28 for the year and where it will be used
     - kind: work
       label: Added
-      text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. There's also a [walkthrough of the whole workflow](https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md) on GitHub."
+      text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. Here is a [walkthrough of the whole workflow](/talks/architect-typist/)."
       source: https://github.com/aakarshsingh/architect-typist, and the talk from the résumé, December 2026
 
 2025:

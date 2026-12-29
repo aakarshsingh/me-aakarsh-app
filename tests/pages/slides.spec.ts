@@ -43,6 +43,21 @@ async function swipe(page: Page, across: number, down = 0) {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
+/** Drags with the mouse by a share of the screen's width, from a part of the open slide that
+    has no words. */
+async function drag(page: Page, across: number, { slowly = true } = {}) {
+  const { width } = page.viewportSize()!;
+  const { y, height } = (await open(page).boundingBox())!;
+  const at = (x: number) => page.mouse.move(x, y + height - 6);
+  await at(width / 2);
+  await page.mouse.down();
+  const steps = slowly ? 8 : 2;
+  for (let step = 1; step <= steps; step++) await at(width * (0.5 + (across * step) / steps));
+  // Longer than a quick flick takes.
+  if (slowly) await page.waitForTimeout(400);
+  await page.mouse.up();
+}
+
 const count = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length;
 
 test('opens on the first slide, which says that this is a retelling', async ({ page }) => {
@@ -124,6 +139,112 @@ test('moves with a click on the edge of the next sheet', async ({ page, isMobile
   await expectOpen(page, all[0]);
 });
 
+test('moves with a click on a mark, also to a slide further away', async ({ page, isMobile }) => {
+  await page.goto(talk);
+  const all = await ids(page);
+  const marks = page.locator('.marks i');
+  // A screen reader and the Tab key have the buttons.
+  await expect(page.locator('.marks')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.marks').locator('a, button, [tabindex]')).toHaveCount(0);
+  // The last one is the open slide's own.
+  for (const at of [7, 2, 2]) {
+    const { x, y, width } = (await marks.nth(at).boundingBox())!;
+    // Not on the thin line itself.
+    await page.mouse.click(x + width / 2, y + 9);
+    // They're too narrow for a finger.
+    if (isMobile) return expectOpen(page, all[0]);
+    await expectOpen(page, all[at]);
+    await expect(page).toHaveURL(`${talk}#${all[at]}`);
+    await expect(marks.nth(at)).toHaveCSS('cursor', 'pointer');
+    await expect(marks.nth(at)).toHaveAttribute('title', await open(page).locator('h1, h2').innerText());
+  }
+});
+
+test('a mark can be clicked only where each has enough room', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'sets its own sizes, so once is enough');
+  for (const [width, height, room] of [
+    [1366, 620, true],
+    [1300, 685, true],
+    [1920, 950, true],
+    [1024, 768, true],
+    [800, 1200, true],
+    [844, 340, false],
+    [390, 844, false],
+    [360, 600, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(talk);
+    await page.evaluate(() => document.fonts.ready);
+    // Does a click reach each one in every corner of the 24 pixels around it?
+    const reached = await page.locator('.marks i').evaluateAll((marks) =>
+      marks.map((mark) => {
+        const { left, right, top, bottom } = mark.getBoundingClientRect();
+        const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+        return [-11, 11].every((across) =>
+          [-11, 11].every((down) => document.elementFromPoint(x + across, y + down) === mark),
+        );
+      }),
+    );
+    expect([...new Set(reached)], `${width}x${height}`).toEqual([room]);
+  }
+});
+
+test('moves when a mouse drags or flicks it, one slide at a time', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await page.goto(`${talk}#needs`);
+  const all = await ids(page);
+  const at = all.indexOf('needs');
+  await expectOpen(page, all[at]);
+  await drag(page, -0.45);
+  await expectOpen(page, all[at + 1]);
+  await expect(page).toHaveURL(`${talk}#${all[at + 1]}`);
+  // It ends on the edge of the next sheet, where a click would go forward again.
+  await drag(page, 0.49);
+  await expectOpen(page, all[at]);
+  // Too short, unless it's quick.
+  await drag(page, -0.05);
+  await expectOpen(page, all[at]);
+  await drag(page, -0.05, { slowly: false });
+  await expectOpen(page, all[at + 1]);
+  // Let go outside the window.
+  await drag(page, 0.6);
+  await expectOpen(page, all[at]);
+  // There's nothing after the last one.
+  await page.goto(`${talk}#${all.at(-1)}`);
+  await expectOpen(page, all.at(-1)!);
+  await drag(page, -0.4);
+  await expectOpen(page, all.at(-1)!);
+});
+
+test('the row follows a mouse, and words can still be selected', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await page.goto(`${talk}#needs`);
+  await expectOpen(page, 'needs');
+  const selected = () => page.evaluate(() => getSelection()!.toString());
+  const place = () => open(page).evaluate((slide) => slide.getBoundingClientRect().left);
+  const before = await place();
+
+  const words = (await open(page).locator('p').first().boundingBox())!;
+  await page.mouse.move(words.x + 2, words.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(words.x + 300, words.y + 12, { steps: 8 });
+  expect(await place()).toBe(before);
+  await page.mouse.up();
+  await expectOpen(page, 'needs');
+  expect(await selected()).toMatch(/^Bill splitter is/);
+  await page.evaluate(() => getSelection()!.empty());
+
+  const { x, y, width, height } = (await open(page).boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height - 6);
+  await expect(open(page)).toHaveCSS('cursor', 'grab');
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 - 200, words.y, { steps: 8 });
+  await expect.poll(place).toBeCloseTo(before - 200, 0);
+  expect(await selected()).toBe('');
+  await page.mouse.up();
+  await expectOpen(page, 'apply');
+});
+
 test('opens the slide that a shared address names, and Back leaves the talk', async ({ page }) => {
   await page.goto('/projects/');
   await page.goto(talk);
@@ -149,26 +270,52 @@ test('a link to another slide opens it, and Back returns from it', async ({ page
   const from = await page.locator(`.slide:has(a[href$="#${first}"])`).first().getAttribute('id');
   await page.goto('about:blank');
   await page.goto(`${talk}#${from}`);
-  await open(page).locator(`a[href$="#${first}"]`).click();
-  await expectOpen(page, first);
-  await page.goBack();
-  await expectOpen(page, from!);
+  const link = open(page).locator(`a[href$="#${first}"]`);
+  for (const follow of [() => link.click(), () => link.press('Enter')]) {
+    await follow();
+    await expectOpen(page, first);
+    await page.goBack();
+    await expectOpen(page, from!);
+  }
 });
 
 test('changes slides without moving when reduced motion is on', async ({ page }) => {
   await page.goto(talk);
-  const step = () =>
-    page.evaluate(async () => {
+  const step = (press: string) =>
+    page.evaluate(async (press) => {
       const track = document.querySelector('.track')!;
       const before = track.scrollLeft;
-      document.querySelector<HTMLElement>('.next')!.click();
+      document.querySelector<HTMLElement>(press)!.click();
       const after = track.scrollLeft;
-      await new Promise((done) => setTimeout(done, 1000));
+      // Long enough for a slide that is further away.
+      await new Promise((done) => setTimeout(done, 2000));
       return { jumps: after !== before, moves: track.scrollLeft !== after };
-    });
-  expect(await step()).toEqual({ jumps: false, moves: true });
+    }, press);
+  const mark = '.marks :nth-child(6)';
+  expect(await step('.next')).toEqual({ jumps: false, moves: true });
+  expect(await step(mark)).toEqual({ jumps: false, moves: true });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await step()).toEqual({ jumps: true, moves: false });
+  expect(await step('.back')).toEqual({ jumps: true, moves: false });
+  expect(await step(mark)).toEqual({ jumps: true, moves: false });
+});
+
+test('a drag also changes slides without moving when reduced motion is on', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'needs a mouse');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(talk);
+  const all = await ids(page);
+  await expectOpen(page, all[0]);
+  await drag(page, -0.3);
+  const soon = await page.evaluate(async () => {
+    for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame);
+    return document.querySelector('.track')!.scrollLeft;
+  });
+  await expectOpen(page, all[1]);
+  await page.waitForTimeout(500);
+  expect(await page.locator('.track').evaluate((track) => track.scrollLeft)).toBe(soon);
 });
 
 test('has no accessibility violations on any slide', async ({ page }) => {

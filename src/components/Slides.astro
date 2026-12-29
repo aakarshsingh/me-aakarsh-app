@@ -74,7 +74,9 @@ const slides = await Promise.all(
         <div class="where" aria-live="polite" aria-atomic="true">
           <span class="count"></span><span class="heading new-tab"></span>
         </div>
-        <div class="marks" aria-hidden="true">{slides.map(() => <i />)}</div>
+        <div class="marks" aria-hidden="true">
+          {slides.map(({ heading }) => <i title={heading} />)}
+        </div>
       </div>
       <div class="right">
         <button type="button" class="full" hidden>Full screen</button>
@@ -289,6 +291,27 @@ const slides = await Promise.all(
       scrollbar-width: none;
     }
 
+    /* A mouse can drag the row, but not from words, because those can be selected. */
+    .deck .track {
+      cursor: grab;
+      user-select: none;
+    }
+
+    .deck .sheet > * {
+      width: fit-content;
+      cursor: auto;
+      user-select: text;
+    }
+
+    .deck .sheet > .drawing {
+      width: auto;
+    }
+
+    .deck .dragging {
+      cursor: grabbing;
+      scroll-snap-type: none;
+    }
+
     /* A little of the next sheet always shows, so there is something to swipe to. One
        that can't fit at a readable size scrolls by itself, above the bar. */
     .deck .slide {
@@ -404,6 +427,7 @@ const slides = await Promise.all(
       width: min(1.25rem, 1.8vw);
       height: 3px;
       background: #6f9691;
+      pointer-events: none;
     }
 
     .marks .on {
@@ -474,6 +498,34 @@ const slides = await Promise.all(
     @container (min-width: 33em) {
       .full:not([hidden]) {
         display: block;
+      }
+    }
+  }
+
+  /* A mark can be clicked where each has 24px of its own beside the buttons, and never on a
+     phone, where a finger would miss. */
+  @media screen and (min-height: 30em) {
+    @container (min-width: 35em) {
+      .marks {
+        gap: 0.25rem;
+      }
+
+      .marks i {
+        position: relative;
+        width: 1.25rem;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+
+      .marks i::before {
+        content: '';
+        position: absolute;
+        inset: calc(1.5px - 0.75rem) -0.125rem;
+      }
+
+      .marks i:hover {
+        background: #fff;
+        outline: 1px solid #fff;
       }
     }
   }
