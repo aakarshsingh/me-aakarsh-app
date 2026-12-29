@@ -350,10 +350,10 @@ const slides = defineCollection({
 
 // The story on /blueprint/, and the link to it on the home page.
 const told = z.strictObject({ paragraphs, source: text });
-/** Words with a place for something that the script fills in. */
-const withPlace = (place: string) =>
-  text.refine((words) => words.split(`{${place}}`).length === 2, {
-    error: `This needs {${place}} in it once`,
+/** Words with places for what the script fills in. */
+const withPlaces = (...places: string[]) =>
+  text.refine((words) => places.every((place) => words.split(`{${place}}`).length === 2), {
+    error: `This needs ${places.map((place) => `{${place}}`).join(' and ')} in it once`,
   });
 const floorPlan = z
   .strictObject({
@@ -361,8 +361,10 @@ const floorPlan = z
     alt: text,
     // What each room is called, by its id in src/blueprint/plans.ts.
     rooms: z.record(z.string(), text),
+    // What the visitor does, when it isn't only watching.
+    how: text.optional(),
     // Only when the visitor can close its doorways.
-    limits: z.strictObject({ how: text, room: text, keptOut: text }).optional(),
+    limits: z.strictObject({ room: text, keptOut: text }).optional(),
     // The button that leaves this plan.
     next: text,
   })
@@ -393,14 +395,24 @@ const blueprint = defineCollection({
         undo: text,
         close: text,
         open: text,
-        into: withPlace('room'),
+        into: withPlaces('room'),
         allOpen: text,
-        oneClosed: withPlace('doorways'),
-        manyClosed: withPlace('doorways'),
+        oneClosed: withPlaces('doorways'),
+        manyClosed: withPlaces('doorways'),
         missed: text,
         onItsWay: text,
-        wentInto: withPlace('rooms'),
+        wentInto: withPlaces('rooms'),
         wentAround: text,
+      }),
+      requests: z.strictObject({
+        allClosed: text,
+        ask: withPlaces('number', 'room'),
+        allow: text,
+        refuse: text,
+        allowed: withPlaces('number'),
+        refused: withPlaces('number'),
+        whyOpen: withPlaces('number', 'room'),
+        whyClosed: withPlaces('number', 'room'),
       }),
     }),
     plans: z.array(told.extend({ heading: text, drawing: floorPlan.optional() })).length(3),

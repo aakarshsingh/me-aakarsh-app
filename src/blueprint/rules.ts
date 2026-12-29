@@ -1,7 +1,7 @@
 // How code moves through a floor plan. Each function takes a state and returns a new one,
 // and nothing here draws or touches the page. The same seed always gives the same run.
 
-import { entrance, exit, plans, type PlanName, type Room, type Side } from './plans.ts';
+import { entrance, exit, plans, type Plan, type PlanName, type Room, type Side } from './plans.ts';
 
 /** One character of code on its way through the plan. */
 export interface Piece {
@@ -14,6 +14,8 @@ export interface Piece {
   character: string;
   /** Rooms it still wants to see, the next one first. */
   visits: string[];
+  /** The closed doorway that it goes to first, until the visitor has answered. */
+  waits?: string;
   /** Its own spot in every room, as parts of the room's width and height. */
   spot: { x: number; y: number };
   /** Seconds it stays there, and how long it has been there already. */
@@ -29,11 +31,20 @@ export interface Left {
   room: string;
 }
 
+/** A closed doorway that code asks for. It has no `opened` until the visitor answers. */
+export interface Request {
+  doorway: string;
+  opened?: boolean;
+}
+
 /** What one line or one button changed. A line can close more than one doorway. */
 export interface Choice {
   doorways: string[];
   closed: boolean;
 }
+
+type Place = { x: number; y: number };
+type Area = Pick<Room, 'x' | 'y' | 'width' | 'height'>;
 
 export interface State {
   plan: PlanName;
@@ -47,15 +58,23 @@ export interface State {
   /** The rooms that code has been in, in the order it got there. */
   reached: string[];
   sent: number;
+  /** Seconds in which code was coming in. */
+  coming: number;
   out: number;
   /** What the visitor has done, in order. */
   choices: Choice[];
+  /** What the code has asked for, in order, and the seconds until its next question.
+      requests.ts looks after both. */
+  requests: Request[];
+  wait: number;
 }
 
 /** Seconds in a step. It's fixed, so a slow screen shows the same run as a fast one. */
 export const STEP = 1 / 60;
 
 const PIECES = 110;
+/** How many of them come for each request. */
+const GROUP = 18;
 const EACH_SECOND = 14;
 const SPEED = 0.2;
 /** How much of that is in a direction of its own. */
@@ -90,6 +109,12 @@ export const sides: Side[] = ['left', 'right', 'top', 'bottom'];
 
 const roomsOf = (plan: PlanName): Room[] => plans[plan].rooms;
 
+/** The doorways that code asks for on a plan, in order. Most plans have none. */
+export const asks = (plan: PlanName): string[] => (plans[plan] as Plan).asks ?? [];
+
+/** The id of the room that a doorway leads into. */
+export const roomOf = (doorway: string) => doorway.slice(0, doorway.lastIndexOf('-'));
+
 /** The id of every doorway in a plan, such as `answers-left`. */
 export const doorways = (plan: PlanName) =>
   roomsOf(plan).flatMap(({ id, doorways }) =>
@@ -100,15 +125,33 @@ const column = (x: number) => Math.min(COLUMNS - 1, Math.max(0, Math.floor(x * C
 const row = (y: number) => Math.min(ROWS - 1, Math.max(0, Math.floor(y * ROWS)));
 const cell = ({ x, y }: { x: number; y: number }) => row(y) * COLUMNS + column(x);
 
+/** Where code waits, outside a doorway. It's wider than the number that's drawn there. */
+function inFrontOf(plan: PlanName, doorway: string): Area {
+  const room = roomsOf(plan).find(({ id }) => id === roomOf(doorway))!;
+  const side = doorway.slice(room.id.length + 1) as Side;
+  const [from, to] = wall(room, side, ...room.doorways[side]!);
+  const away = { left: [-0.06, 0], right: [0.06, 0], top: [0, -0.1], bottom: [0, 0.1] }[side];
+  const [width, height] = side === 'left' || side === 'right' ? [0.07, 0.18] : [0.11, 0.12];
+  return {
+    x: (from.x + to.x) / 2 + away[0] - width / 2,
+    y: (from.y + to.y) / 2 + away[1] - height / 2,
+    width,
+    height,
+  };
+}
+
 const roomAt = (rooms: Room[], { x, y }: { x: number; y: number }) =>
   rooms.find((room) => x > room.x && x < room.x + room.width && y > room.y && y < room.y + room.height);
 
 interface Layout {
   /** 1 where there's a wall. */
   walls: Uint8Array;
-  /** Steps to the exit from each cell, and to the middle of each room. */
+  /** Steps to the exit from each cell, to the middle of each room, and to where code waits. */
   toExit: Float32Array;
   toRoom: Record<string, Float32Array>;
+  toWait: Record<string, Float32Array>;
+  /** Where code waits, for each doorway that it asks for. */
+  fronts: Record<string, Area>;
 }
 
 function layOut(plan: PlanName, closed: string[]): Layout {
@@ -142,11 +185,14 @@ function layOut(plan: PlanName, closed: string[]): Layout {
     }
     return steps;
   };
-  const middle = ({ x, y, width, height }: Room) => ({ x: x + width / 2, y: y + height / 2 });
+  const fronts = Object.fromEntries(asks(plan).map((id) => [id, inFrontOf(plan, id)]));
+  const middle = ({ x, y, width, height }: Area) => ({ x: x + width / 2, y: y + height / 2 });
   return {
     walls,
     toExit: stepsTo(exit),
     toRoom: Object.fromEntries(roomsOf(plan).map((room) => [room.id, stepsTo(middle(room))])),
+    toWait: Object.fromEntries(asks(plan).map((id) => [id, stepsTo(middle(fronts[id]))])),
+    fronts,
   };
 }
 
@@ -170,16 +216,30 @@ export const start = (plan: PlanName, seed = 1): State => ({
   plan,
   seed,
   time: 0,
-  closed: [],
+  closed: asks(plan),
   pieces: [],
   left: [],
   reached: [],
   sent: 0,
+  coming: 0,
   out: 0,
   choices: [],
+  requests: [],
+  wait: 0,
 });
 
-export const isFinished = ({ sent, pieces }: State) => sent === PIECES && pieces.length === 0;
+/** How much code there is to send, so far. */
+const due = ({ plan, requests }: State) => (asks(plan).length ? requests.length * GROUP : PIECES);
+
+const isAnswered = ({ plan, requests }: State) =>
+  requests.length === asks(plan).length && requests.every(({ opened }) => opened !== undefined);
+
+export const isFinished = (state: State) =>
+  state.sent === due(state) && !state.pieces.length && isAnswered(state);
+
+/** Whether nothing more happens until the visitor does something. */
+const isAtRest = (state: State) =>
+  state.sent === due(state) && state.pieces.every(({ waits, stayed }) => waits && stayed > 1);
 
 /** The same plan and the same limits, before the code comes in. */
 export const again = ({ plan, closed, choices }: State): State => ({ ...start(plan), closed, choices });
@@ -209,7 +269,30 @@ export function undo(state: State): State {
   return last ? change(state, last.doorways, !last.closed, state.choices.slice(0, -1)) : state;
 }
 
-type Place = { x: number; y: number };
+/** Sends code to a closed doorway, to ask for it. */
+export const call = (state: State, doorway: string): State => ({
+  ...state,
+  requests: [...state.requests, { doorway }],
+});
+
+/** Where code goes that has come for a doorway. */
+const headingFor = ({ doorway, opened }: Request) => ({
+  waits: opened === undefined ? doorway : undefined,
+  visits: opened ? [roomOf(doorway)] : [],
+});
+
+/** Answers the last request, and lets the code go on that waits for it. */
+export function reply(state: State, opened: boolean): State {
+  const request = { doorway: state.requests.at(-1)!.doorway, opened };
+  return {
+    ...state,
+    closed: opened ? state.closed.filter((id) => id !== request.doorway) : state.closed,
+    requests: [...state.requests.slice(0, -1), request],
+    pieces: state.pieces.map((piece) =>
+      piece.waits === request.doorway ? { ...piece, ...headingFor(request), stayed: 0 } : piece,
+    ),
+  };
+}
 
 /** Whether a line from one place to another crosses the line between two others. */
 function meet(from: Place, to: Place, a: Place, b: Place) {
@@ -255,6 +338,7 @@ function towards(steps: Float32Array, at: number) {
 
 function enter(state: State, map: Layout, random: () => number): Piece {
   const steps = map.toRoom;
+  const request = state.requests[Math.floor(state.sent / GROUP)];
   const open = roomsOf(state.plan)
     .map(({ id }) => id)
     .filter((id) => steps[id][cell(entrance)] !== Infinity && random() < 0.8)
@@ -265,34 +349,45 @@ function enter(state: State, map: Layout, random: () => number): Piece {
     speed: { x: SPEED, y: 0 },
     angle: random() * 2 * Math.PI,
     character: CHARACTERS[Math.floor(random() * CHARACTERS.length)],
-    visits: open,
+    // With requests, it only goes where it asks to.
+    ...(request ? headingFor(request) : { visits: open }),
     spot: { x: 0.1 + random() * 0.8, y: 0.12 + random() * 0.76 },
     stay: 0.4 + random(),
     stayed: 0,
   };
 }
 
-function move(piece: Piece, map: Layout, rooms: Room[], random: () => number): Piece {
+/** In an area, or a little outside it. */
+const isNear = (area: Area, { x, y }: Place) =>
+  x > area.x - 0.03 && x < area.x + area.width + 0.03 && y > area.y - 0.05 && y < area.y + area.height + 0.05;
+
+function move(piece: Piece, state: State, map: Layout, random: () => number): Piece {
+  const rooms = roomsOf(state.plan);
+  const { waits } = piece;
   let { x, y, angle, visits, stayed } = piece;
   const at = cell(piece);
   // A doorway on the way there may have been closed since.
   while (visits.length && map.toRoom[visits[0]][at] === Infinity) visits = visits.slice(1);
   const inside = visits.length ? roomAt(rooms, piece) : undefined;
   let way: { x: number; y: number };
-  if (inside && inside.id === visits[0]) {
-    // Nothing stands in a room, so it goes straight to its spot.
-    const across = inside.x + inside.width * piece.spot.x - x;
-    const down = inside.y + inside.height * piece.spot.y - y;
+  // Near a doorway that it waits at, it has a spot of its own as well.
+  const front = waits ? map.fronts[waits] : undefined;
+  const isInFront = front && isNear(front, piece);
+  if (isInFront || (inside && inside.id === visits[0])) {
+    // Nothing stands in the way, so it goes straight to its spot.
+    const area = isInFront ? front : inside!;
+    const across = area.x + area.width * piece.spot.x - x;
+    const down = area.y + area.height * piece.spot.y - y;
     const distance = Math.hypot(across * SHAPE, down);
     const pull = Math.min(1, distance * 12);
     way = { x: (across / (distance || 1)) * SHAPE * pull, y: (down / (distance || 1)) * pull };
     if (stayed || distance < 0.05) stayed += STEP;
-    if (stayed > piece.stay) {
+    if (!waits && stayed > piece.stay) {
       visits = visits.slice(1);
       stayed = 0;
     }
   } else {
-    way = towards(visits.length ? map.toRoom[visits[0]] : map.toExit, at);
+    way = towards(waits ? map.toWait[waits] : visits.length ? map.toRoom[visits[0]] : map.toExit, at);
   }
   angle += (random() - 0.5) * 7 * STEP;
   const ease = STEP * 5;
@@ -326,10 +421,11 @@ export function step(state: State): State {
   const random = randomFrom(state.seed);
   const time = state.time + STEP;
 
-  let { sent } = state;
-  let pieces = state.pieces.map((piece) => move(piece, map, rooms, random));
-  while (sent < PIECES && sent < time * EACH_SECOND) {
-    pieces.push(enter(state, map, random));
+  let { sent, coming } = state;
+  let pieces = state.pieces.map((piece) => move(piece, state, map, random));
+  if (sent < due(state)) coming += STEP;
+  while (sent < due(state) && sent < coming * EACH_SECOND) {
+    pieces.push(enter({ ...state, sent }, map, random));
     sent++;
   }
   const inside = pieces.length;
@@ -352,12 +448,14 @@ export function step(state: State): State {
     left,
     reached,
     sent,
+    coming,
     out: state.out + inside - pieces.length,
   };
 }
 
-/** The whole run at once, for a visitor who wants nothing to move. */
+/** The whole run at once, for a visitor who wants nothing to move. With requests, that's
+    up to the next one, with its code waiting at the doorway. */
 export function finish(state: State): State {
-  while (!isFinished(state)) state = step(state);
+  while (!isAtRest(state)) state = step(state);
   return state;
 }

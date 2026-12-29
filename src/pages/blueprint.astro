@@ -5,7 +5,7 @@
 import { getEntry } from 'astro:content';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
-import { doorways } from '../blueprint/rules';
+import { asks, doorways } from '../blueprint/rules';
 import '../styles/blueprint.css';
 
 const { title, description, opening, drawings, plans, signature } = (await getEntry(
@@ -13,7 +13,7 @@ const { title, description, opening, drawings, plans, signature } = (await getEn
   'blueprint',
 ))!.data;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
-const { asText, asDrawing, entrance, exit, limits } = drawings;
+const { asText, asDrawing, entrance, exit, limits, requests } = drawings;
 const parts = [...plans, { ...signature, drawing: undefined }];
 const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
 ---
@@ -54,13 +54,13 @@ const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
           <section class:list={{ current: at === 0 }}>
             <h2 tabindex="-1">{heading}</h2>
             <div>
-              {/* What to do comes before a plan with limits, and the rest of the words after it. */}
-              {drawing?.limits && (
+              {/* What to do comes before the plan, and the rest of the words after it. */}
+              {drawing?.how && (
                 <>
                   <p>
                     <SiteLink text={paragraphs[0]} />
                   </p>
-                  <div class="how on-screen">{drawing.limits.how}</div>
+                  <div class="how on-screen">{drawing.how}</div>
                 </>
               )}
               {drawing && (
@@ -103,10 +103,31 @@ const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
                       </div>
                     </div>
                   )}
+                  {asks(drawing.plan).length > 0 && (
+                    <div
+                      class="requests"
+                      data-words={JSON.stringify({ ...requests, again: limits.again, onItsWay: limits.onItsWay })}
+                    >
+                      <button type="button" class="send">
+                        {limits.send}
+                      </button>
+                      <div class="now" role="status">
+                        {requests.allClosed}
+                      </div>
+                      <div class="row">
+                        <button type="button" class="allow" aria-disabled="true">
+                          {requests.allow}
+                        </button>
+                        <button type="button" class="refuse" aria-disabled="true">
+                          {requests.refuse}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-              {paragraphs.slice(drawing?.limits ? 1 : 0).map((text, at) => (
-                <p class:list={{ 'as-text': drawing?.limits && at === 0 }}>
+              {paragraphs.slice(drawing?.how ? 1 : 0).map((text, at) => (
+                <p class:list={{ 'as-text': drawing?.how && at === 0 }}>
                   <SiteLink text={text} />
                 </p>
               ))}

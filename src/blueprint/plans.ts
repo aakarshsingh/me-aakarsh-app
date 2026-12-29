@@ -16,6 +16,8 @@ export interface Room {
 
 export interface Plan {
   rooms: Room[];
+  /** Doorways that start closed, in the order that the code asks for them. */
+  asks?: string[];
 }
 
 export const entrance = { x: 0.04, y: 0.5 };
@@ -77,6 +79,35 @@ export const plans = {
         doorways: { top: [0.3, 0.7], right: [0.25, 0.75] },
       },
     ],
+  },
+  family: {
+    rooms: [
+      {
+        id: 'names',
+        x: 0.19,
+        y: 0.08,
+        width: 0.2,
+        height: 0.34,
+        doorways: { left: [0.35, 0.85], right: [0.35, 0.85] },
+      },
+      {
+        id: 'years',
+        x: 0.33,
+        y: 0.58,
+        width: 0.2,
+        height: 0.38,
+        doorways: { left: [0.2, 0.75], right: [0.2, 0.75] },
+      },
+      {
+        id: 'notes',
+        x: 0.62,
+        y: 0.14,
+        width: 0.2,
+        height: 0.42,
+        doorways: { left: [0.3, 0.75], bottom: [0.3, 0.7] },
+      },
+    ],
+    asks: ['names-left', 'names-right', 'years-left', 'years-right', 'notes-left', 'notes-bottom'],
   },
 } satisfies Record<string, Plan>;
 

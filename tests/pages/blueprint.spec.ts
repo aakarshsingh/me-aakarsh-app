@@ -36,6 +36,12 @@ const isMoving = async (page: Page) => {
   await page.waitForTimeout(500);
   return (await picture(page)) !== before;
 };
+/** As if the visitor went to another tab, or came back. */
+const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
 /** One plan and its words, and no other part of the story. */
 const expectDrawing = async (page: Page, plan = 0) => {
   await expect(drawing(page)).toBeVisible();
@@ -54,6 +60,25 @@ const openQuiz = async (page: Page) => {
   await current(page).locator('.next').press('Enter');
   await expectDrawing(page, 1);
 };
+/** The family tree, before the code comes in. */
+const openFamily = async (page: Page) => {
+  await openQuiz(page);
+  await current(page).locator('.next').press('Enter');
+  await expectDrawing(page, 2);
+};
+const allow = (page: Page) => button(page, 'allow');
+const refuse = (page: Page) => button(page, 'refuse');
+/** The room that each door of the family tree leads to, as it's called on the page. */
+const behind = ['names', 'names', 'years', 'years', 'notes', 'notes'].map((room) => {
+  const name = values(room)[0];
+  return name[0].toLowerCase() + name.slice(1);
+});
+/** What the page says about one of those doors. */
+const about = (field: string, number: number) =>
+  values(field)[0].replace('{number}', String(number)).replace('{room}', behind[number - 1]);
+/** Seconds that are longer than any wait for a request. */
+const WHILE = 5000;
+
 /** What the page says about the plan, also to a screen reader. */
 const now = (page: Page) => current(page).getByRole('status');
 const send = (page: Page) => current(page).locator('.send');
@@ -320,7 +345,7 @@ test('nothing on the drawing moves when reduced motion is on', async ({ page }) 
 
 test('the code stops while nobody can see it', async ({ page }) => {
   // Short enough that the drawing can leave the screen.
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 300 });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 200 });
   await page.goto('/blueprint/');
   await drawing(page).scrollIntoViewIfNeeded();
   expect(await isMoving(page)).toBe(true);
@@ -331,14 +356,9 @@ test('the code stops while nobody can see it', async ({ page }) => {
   await drawing(page).scrollIntoViewIfNeeded();
   await expect.poll(() => isMoving(page)).toBe(true);
 
-  const setHidden = (hidden: boolean) =>
-    page.evaluate((hidden) => {
-      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
-  await setHidden(true);
+  await setHidden(page, true);
   expect(await isMoving(page)).toBe(false);
-  await setHidden(false);
+  await setHidden(page, false);
   expect(await isMoving(page)).toBe(true);
 });
 
@@ -401,14 +421,9 @@ test('Tab reaches every part of the quiz, in order', async ({ page }) => {
 });
 
 test('a visitor who closes nothing can still move on', async ({ page }) => {
-  await openQuiz(page);
-  await current(page).locator('.next').press('Enter');
-  // The next plan has no drawing yet.
-  await expectText(page);
+  await openFamily(page);
   await expect(main(page).getByRole('heading', { name: headings[2] })).toBeFocused();
   await expect(main(page).getByRole('heading', { name: headings[2] })).toBeInViewport();
-  await button(page, 'asDrawing').press('Enter');
-  await expectDrawing(page, 1);
 });
 
 test('a line across a doorway does the same as its button, and undo works for both', async ({ page }) => {
@@ -515,9 +530,8 @@ test('with reduced motion, the quiz shows where the code went at once', async ({
   await expect(now(page)).toHaveText(say('wentAround'));
 });
 
-test('a screen reader hears about a run twice, and not all the way through', async ({ page }) => {
-  await page.clock.install();
-  await openQuiz(page);
+/** Everything that a screen reader says about the plan from now on. */
+const listen = async (page: Page) => {
   await now(page).evaluate((element) => {
     const heard: string[] = [];
     Object.assign(window, { heard });
@@ -527,29 +541,187 @@ test('a screen reader hears about a run twice, and not all the way through', asy
       subtree: true,
     });
   });
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+};
+
+test('a screen reader hears about a run twice, and not all the way through', async ({ page }) => {
+  await page.clock.install();
+  await openQuiz(page);
+  const heard = await listen(page);
   await send(page).press('Enter');
   await drawing(page).scrollIntoViewIfNeeded();
   await page.clock.runFor(35000);
-  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([
-    say('onItsWay'),
-    wentEverywhere,
-  ]);
+  expect(await heard()).toEqual([say('onItsWay'), wentEverywhere]);
 });
 
-test('the quiz has no accessibility violations, its buttons are large, and it fits the screen', async ({
-  page,
-}) => {
-  await openQuiz(page);
-  for (const isLarge of [false, true]) {
-    if (isLarge) await page.addStyleTag({ content: 'html { font-size: 200% }' });
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map(({ id }) => id)).toEqual([]);
-    for (const each of await main(page).getByRole('button').all()) {
-      const { width, height } = (await each.boundingBox())!;
-      expect(Math.min(width, height), await each.innerText()).toBeGreaterThanOrEqual(44);
+for (const [plan, open] of [['the quiz', openQuiz], ['the family tree', openFamily]] as const) {
+  test(`${plan} has no accessibility violations, its buttons are large, and it fits the screen`, async ({ page }) => {
+    await open(page);
+    for (const isLarge of [false, true]) {
+      if (isLarge) await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map(({ id }) => id)).toEqual([]);
+      for (const each of await main(page).getByRole('button').all()) {
+        const { width, height } = (await each.boundingBox())!;
+        expect(Math.min(width, height), await each.innerText()).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const [ending, answer, said, question] of [
+  ['allowed', allow, 'allowed', 'whyOpen'],
+  ['refused', refuse, 'refused', 'whyClosed'],
+] as const) {
+  test(`the family tree can be finished by keyboard with every request ${ending}`, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    await page.clock.install();
+    await openFamily(page);
+    await expect(now(page)).toHaveText(say('allClosed'));
+    const heard = await listen(page);
+
+    // Vanshavali's link, the button that starts it, and then the two that answer.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(send(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    if (ending === 'refused') await page.keyboard.press('Tab');
+    await expect(answer(page)).toBeFocused();
+    for (let number = 1; number <= 6; number++) {
+      await expect(answer(page)).toHaveAttribute('aria-disabled', 'true');
+      await page.clock.runFor(WHILE);
+      await expect(now(page)).toHaveText(about('ask', number));
+      await expect(answer(page)).toHaveAttribute('aria-disabled', 'false');
+      await page.keyboard.press('Enter');
+      await expect(now(page)).toHaveText(about(said, number));
+      // The visitor can stay on the same button.
+      await expect(answer(page)).toBeFocused();
+    }
+    await page.clock.runFor(WHILE);
+    await expect(now(page)).toHaveText(about(question, 6));
+    await page.clock.runFor(20000);
+
+    // Each request, what came of it, and the last question, once.
+    const each = [1, 2, 3, 4, 5, 6].flatMap((number) => [about('ask', number), about(said, number)]);
+    expect(await heard()).toEqual([say('onItsWay'), ...each, about(question, 6)]);
+    expect(errors).toEqual([]);
+
+    await page.keyboard.press('Tab');
+    if (ending === 'allowed') await page.keyboard.press('Tab');
+    await expect(current(page).locator('.next')).toBeFocused();
+    await page.keyboard.press('Enter');
+    // The signature has no drawing yet.
+    await expectText(page);
+    await expect(main(page).getByRole('heading', { name: headings[3] })).toBeFocused();
+  });
+}
+
+test('the last question is about a door that was opened, and the plan can start again', async ({ page }) => {
+  await page.clock.install();
+  await openFamily(page);
+  await send(page).press('Enter');
+  for (let number = 1; number <= 6; number++) {
+    await page.clock.runFor(WHILE);
+    await expect(now(page)).toHaveText(about('ask', number));
+    await (number === 1 || number === 3 ? allow : refuse)(page).press('Enter');
   }
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('whyOpen', 3));
+
+  await send(page).press('Enter');
+  await expect(now(page)).toHaveText(say('onItsWay'));
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('ask', 1));
+});
+
+test('a request waits for its answer, and one press answers one request', async ({ page }) => {
+  await page.clock.install();
+  await openFamily(page);
+  await send(page).press('Enter');
+  // Nothing is asked yet, so there's nothing to answer.
+  await allow(page).press('Enter');
+  await expect(now(page)).toHaveText(say('onItsWay'));
+  await page.clock.runFor(WHILE);
+  await page.clock.runFor(30000);
+  await expect(now(page)).toHaveText(about('ask', 1));
+
+  // A key that's held down, which presses the button again and again.
+  await allow(page).focus();
+  await page.keyboard.down('Enter');
+  await expect(now(page)).toHaveText(about('allowed', 1));
+  await page.clock.runFor(WHILE);
+  await page.keyboard.down('Enter');
+  await expect(now(page)).toHaveText(about('ask', 2));
+  await page.keyboard.up('Enter');
+  await allow(page).dblclick();
+  await expect(now(page)).toHaveText(about('allowed', 2));
+});
+
+test('a visitor can leave the family tree while something is asked, and come back to it', async ({ page }) => {
+  await page.clock.install();
+  await openFamily(page);
+  await send(page).press('Enter');
+  await page.clock.runFor(WHILE);
+  await allow(page).press('Enter');
+  await current(page).locator('.next').press('Enter');
+  await expectText(page);
+  // The next request waits for the drawing.
+  await page.waitForTimeout(300);
+  await page.clock.runFor(WHILE);
+  await button(page, 'asDrawing').press('Enter');
+  await expectDrawing(page, 2);
+  await expect(now(page)).toHaveText(about('allowed', 1));
+  await drawing(page).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('ask', 2));
+});
+
+test('no request comes while nobody can see the plan, and its buttons are enough to go on', async ({ page }) => {
+  // Short enough that the drawing and its buttons can't both be on the screen.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 200 });
+  await page.clock.install();
+  await openFamily(page);
+  await send(page).press('Enter');
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(send(page)).not.toBeInViewport();
+  await page.waitForTimeout(300);
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(say('onItsWay'));
+
+  // Someone who zooms in a lot sees the buttons without the drawing.
+  await page.evaluate(() => document.querySelector('.current .refuse')!.scrollIntoView({ block: 'start' }));
+  await expect(drawing(page)).not.toBeInViewport();
+  await page.waitForTimeout(300);
+  await setHidden(page, true);
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(say('onItsWay'));
+  await setHidden(page, false);
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('ask', 1));
+});
+
+test('with reduced motion, the family tree still asks, and nothing on it moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await openFamily(page);
+  await send(page).press('Enter');
+  const pictures: string[] = [];
+  for (let number = 1; number <= 6; number++) {
+    await page.clock.runFor(WHILE);
+    await expect(now(page)).toHaveText(about('ask', number));
+    pictures.push(await picture(page));
+    await page.clock.runFor(1000);
+    expect(await picture(page)).toBe(pictures.at(-1));
+    await (number % 2 ? allow : refuse)(page).press('Enter');
+  }
+  await page.clock.runFor(WHILE);
+  await expect(now(page)).toHaveText(about('whyOpen', 5));
+  // Each request shows its own doorway, with the code in front of it.
+  expect(new Set(pictures).size).toBe(6);
 });
 
 test('without its drawing, the page goes back to the text', async ({ page }) => {

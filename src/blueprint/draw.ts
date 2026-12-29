@@ -199,16 +199,17 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
     }
   }
 
-  function drawNumbers(context: CanvasRenderingContext2D) {
+  /** The number of a doorway that the code is asking for is the other way round. */
+  function drawNumbers(context: CanvasRenderingContext2D, asked?: string) {
     context.font = `600 ${0.875 * size}px ${family}`;
     context.lineWidth = 1.4;
-    for (const [at, { number }] of doors().entries()) {
+    for (const [at, { id, number }] of doors().entries()) {
       context.beginPath();
-      context.arc(number.x, number.y, 0.66 * size, 0, 2 * Math.PI);
-      context.fillStyle = blue;
+      context.arc(number.x, number.y, (id === asked ? 0.85 : 0.66) * size, 0, 2 * Math.PI);
+      context.fillStyle = id === asked ? ink : blue;
       context.fill();
       context.stroke();
-      context.fillStyle = ink;
+      context.fillStyle = id === asked ? blue : ink;
       context.fillText(String(at + 1), number.x, number.y + 1);
     }
   }
@@ -252,8 +253,9 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
       drawPaper(paperContext);
     },
 
-    /** The plan as it is now, and the line that a visitor is drawing on it. */
-    show({ left, pieces, closed }: State, line: Point[] = []) {
+    /** The plan as it is now, with the line that a visitor is drawing on it, or the doorway
+        that the code is asking for. */
+    show({ left, pieces, closed }: State, line: Point[] = [], asked?: string) {
       if (closed.join() !== drawn.join()) {
         drawn = closed;
         drawPaper(paperContext);
@@ -287,7 +289,7 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
         context.fillText(piece.character, x, y);
       }
       for (const room of rooms) drawName(context, room);
-      if (hasNumbers) drawNumbers(context);
+      if (hasNumbers) drawNumbers(context, asked);
 
       context.lineWidth = 4;
       context.lineCap = context.lineJoin = 'round';

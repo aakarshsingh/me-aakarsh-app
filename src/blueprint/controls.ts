@@ -1,10 +1,24 @@
 // Shows a plan with its drawing in place of the text, runs the code through it, and lets the
-// visitor close its doorways. It goes back to the text when the visitor asks for it. Without
-// this script the page is only text. blueprint.astro has the parts it uses.
+// visitor close its doorways, or answer when the code asks for them. It goes back to the text
+// when the visitor asks for it. Without this script the page is only text. blueprint.astro has
+// the parts it uses.
 
 import { drawingOn } from './draw.ts';
 import type { PlanName } from './plans.ts';
-import { again, crossed, doorways, finish, isFinished, setDoorways, start, step, STEP, undo } from './rules.ts';
+import { answer, asked, askWhy, begin, tick } from './requests.ts';
+import {
+  again,
+  crossed,
+  doorways,
+  finish,
+  isFinished,
+  roomOf,
+  setDoorways,
+  start,
+  step,
+  STEP,
+  undo,
+} from './rules.ts';
 import type { State } from './rules.ts';
 
 const page = document.querySelector<HTMLElement>('.blueprint')!;
@@ -19,14 +33,20 @@ const MOST_STEPS = 4;
 /** A finger or a mouse that moves less than this has pressed one place. */
 const TAP = 8;
 
+/** The name of a room, as it's written in the middle of a sentence. */
+const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
+
 /** Makes a plan work: its drawing, and its buttons when it has them. */
 function open(canvas: HTMLCanvasElement) {
   const plan = canvas.dataset.plan as PlanName;
-  const limits = canvas.parentElement!.querySelector<HTMLElement>('.limits');
-  const drawing = drawingOn(canvas, plan, JSON.parse(canvas.dataset.words!), limits !== null);
+  const names: Record<string, string> = JSON.parse(canvas.dataset.words!);
+  const board = canvas.parentElement!;
+  const limits = board.querySelector<HTMLElement>('.limits');
+  const requests = board.querySelector<HTMLElement>('.requests');
+  const drawing = drawingOn(canvas, plan, names, Boolean(limits || requests));
   let state = start(plan);
-  /** A plan with limits waits until the visitor sends the code in. */
-  let isSent = !limits;
+  /** A plan with buttons waits until the visitor sends the code in. */
+  let isSent = !limits && !requests;
   let line: { x: number; y: number }[] = [];
   let isOnScreen = false;
   let frame = 0;
@@ -34,7 +54,7 @@ function open(canvas: HTMLCanvasElement) {
   /** Seconds that have passed and that no step has covered yet. */
   let waiting = 0;
 
-  const show = () => drawing.show(state, line);
+  const show = () => drawing.show(state, line, asked(state));
 
   function run(now: number) {
     waiting += Math.max(0, now - last) / 1000;
@@ -44,10 +64,11 @@ function open(canvas: HTMLCanvasElement) {
         waiting = 0;
         break;
       }
-      state = step(state);
+      state = tick(state);
+      if (!still.matches) state = step(state);
     }
     show();
-    if (isFinished(state)) controls?.hasEnded();
+    controls?.hasMoved();
     frame = 0;
     move();
   }
@@ -57,9 +78,11 @@ function open(canvas: HTMLCanvasElement) {
     if (still.matches && isSent && !isFinished(state)) {
       state = finish(state);
       show();
-      controls?.hasEnded();
+      controls?.hasMoved();
     }
-    const isMoving = isSent && isOnScreen && !document.hidden && !isFinished(state);
+    // With reduced motion, only the time until the next request goes on.
+    const isDone = !state.wait && (still.matches || isFinished(state));
+    const isMoving = isSent && isOnScreen && !document.hidden && !isDone;
     if (isMoving && !frame) {
       frame = requestAnimationFrame((now) => {
         // The first frame after a rest only starts the clock again.
@@ -80,12 +103,11 @@ function open(canvas: HTMLCanvasElement) {
     show();
   }
 
-  const controls = limits && letDraw(limits);
+  const controls = limits ? letDraw(limits) : requests && letAnswer(requests);
 
   /** The buttons and the lines, which close the same doorways in the same way. */
   function letDraw(limits: HTMLElement) {
     const words: Record<string, string> = JSON.parse(limits.dataset.words!);
-    const names: Record<string, string> = JSON.parse(canvas.dataset.words!);
     const now = limits.querySelector('.now')!;
     const send = limits.querySelector('.send')!;
     const back = limits.querySelector('.undo')!;
@@ -101,8 +123,7 @@ function open(canvas: HTMLCanvasElement) {
     const whereItWent = () => {
       if (!state.reached.length) return words.wentAround;
       const rooms = Object.keys(names).filter((room) => state.reached.includes(room));
-      const inSentence = rooms.map((room) => names[room][0].toLowerCase() + names[room].slice(1));
-      const went = words.wentInto.replace('{rooms}', list.format(inSentence));
+      const went = words.wentInto.replace('{rooms}', list.format(rooms.map((room) => inSentence(names[room]))));
       return state.reached.includes(words.room) ? went : `${went} ${words.keptOut}`;
     };
 
@@ -180,17 +201,79 @@ function open(canvas: HTMLCanvasElement) {
     });
 
     return {
-      hasEnded() {
-        now.textContent = whereItWent();
+      hasMoved() {
+        if (isFinished(state)) now.textContent = whereItWent();
       },
     };
+  }
+
+  /** The requests and the two buttons that answer them. The buttons stay where they are and
+      only work while something is asked, so that nobody loses their place. */
+  function letAnswer(requests: HTMLElement) {
+    const words: Record<string, string> = JSON.parse(requests.dataset.words!);
+    const now = requests.querySelector('.now')!;
+    const send = requests.querySelector('.send')!;
+    const buttons = [...requests.querySelectorAll('.row button')];
+    const numbers = doorways(plan);
+    /** The doorway that the words on the page ask for, and whether the last question is there. */
+    let shown: string | undefined;
+    let isAtEnd = false;
+
+    const say = (words: string, doorway: string) => {
+      now.textContent = words
+        .replace('{number}', String(numbers.indexOf(doorway) + 1))
+        .replace('{room}', inSentence(names[roomOf(doorway)]));
+    };
+    function hasMoved() {
+      const doorway = asked(state);
+      if (doorway !== shown) {
+        shown = doorway;
+        if (doorway) say(words.ask, doorway);
+        for (const button of buttons) button.setAttribute('aria-disabled', String(!doorway));
+        show();
+      }
+      const last = askWhy(state);
+      if (last && !isAtEnd) say(last.opened ? words.whyOpen : words.whyClosed, last.doorway);
+      isAtEnd = Boolean(last);
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const doorway = asked(state);
+        if (!doorway) return;
+        const opened = button.matches('.allow');
+        state = answer(state, opened);
+        say(opened ? words.allowed : words.refused, doorway);
+        hasMoved();
+        move();
+      });
+    }
+    // A key that's held down would go on to answer the requests after this one.
+    requests.addEventListener('keydown', (event) => {
+      if (event.repeat && event.key === 'Enter') event.preventDefault();
+    });
+    send.addEventListener('click', () => {
+      state = begin(plan);
+      isSent = true;
+      waiting = 0;
+      send.textContent = words.again;
+      now.textContent = words.onItsWay;
+      // On a phone, the buttons that answer can be below the screen.
+      requests.scrollIntoView({ block: 'nearest' });
+      hasMoved();
+      show();
+      move();
+    });
+
+    return { hasMoved };
   }
 
   new ResizeObserver(fit).observe(canvas);
   new IntersectionObserver((changes) => {
     isOnScreen = changes.at(-1)!.isIntersecting;
     move();
-  }).observe(canvas);
+    // A small screen can show the buttons without the drawing, and answering has to work then.
+  }).observe(requests ? board : canvas);
   document.addEventListener('visibilitychange', move);
   still.addEventListener('change', move);
   // The names are drawn in the page's own font.

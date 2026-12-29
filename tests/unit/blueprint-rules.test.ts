@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { plans, type PlanName } from '../../src/blueprint/plans.ts';
 import {
   again,
+  asks,
   crossed,
   doorways,
   finish,
@@ -95,7 +96,10 @@ describe('the live quiz', () => {
 });
 
 describe('any plan', () => {
-  test.each(Object.keys(plans) as PlanName[])('%s goes the same way twice with one seed', (plan) => {
+  /** With requests, no code comes by itself. blueprint-requests.test.ts has those. */
+  const byItself = (Object.keys(plans) as PlanName[]).filter((plan) => !asks(plan).length);
+
+  test.each(byItself)('%s goes the same way twice with one seed', (plan) => {
     expect(finish(start(plan, 7))).toEqual(finish(start(plan, 7)));
     expect(finish(start(plan, 7)).left).not.toEqual(finish(start(plan, 8)).left);
   });

@@ -176,9 +176,14 @@
   }
 
   .drawing .blueprint section:not(.current),
-  .drawing .blueprint .as-text,
-  .drawing .opening p:not(:nth-child(2)) {
+  .drawing .blueprint .as-text {
     display: none;
+  }
+
+  /* So that the drawing is on the screen sooner. */
+  .drawing .blueprint .opening > :first-child {
+    font-size: inherit;
+    line-height: inherit;
   }
 
   .drawing .blueprint section {
@@ -224,27 +229,27 @@
     user-select: none;
   }
 
-  .blueprint .limits {
+  .blueprint :is(.limits, .requests) {
     margin-top: 0.75rem;
   }
 
-  .blueprint .limits .row {
+  .blueprint :is(.limits, .requests) .row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
 
-  .blueprint .limits button {
+  .blueprint :is(.limits, .requests) button {
     min-width: 2.75rem;
     padding: 0.25rem 0.75rem;
   }
 
-  .blueprint .limits .send {
+  .blueprint :is(.limits, .requests) .send {
     color: var(--blue);
     background: var(--ink);
   }
 
-  .blueprint .limits [aria-disabled='true'] {
+  .blueprint :is(.limits, .requests) [aria-disabled='true'] {
     color: var(--quiet);
     text-decoration: none;
     border-color: var(--line);

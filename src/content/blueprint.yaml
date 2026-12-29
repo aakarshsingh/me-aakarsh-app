@@ -3,19 +3,16 @@
 # but this file is public.
 
 blueprint:
-  title: Three floor plans for a coding agent
-  description: How I work with a coding agent, with three projects drawn as floor plans.
+  title: Three floor plans
+  description: Floor plans of three projects that I've worked on with a coding agent.
 
   # Under How I work on the home page.
-  wayIn: I've also drawn this as [three floor plans](/blueprint/).
+  wayIn: I also drew [floor plans](/blueprint/) of three projects to show what I mean.
 
   opening:
-    # The second one also shows above the drawings.
     paragraphs:
-      - Before a coding agent starts on something, I work out what it should do and what it must leave alone. Here I've drawn that as a floor plan for each of three projects.
-      - The code comes in at one end of a plan and comes out at the other as finished software. The rooms are parts of the project, and the code goes through any doorway that's open. When I set a limit, I close a doorway.
-      - The projects are real. The rooms, and the code moving through them, are only a picture.
-    source: How changes get made in site.yaml, for the first sentence. The rest describes the plans
+      - This is how I think about working with a coding agent, drawn as floor plans of three projects. If a door is open, the code goes in.
+    source: How changes get made in site.yaml. The second sentence describes the plans
 
   # Around the drawings, which need a script.
   drawings:
@@ -23,71 +20,92 @@ blueprint:
     asDrawing: See the drawing
     # The two ends of every plan.
     entrance: Code
-    exit: Finished software
-    # Around a plan whose doorways the visitor can close. In {doorways} and {rooms}, the
+    exit: Done
+    # Around a plan whose doors the visitor can close. In {doorways} and {rooms}, the
     # script writes a list, such as "1, 2 and 3" or "the questions and the scores".
     limits:
       send: Send the code in
       again: Send it in again
       undo: Undo
-      # Before the number of a doorway, on its own button.
+      # Before the number of a door, on its own button.
       close: Close
       open: Open
-      into: Doorways into {room}
+      into: Doors to {room}
       # Shown under the plan after a change, and said by a screen reader.
-      allOpen: Every doorway is open.
-      oneClosed: Doorway {doorways} is closed.
-      manyClosed: Doorways {doorways} are closed.
-      missed: That line isn't across a doorway, so nothing has changed.
-      onItsWay: The code is on its way through the plan.
+      allOpen: All of the doors are open.
+      oneClosed: Door {doorways} is closed.
+      manyClosed: Doors {doorways} are closed.
+      missed: That line didn't cross a door.
+      onItsWay: The code is on its way.
       wentInto: The code went into {rooms}.
-      wentAround: The code went around every room.
+      wentAround: The code went around all of the rooms.
+    # Around a plan where the code asks for doors. The script writes the number of the door
+    # and the room that it leads to. The buttons to start it are the ones above.
+    requests:
+      allClosed: All of the doors are closed.
+      ask: Can I go through door {number}, to {room}?
+      allow: Open it
+      refuse: Keep it closed
+      allowed: Door {number} is open.
+      refused: Door {number} stays closed.
+      # Once at the end, about one door.
+      whyOpen: Why did you open door {number}, to {room}?
+      whyClosed: Why did you keep door {number}, to {room}, closed?
 
   # In the order they're shown. A plan with a drawing has its rooms in src/blueprint/plans.ts.
+  # `how` is what to do, and takes the place of the second paragraph with the drawing.
   plans:
     - heading: The project I deleted
       drawing:
         plan: deleted
         # For people who can't see it.
-        alt: A floor plan with three rooms, called the data model, the DTOs and the API. Every doorway is open. The code goes into all of the rooms on its way through, and they fill up with it.
+        alt: A floor plan with three rooms, called the data model, the DTOs and the API. All of the doors are open. The code goes into every room and fills it up.
         rooms:
           model: The data model
           dtos: The DTOs
           api: The API
         next: Go to the live quiz
       paragraphs:
-        - In 2025, I let a coding agent start on a Java project at work before I understood the design. There are no limits on this plan, so the code goes into every room.
-        - The data model got so complicated that I couldn't fix it by hand, and I deleted all of the code. There's [more about that project](/work/rebuild/) on its own page.
-      source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, and deep-dives/rebuild.md for the rooms
+        - In 2025 I let a coding agent start on a Java project at work. I'd jumped in too soon, without understanding the design and without any sort of controls. So all of the doors are open.
+        - I don't think I noticed at first. By the time I did, the data model was severely complicated and the code felt alien to the repo. I tried to fix it by hand, couldn't, and deleted everything. Annoying. [How I rebuilt it](/work/rebuild/)
+      source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, deep-dives/rebuild.md, and Aakarsh on 2026-12-23
     - heading: The live quiz
       drawing:
         plan: quiz
-        alt: A floor plan with three rooms, called the answers, the questions and the scores. Doorways 1, 2 and 3 lead into the answers, 4 and 5 into the questions, and 6 and 7 into the scores. The code goes into any room that has an open doorway.
+        alt: A floor plan with three rooms, called the answers, the questions and the scores. Doors 1, 2 and 3 lead to the answers, 4 and 5 to the questions, and 6 and 7 to the scores. The code goes into any room with an open door.
         rooms:
           answers: The answers
           questions: The questions
           scores: The scores
+        how: Keep the code away from those. Draw a line across a door to close it, or press its number. Then send the code in.
         limits:
-          # With the drawing, this takes the place of the second paragraph.
-          how: This time you set the limits. Draw a line across a doorway to close it, or press its number. Then send the code in.
           # Added to where the code went, when it didn't go into this room.
           room: answers
-          keptOut: None of it got to the answers.
+          keptOut: It didn't get to the answers.
         next: Go to the family tree
       paragraphs:
-        - "[QUI7](/projects/qui7/) is a live quiz that I built and host. My own screen has the answers on it, and the teams mustn't see them until it's time."
-        - On this plan the answers have a room of their own, and I close every doorway into it. The code goes around, and none of it gets to the answers. If I left one doorway open, it would go in there.
-        - In the real quiz, the teams look at a second screen, and the server doesn't send it an answer until it's time to show it.
-      source: The intro and the decision in qui7.md
+        - I host quizzes on [QUI7](/projects/qui7/), with all the answers on my own screen.
+        - There are three doors to the answers here, and I close all of them. Miss one and the code is in. The other two rooms can stay open.
+        - In the app, the teams get their own screen, and the server doesn't send it an answer until it's time. I did so many test sessions of this app on my own.
+      source: The intro and the decision in qui7.md, and Aakarsh on 2026-12-23 for the test sessions
     - heading: The family tree
+      drawing:
+        plan: family
+        alt: A floor plan with three rooms, called the names, the birth years and the private notes. Doors 1 and 2 lead to the names, 3 and 4 to the birth years, and 5 and 6 to the private notes. They all start closed, and the code stops in front of one to ask for it.
+        rooms:
+          names: The names
+          years: The birth years
+          notes: The private notes
+        how: This time the doors are closed and the code has to ask you. Send it in when you're ready. It'll wait for each answer.
+        next: Go to the signature
       paragraphs:
-        - "[Vanshavali](/projects/vanshavali/) is an app for our family tree. Anyone who opens it can see people's names. Birth years stay hidden unless I turn them on, and private notes are meant to stay hidden too."
-        - On this plan the doors start closed, and the code asks to have them opened, one at a time. Each request comes sooner than the last. At the end, the plan picks a door that was opened and asks why. If none were opened, it asks about one that stayed closed.
-        - The real app had a way around its doors. Private notes were hidden in the tree, but they showed up in the public list of changes. I found that by testing it, and I've fixed it since.
+        - "[Vanshavali](/projects/vanshavali/) is our family tree, with real people in it. Anyone can see the names. Birth years stay hidden unless I turn them on."
+        - The doors start closed on this one. The code keeps asking to be let in, a bit sooner every time, and whoever is playing says yes or no. Then it picks a door they opened and asks why. If they didn't open any, it asks about one they kept closed.
+        - While I was testing the app, I found private notes in its public list of changes. The tree had been hiding them all along. Fixed now.
       source: The decision, what broke and the summary in vanshavali.md
 
   signature:
     heading: The signature
     paragraphs:
-      - The last plan has a box for a signature. A coding agent types most of the code now, but if something goes wrong with it, that's my mistake. So I'm the one who signs.
+      - There's a box to sign at the end. If something goes wrong after that, it's my mistake.
     source: How changes get made in site.yaml
