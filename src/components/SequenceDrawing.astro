@@ -1,0 +1,119 @@
+---
+// A UML sequence diagram: a message goes out, is sent again in a loop on each new
+// connection, and may be acknowledged all the way back. The page around it sets its size.
+import type { CollectionEntry } from 'astro:content';
+
+type Part = CollectionEntry<'deepDives'>['data']['parts'][number];
+
+interface Props {
+  drawing: NonNullable<Part['drawing']>;
+}
+
+const { alt, broker, framework, receiver, message, loop, while: condition, connect, again, optional, when, acknowledge } =
+  Astro.props.drawing;
+---
+
+<svg viewBox="0 0 360 430" role="img" aria-label={alt}>
+  {/* The receiver's line stops for the loop's condition. */}
+  {
+    [
+      { name: broker, x: 2, width: 88, middle: 46 },
+      { name: framework, x: 128, width: 104, middle: 180 },
+      { name: receiver, x: 268, width: 88, middle: 312, gap: 'V126M312 178' },
+    ].map(({ name, x, width, middle, gap = '' }) => (
+      <>
+        <rect class="box" x={x} y="4" width={width} height="36" />
+        <text class="name" x={middle} y="28" text-anchor="middle">
+          {name}
+        </text>
+        <path class="life" d={`M${middle} 40${gap}V426`} />
+      </>
+    ))
+  }
+
+  <text x="113" y="68" text-anchor="middle">{message}</text>
+  <path class="track" d="M46 78H178"></path>
+  <path class="head" d="M170 72l10 6-10 6"></path>
+  <text x="246" y="96" text-anchor="middle">{message}</text>
+  <path class="track" d="M180 106H310"></path>
+  <path class="head" d="M302 100l10 6-10 6"></path>
+
+  <rect class="frame" x="104" y="126" width="252" height="154"></rect>
+  <path class="frame" d="M104 150H144L152 142V126"></path>
+  <text class="name" x="110" y="144">{loop}</text>
+  {
+    condition.map((line, at) => (
+      <text class="quiet" x="190" y={at * 21 + 146}>
+        {line}
+      </text>
+    ))
+  }
+  <text x="246" y="206" text-anchor="middle">{connect}</text>
+  <path class="track" d="M312 216H182"></path>
+  <path class="head" d="M190 210l-10 6 10 6"></path>
+  <text x="246" y="250" text-anchor="middle">{again}</text>
+  <path class="track" d="M180 260H310"></path>
+  <path class="head" d="M302 254l10 6-10 6"></path>
+
+  <rect class="frame" x="4" y="296" width="352" height="116"></rect>
+  <path class="frame" d="M4 320H32L40 312V296"></path>
+  <text class="name" x="9" y="314">{optional}</text>
+  <text class="quiet" x="56" y="316">{when}</text>
+  <text x="246" y="344" text-anchor="middle">{acknowledge}</text>
+  <path class="track reply" d="M312 354H182"></path>
+  <path class="head" d="M190 348l-10 6 10 6"></path>
+  <text x="113" y="386" text-anchor="middle">{acknowledge}</text>
+  <path class="track reply" d="M180 396H48"></path>
+  <path class="head" d="M56 390l-10 6 10 6"></path>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: inherit;
+  }
+
+  text {
+    font-size: 17px;
+    fill: var(--ink);
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .quiet {
+    fill: var(--quiet);
+  }
+
+  rect,
+  path {
+    fill: none;
+  }
+
+  .box {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  .life {
+    stroke: var(--quiet);
+    stroke-dasharray: 4 5;
+  }
+
+  .frame {
+    stroke: var(--quiet);
+  }
+
+  .track,
+  .head {
+    stroke: var(--link);
+    stroke-width: 2;
+  }
+
+  .reply {
+    stroke-dasharray: 5 4;
+  }
+</style>

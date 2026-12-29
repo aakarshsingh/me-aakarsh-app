@@ -17,7 +17,13 @@ interface Props {
 const { kind, heading } = Astro.props;
 const { name, intro, printing, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!
   .data;
+const { sections } = (await getEntry('landing', 'landing'))!.data;
 const all = await getCollection('changelog');
+// They're all about work.
+const deepDives =
+  kind === 'work'
+    ? (await getCollection('deepDives')).sort((a, b) => a.data.order - b.data.order)
+    : [];
 const names: Record<Kind, string> = { work: 'Work', life: 'Beyond work' };
 const halves: { kind: Kind; heading?: string }[] = kind
   ? [{ kind }]
@@ -75,6 +81,21 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
     )
   }
 
+  {
+    deepDives.length > 0 && (
+      <section class="deep-dives on-screen">
+        <h2>{sections.deepDives}</h2>
+        <ul role="list">
+          {deepDives.map(({ id, data }) => (
+            <li>
+              <a href={`/work/${id}/`}>{data.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
   <div class:list={['top', { split: !kind, close: heading }]}>
     <h2>{heading ?? (kind ? names[kind] : 'Changelog')}</h2>
     <Filter current={kind} />
@@ -124,9 +145,28 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
 </div>
 
 <style>
-  .on-screen {
+  p.on-screen {
     font-size: 0.9375rem;
     color: var(--quiet);
+  }
+
+  .deep-dives {
+    margin-top: 2.5rem;
+  }
+
+  .deep-dives h2 {
+    font-size: 1.5rem;
+  }
+
+  .deep-dives ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .deep-dives a {
+    display: inline-block;
+    padding: 0.5rem 0;
   }
 
   .top {

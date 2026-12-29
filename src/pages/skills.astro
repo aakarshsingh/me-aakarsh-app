@@ -1,13 +1,17 @@
 ---
 // What I can do, how recent it is and where I did it, from skills.yaml. It has the
 // changelog's layout, so the two match when they're printed together.
-import { getEntry } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
 
 const site = (await getEntry('site', 'site'))!.data;
 const { sections, skills: words } = (await getEntry('landing', 'landing'))!.data;
 const { overview, skills, learning } = (await getEntry('skills', 'skills'))!.data;
+// The longer stories, each with its address, for the skills that name one.
+const stories = new Map(
+  (await getCollection('deepDives')).map(({ id, data }) => [id, { text: data.title, href: `/work/${id}/` }]),
+);
 
 /** Keeps a number on the same line as the word before it, such as Java 17. */
 const whole = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
@@ -27,7 +31,7 @@ function printed(href: string): string {
 
   <h2>{sections.skills}</h2>
   {
-    skills.map(({ id, name, text, tools, lastUsed, themes, proof }) => (
+    skills.map(({ id, name, text, tools, lastUsed, themes, deepDive, proof }) => (
       <section class="skill" id={id}>
         <h3>
           {name} <small>Most recently in {lastUsed}</small>
@@ -59,7 +63,7 @@ function printed(href: string): string {
               <dt>Where</dt>
               <dd>
                 <ul class="proof" role="list">
-                  {proof.map(({ text, href }) => (
+                  {[...(deepDive ? [stories.get(deepDive)!] : []), ...proof].map(({ text, href }) => (
                     <li data-address={printed(href)}>
                       <SiteLink text={`[${text}](${href})`} />
                     </li>

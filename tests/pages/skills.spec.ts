@@ -10,7 +10,10 @@ const values = (from: string, field: string) =>
 
 const names = [...listed.matchAll(/^    - name: (.+?)\s*$/gm)].map((match) => match[1]);
 const ids = values(listed, 'id');
-const addresses = values(listed, 'href');
+// A longer story comes before the rest, on the page as in the file.
+const addresses = [...listed.matchAll(/^[ -]+(deepDive|href): (.+?)\s*$/gm)].map(([, field, value]) =>
+  field === 'href' ? value : `/work/${value}/`,
+);
 const shorts = values(listed, 'short');
 const learningNames = values(learning, 'name');
 

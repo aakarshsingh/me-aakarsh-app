@@ -116,6 +116,18 @@ describe('the overview', () => {
   });
 });
 
+describe('a longer story', () => {
+  test('is accepted when there is one with that name', () => {
+    expect(problemsWith({ deepDive: 'java-upgrade' })).toEqual([]);
+  });
+
+  test('is rejected when there is none', () => {
+    expect(problemsWith({ deepDive: 'no-such-story' })).toEqual([
+      { path: 'skills.0.deepDive', message: 'There is no deep dive with this name' },
+    ]);
+  });
+});
+
 describe('an address for proof', () => {
   test.each([
     '/projects/architect-typist/',

@@ -171,9 +171,20 @@ const projects = await Promise.all(
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9;
     object-fit: cover;
     object-position: top;
+  }
+
+  .picture img:not(source + img) {
+    aspect-ratio: 16 / 9;
+  }
+
+  /* On a phone, the closer crop shows whole. No shape is given for it there, not even
+     auto, so that the browser holds its place with the size in the page. */
+  @media not all and (max-width: 35em) {
+    .picture source + img {
+      aspect-ratio: 16 / 9;
+    }
   }
 
   .details > li {
@@ -238,13 +249,6 @@ const projects = await Promise.all(
 
     .projects p {
       margin-top: 0.75rem;
-    }
-  }
-
-  /* The closer crop shows whole. */
-  @media (max-width: 35em) {
-    .picture source + img {
-      aspect-ratio: auto;
     }
   }
 

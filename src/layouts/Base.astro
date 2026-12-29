@@ -46,7 +46,7 @@ const shareImage = new URL(`/share/${shared}.png`, Astro.site).href;
 const shareImageAlt = `A sheet of writing paper with the name ${project ? project.name : site.name} in large letters.`;
 
 // The link at the top for a page that has none of its own.
-const under = project ? '/projects/' : undefined;
+const under = project ? '/projects/' : /^\/work\/./.test(pathname) ? '/work/' : undefined;
 
 // The same page also opens without the last slash, and on Railway's own address.
 // The 404 page is shown at any address, so it has no main one.

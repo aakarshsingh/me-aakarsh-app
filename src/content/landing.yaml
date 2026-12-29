@@ -16,11 +16,12 @@ landing:
     src: ../assets/aakarsh.jpg
     alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves behind them.
 
-  # Also the links at the top of every page, except Changelog. How I work leads to its
+  # Also the links at the top of every page, except Deep dives and Changelog. How I work leads to its
   # section of the landing page, and the others open their own pages.
   sections:
     work: Work
     skills: Skills
+    deepDives: Deep dives
     howIWork: How I work
     projects: Projects
     beyondWork: Beyond work

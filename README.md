@@ -51,6 +51,7 @@ page.
 | `landing.yaml` | What the landing page says that no other file does, and the openings of `/skills/` and `/projects/` |
 | `site.yaml` | The opening, how changes get made, known issues and the links at the bottom |
 | `projects/*.md` | One file for each project page, with its lines and links on `/projects/` |
+| `deep-dives/*.md` | One file for each longer story about work, such as `/work/java-upgrade/` |
 | `slides.yaml` | Every slide of the talk at `/talks/architect-typist/` |
 
 **To add a changelog entry,** put it under its period in `changelog.yaml`:
@@ -89,6 +90,8 @@ page.
 - `short` is required too. On the landing page, the skill's name links to the rest.
 - `lastUsed` is the year of the work itself, not of the job title. `tools` can be
   left out.
+- `deepDive` can name a file in `deep-dives/`, such as `java-upgrade`. Its link then shows
+  with the skill on `/skills/`. The build fails when there's no such file.
 - `proof` is required, or the build fails. It can be a project page here, a year of
   work in the changelog, such as `/work/#work-2023`, a page on Aakarsh's GitHub, or
   something of theirs on LinkedIn or YouTube.
@@ -146,6 +149,35 @@ summary:
   it with `films`, where four fit on one line on a computer. `desk` has its own row.
 - `source` is required, or the build fails. It works as it does in the changelog.
 - The years on that page are the entries in `changelog.yaml` with `kind: life`.
+
+**To add a deep dive,** put a file in `src/content/deep-dives/`, such as `java-upgrade.md`.
+Its name is its address, as in `/work/java-upgrade/`:
+
+```yaml
+order: 2
+title: What it's about
+description: One sentence for search engines and shared links.
+when: Work, 2025
+story:
+  short: One sentence for the home page, which has the title above it.
+  text: All of it, in three or four sentences.
+  source: Where the facts come from
+parts:
+  - heading: What had to change
+    paragraphs:
+      - A paragraph, which can have a [link](https://example.com).
+    source: Where the facts come from
+```
+
+- `order` is its place in the row, and each needs its own. Each page ends with a link to
+  the next one, so adding a page never means changing the one before it.
+- Every `source` is required, or the build fails. It works as it does in the changelog.
+- The home page and `/work/` list it by themselves. Name it as the `deepDive` of a skill
+  if it belongs to one, and link to it from its entry in `changelog.yaml`.
+- `drawing` can be left out. With `kind: lanes`, as in `java-upgrade.md`, it shows what moved
+  to a new version, what stayed on the old one, and what was built with one to run on the
+  other. With `kind: system`, as in `live-updates.md`, it shows the parts of a system and
+  its boundary. A part can have a `drawing` too, which is a sequence diagram.
 
 **To add or change a slide,** edit the list in `slides.yaml`:
 

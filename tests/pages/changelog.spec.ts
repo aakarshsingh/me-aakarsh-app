@@ -237,6 +237,7 @@ test.describe('with JavaScript off', () => {
       await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([
         'How changes get made now',
         'Known issues',
+        ...(path === '/work/' ? ['Deep dives'] : []),
         heading,
       ]);
     });

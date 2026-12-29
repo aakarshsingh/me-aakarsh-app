@@ -98,6 +98,7 @@ const landing = defineCollection({
       sections: z.strictObject({
         work: text,
         skills: text,
+        deepDives: text,
         howIWork: text,
         projects: text,
         beyondWork: text,
@@ -144,6 +145,69 @@ const beyondWork = defineCollection({
   }),
 });
 
+// A longer story about something at work. The whole of it comes first, and then the parts.
+const lane = z.strictObject({ name: text, detail: text });
+// BuildDrawing.astro
+const lanes = z.strictObject({
+  kind: z.literal('lanes'),
+  alt: text,
+  before: text,
+  after: text,
+  move: lane,
+  stay: lane,
+  hybrid: lane.extend({ built: text, runs: text }),
+  source: text,
+});
+// SystemDrawing.astro
+const system = z.strictObject({
+  kind: z.literal('system'),
+  alt: text,
+  origin: text,
+  boundary: text,
+  broker: text,
+  queue: text,
+  framework: text,
+  address: text,
+  receiver: text,
+  connection: text,
+  message: text,
+  acknowledgement: text,
+  source: text,
+});
+// SequenceDrawing.astro
+const sequence = z.strictObject({
+  alt: text,
+  broker: text,
+  framework: text,
+  receiver: text,
+  message: text,
+  loop: text,
+  // When the loop goes on, as in UML, on two lines.
+  while: z.tuple([text, text]),
+  connect: text,
+  again: text,
+  optional: text,
+  when: text,
+  acknowledge: text,
+  source: text,
+});
+const deepDives = defineCollection({
+  loader: glob({ pattern: '*.md', base: 'src/content/deep-dives' }),
+  schema: z.strictObject({
+    // Its place in the row. Each one ends with a link to the next.
+    order: z.int().min(1),
+    title: text,
+    description: text,
+    when: text,
+    // `short` is what the home page says under its title.
+    story: sourced.extend({ short: text }),
+    drawing: z.discriminatedUnion('kind', [lanes, system]).optional(),
+    parts: z
+      .array(z.strictObject({ heading: text, paragraphs, drawing: sequence.optional(), source: text }))
+      .min(1),
+  }),
+});
+
 // Sites that a skill can point to as proof.
 const proofSites = [
   'https://github.com/aakarshsingh/',
@@ -182,6 +246,13 @@ const skills = defineCollection({
             tools: z.array(text).min(1).optional(),
             // The year of the work itself. A job title's years are too wide.
             lastUsed: z.int().min(2006).max(new Date().getFullYear()),
+            // The longer story about it.
+            deepDive: z
+              .string()
+              .refine((id) => existsSync(`src/content/deep-dives/${id}.md`), {
+                error: 'There is no deep dive with this name',
+              })
+              .optional(),
             // What the industry calls parts of this, and what was done about each.
             themes: z.array(named).min(1).optional(),
             proof: z
@@ -276,4 +347,4 @@ const slides = defineCollection({
   }),
 });
 
-export const collections = { changelog, site, projects, landing, beyondWork, skills, slides };
+export const collections = { changelog, site, projects, landing, beyondWork, deepDives, skills, slides };
