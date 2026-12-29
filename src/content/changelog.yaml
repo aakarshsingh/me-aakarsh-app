@@ -23,7 +23,7 @@
       source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it
     - kind: life
       label: Fixed
-      text: The crowd noise in QUI7. The sound of the crowd gasping came across as a moan, so I replaced it.
+      text: The crowd noise in QUI7. The sound of the crowd gasping didn't sound right, so I replaced it.
       source: https://github.com/aakarshsingh/qui7/pull/13
     - kind: life
       label: Added

@@ -49,7 +49,7 @@ changelog:
   - title: 15 December 2026
     entries:
       - label: Fixed
-        text: The sound of the crowd gasping, which [came across as a moan](https://github.com/aakarshsingh/qui7/pull/13). I replaced it with a different sound.
+        text: The sound of the crowd gasping, which [didn't sound right](https://github.com/aakarshsingh/qui7/pull/13). I replaced it with a different sound.
         source: https://github.com/aakarshsingh/qui7/pull/13
       - label: Changed
         text: The murmur of the crowd, which now plays only while the clock is running.
