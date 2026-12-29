@@ -16,13 +16,14 @@ landing:
     src: ../assets/aakarsh.jpg
     alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves behind them.
 
-  # Also the links at the top of every page. How I work leads to its section of
-  # the landing page, and the others open their own pages.
+  # Also the links at the top of every page, except Changelog. How I work leads to its
+  # section of the landing page, and the others open their own pages.
   sections:
     work: Work
     skills: Skills
     howIWork: How I work
     projects: Projects
+    beyondWork: Beyond work
     changelog: Changelog
 
   # What I'm doing now. When you change a highlight, change the date as well.
@@ -39,8 +40,8 @@ landing:
         - name: Refining Architect-Typist
           text: This is my set of instructions that teaches a coding agent to build software the way I do. I update it as coding agents change. It used to be written around particular tools, and now it works with others too.
           source: Its page, https://github.com/aakarshsingh/architect-typist/pull/1, and Aakarsh on 2026-12-28 for the choice and the wording
-    notWork:
-      heading: Not work
+    beyondWork:
+      heading: Beyond work
       link: Everything outside work, year by year
       highlights:
         - name: QUI7

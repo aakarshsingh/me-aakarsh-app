@@ -23,12 +23,13 @@ const site = (await getEntry('site', 'site'))!.data;
 const { title, wholeTitle, description = site.description, wide, skipTo = 'content' } = Astro.props;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
 // How I work leads to a section of the landing page. The others have their own pages.
+// Work and Beyond work are the two halves of the changelog, and both link to all of it.
 const siteLinks = [
   { href: '/work/', name: sections.work },
   { href: '/skills/', name: sections.skills },
   { href: '/#how-i-work', name: sections.howIWork },
   { href: '/projects/', name: sections.projects },
-  { href: '/changelog/', name: sections.changelog },
+  { href: '/beyond-work/', name: sections.beyondWork },
 ];
 // The name is often the page's heading as well, so the link home shows only these.
 const initials = site.name.split(' ').map(([first]) => first).join('');
@@ -45,7 +46,7 @@ const shareImage = new URL(`/share/${shared}.png`, Astro.site).href;
 const shareImageAlt = `A sheet of writing paper with the name ${project ? project.name : site.name} in large letters.`;
 
 // The link at the top for a page that has none of its own.
-const under = project ? '/projects/' : pathname === '/not-work/' ? '/changelog/' : undefined;
+const under = project ? '/projects/' : undefined;
 
 // The same page also opens without the last slash, and on Railway's own address.
 // The 404 page is shown at any address, so it has no main one.
@@ -193,6 +194,13 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
       justify-content: space-between;
       gap: 0 0.5rem;
       font-size: 0.9375rem;
+    }
+  }
+
+  /* Beyond work is the longest name, so the smallest phones need a little more room. */
+  @media (max-width: 23em) {
+    nav ul {
+      font-size: 0.9rem;
     }
   }
 

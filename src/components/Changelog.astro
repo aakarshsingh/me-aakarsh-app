@@ -2,6 +2,7 @@
 // The whole changelog page: whose it is, then how they work with AI, then the
 // entries. It shows one kind of entry, or both as two halves with work first.
 // With both, the older years start folded, so the page isn't so long.
+// /beyond-work/ has an opening of its own, so there it's only the entries.
 import { getCollection, getEntry } from 'astro:content';
 import { selectPeriods, type Kind, type Period } from '../lib/changelog.ts';
 import Filter from './Filter.astro';
@@ -9,13 +10,15 @@ import SiteLink from './SiteLink.astro';
 
 interface Props {
   kind?: Kind;
+  /** Goes above the entries, on a page that has its own opening. */
+  heading?: string;
 }
 
-const { kind } = Astro.props;
+const { kind, heading } = Astro.props;
 const { name, intro, printing, howChangesGetMade, knownIssues } = (await getEntry('site', 'site'))!
   .data;
 const all = await getCollection('changelog');
-const names: Record<Kind, string> = { work: 'Work', life: 'Not work' };
+const names: Record<Kind, string> = { work: 'Work', life: 'Beyond work' };
 const halves: { kind: Kind; heading?: string }[] = kind
   ? [{ kind }]
   : [
@@ -28,28 +31,52 @@ const Year = kind ? 'h3' : 'h4';
 const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
 ---
 
-<h1>{name}</h1>
-{/* The last paragraph is about the changelog. The rest is on the landing page. */}
-<p><SiteLink text={intro.at(-1)!} /></p>
-{kind === 'work' && <p class="on-screen">{printing}</p>}
+{
+  !heading && (
+    <>
+      <h1>{name}</h1>
+      {/* The last paragraph is about the changelog. The rest is on the landing page. */}
+      <p>
+        <SiteLink text={intro.at(-1)!} />
+      </p>
+      {kind === 'work' && <p class="on-screen">{printing}</p>}
+    </>
+  )
+}
 
 {/* On paper, the notes come after the entries. The words are only here once. */}
 <div class="sheet">
-  <div class="notes">
-    <details class="note">
-      <summary><h2>{howChangesGetMade.heading}</h2></summary>
-      {howChangesGetMade.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
-    </details>
-    <details class="note">
-      <summary><h2>{knownIssues.heading}</h2></summary>
-      <ul>
-        {knownIssues.items.map((text) => <li><SiteLink text={text} /></li>)}
-      </ul>
-    </details>
-  </div>
+  {
+    !heading && (
+      <div class="notes">
+        <details class="note">
+          <summary>
+            <h2>{howChangesGetMade.heading}</h2>
+          </summary>
+          {howChangesGetMade.paragraphs.map((text) => (
+            <p>
+              <SiteLink text={text} />
+            </p>
+          ))}
+        </details>
+        <details class="note">
+          <summary>
+            <h2>{knownIssues.heading}</h2>
+          </summary>
+          <ul>
+            {knownIssues.items.map((text) => (
+              <li>
+                <SiteLink text={text} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    )
+  }
 
-  <div class:list={['top', { split: !kind }]}>
-    <h2>{kind ? names[kind] : 'Changelog'}</h2>
+  <div class:list={['top', { split: !kind, close: heading }]}>
+    <h2>{heading ?? (kind ? names[kind] : 'Changelog')}</h2>
     <Filter current={kind} />
   </div>
 
@@ -59,7 +86,7 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
       <section class="half" id={index === 0 ? 'entries' : undefined} tabindex={index === 0 ? -1 : undefined}>
         {half.heading && <h3>{half.heading}</h3>}
         {selectPeriods(all, half.kind).map((period) => {
-          const heading = (
+          const year = (
             <Year>
               {period.title}
               {period.role && half.kind === 'work' && (
@@ -81,12 +108,12 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
           );
           return isFolded(period) ? (
             <details class="period" id={`${half.kind}-${period.id}`}>
-              <summary>{heading}</summary>
+              <summary>{year}</summary>
               {entries}
             </details>
           ) : (
             <section class="period" id={`${half.kind}-${period.id}`}>
-              {heading}
+              {year}
               {entries}
             </section>
           );
@@ -110,6 +137,10 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
     margin-top: 3.625rem;
     padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--ink);
+  }
+
+  .top.close {
+    margin-top: 2.25rem;
   }
 
   .top h2 {

@@ -4,8 +4,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const views = [
   { path: '/changelog/', filter: 'Everything', heading: 'Changelog' },
   { path: '/work/', filter: 'Work', heading: 'Work' },
-  { path: '/not-work/', filter: 'Not work', heading: 'Not work' },
+  { path: '/beyond-work/', filter: 'Beyond work', heading: 'Year by year' },
 ];
+// This one has an opening of its own, which beyond-work.spec.ts checks.
+const withOpening = views.filter(({ path }) => path !== '/beyond-work/');
 
 // Counted from the content file, so adding or rewording an entry can't break a test.
 const content = readFileSync('src/content/changelog.yaml', 'utf8');
@@ -51,13 +53,13 @@ test.describe('with JavaScript off', () => {
   test('each address shows only its own entries', async ({ page }) => {
     const all = await entriesAt(page, '/changelog/');
     const work = await entriesAt(page, '/work/');
-    const notWork = await entriesAt(page, '/not-work/');
+    const beyondWork = await entriesAt(page, '/beyond-work/');
 
     expect(written('work')).toBeGreaterThan(0);
     expect(written('life')).toBeGreaterThan(0);
     expect(work).toHaveLength(written('work'));
-    expect(notWork).toHaveLength(written('life'));
-    expect([...work, ...notWork].sort()).toEqual(all.sort());
+    expect(beyondWork).toHaveLength(written('life'));
+    expect([...work, ...beyondWork].sort()).toEqual(all.sort());
   });
 
   test('the changelog page shows work first, then the rest, each like its own page', async ({ page }) => {
@@ -67,26 +69,26 @@ test.describe('with JavaScript off', () => {
     });
     await page.goto('/work/');
     const work = await read(main(page));
-    await page.goto('/not-work/');
-    const notWork = await read(main(page));
+    await page.goto('/beyond-work/');
+    const beyondWork = await read(main(page));
 
     await page.goto('/changelog/');
     await expect(halves(page)).toHaveCount(2);
-    await expect(main(page).getByRole('heading', { level: 3 })).toHaveText(['Work', 'Not work']);
+    await expect(main(page).getByRole('heading', { level: 3 })).toHaveText(['Work', 'Beyond work']);
     await expect(halves(page).first().getByRole('heading').first()).toHaveText('Work');
-    await expect(halves(page).last().getByRole('heading').first()).toHaveText('Not work');
+    await expect(halves(page).last().getByRole('heading').first()).toHaveText('Beyond work');
     expect(await read(halves(page).first())).toEqual(work);
-    expect(await read(halves(page).last())).toEqual(notWork);
+    expect(await read(halves(page).last())).toEqual(beyondWork);
     // Nothing is left outside the two halves, and no year is repeated inside one.
-    await expect(periods(page)).toHaveCount(work.years.length + notWork.years.length);
-    for (const { years } of [work, notWork]) expect(new Set(years).size).toBe(years.length);
+    await expect(periods(page)).toHaveCount(work.years.length + beyondWork.years.length);
+    for (const { years } of [work, beyondWork]) expect(new Set(years).size).toBe(years.length);
   });
 
   test('job titles show only beside work', async ({ page }) => {
     await page.goto('/work/');
     const roles = await words(periods(page).locator('small'));
     expect(roles).not.toEqual([]);
-    await page.goto('/not-work/');
+    await page.goto('/beyond-work/');
     await expect(periods(page)).not.toHaveCount(0);
     await expect(periods(page).locator('small')).toHaveCount(0);
     await page.goto('/changelog/');
@@ -98,7 +100,7 @@ test.describe('with JavaScript off', () => {
     await page.goto('/changelog/');
     await page.emulateMedia({ media: 'print' });
     const headings = main(page).getByRole('heading', { level: 3 });
-    await expect(headings).toHaveText(['Work', 'Not work']);
+    await expect(headings).toHaveText(['Work', 'Beyond work']);
     for (const heading of await headings.all()) await expect(heading).toHaveCSS('break-after', 'avoid');
     for (const year of await periods(page).getByRole('heading').all()) {
       await expect(year).toBeVisible();
@@ -129,7 +131,7 @@ test.describe('with JavaScript off', () => {
       await expect(entry).toBeVisible();
     }
 
-    for (const path of ['/work/', '/not-work/']) {
+    for (const path of ['/work/', '/beyond-work/']) {
       await page.goto(path);
       await expect(folded(page)).toHaveCount(0);
       for (const entry of await periods(page).locator('li').all()) await expect(entry).toBeVisible();
@@ -219,7 +221,7 @@ test.describe('with JavaScript off', () => {
     expect(new Set(columns).size).toBe(1);
   });
 
-  for (const { path, filter: current, heading } of views) {
+  for (const { path, heading } of withOpening) {
     test(`${path} says what a changelog is, without the whole opening`, async ({ page }) => {
       await page.goto('/');
       const opening = await main(page).locator('.hero p').first().innerText();
@@ -229,11 +231,8 @@ test.describe('with JavaScript off', () => {
       await expect(main(page)).not.toContainText(opening);
     });
 
-    test(`${path} has no empty periods, and starts with Aakarsh and what it shows`, async ({ page }) => {
+    test(`${path} starts with Aakarsh and what it shows`, async ({ page }) => {
       await page.goto(path);
-      for (const period of await periods(page).all()) {
-        await expect(period.locator('li')).not.toHaveCount(0);
-      }
       await expect(main(page).getByRole('heading').first()).toHaveText('Aakarsh Singh');
       await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([
         'How changes get made now',
@@ -303,6 +302,16 @@ test.describe('with JavaScript off', () => {
       expect(links.y).toBeGreaterThanOrEqual(end.y + end.height);
     });
 
+  }
+
+  for (const { path, filter: current } of views) {
+    test(`${path} has no empty periods`, async ({ page }) => {
+      await page.goto(path);
+      for (const period of await periods(page).all()) {
+        await expect(period.locator('li')).not.toHaveCount(0);
+      }
+    });
+
     test(`${path} marks ${current} as the current filter`, async ({ page }) => {
       await page.goto(path);
       await expect(filter(page).getByRole('link')).toHaveText(views.map((view) => view.filter));
@@ -364,7 +373,7 @@ test.describe('with JavaScript off', () => {
     for (const label of ['Added', 'Fixed', 'Removed']) home[label] = await colours(label);
     expect(new Set(Object.values(home).flat()).size).toBe(3);
 
-    for (const path of ['/changelog/', '/work/', '/not-work/', '/projects/qui7/']) {
+    for (const path of ['/changelog/', '/work/', '/beyond-work/', '/projects/qui7/']) {
       await page.emulateMedia({ media: 'screen' });
       await page.goto(path);
       for (const [label, colour] of Object.entries(home)) {
@@ -481,7 +490,7 @@ test('footer links are easy to tap', async ({ page }) => {
 });
 
 test('on the changelog pages it goes past the filter, to the entries', async ({ page }) => {
-  for (const { path } of views) {
+  for (const { path } of withOpening) {
     await page.goto(path);
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');

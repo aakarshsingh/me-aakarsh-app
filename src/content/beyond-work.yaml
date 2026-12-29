@@ -1,0 +1,45 @@
+# The words at the top of /beyond-work/. Its years come from changelog.yaml.
+#
+# Links are written as [words](address). As in the changelog, `source` says where a
+# fact comes from. It isn't shown on the page, but this file is public.
+
+beyond-work:
+  heading: Beyond work
+  opening:
+    text: These are the things I make and do outside work, along with the games I play and the films I watch.
+    source: The entries in changelog.yaml that aren't work, and Aakarsh on 2026-12-29 for the games and films
+
+  # Beside the first game, or above it on a phone.
+  map:
+    alt: A map of the Atlantic. A dashed line runs from Brazil, where it was, to Ghana, where I guessed.
+    was: Where it was
+    wasTld: .br
+    went: Where I guessed
+    wentTld: .gh
+
+  # The first one is the one about the map.
+  games:
+    - name: GeoGuessr
+      text: "I loved atlases as a kid, and that paid off a little when I started playing GeoGuessr. I'm still trying to learn all the bollards and the road signs. I'm also always on the lookout for flags and [TLDs](https://en.wikipedia.org/wiki/Top-level_domain), because a .br on a shop sign can give the country away. When none of that helps, I end up in Ghana when it's Brazil. Sigh. [My GeoGuessr profile](https://www.geoguessr.com/user/609bf4396207da000191a129)"
+      source: Aakarsh on 2026-12-29
+    - name: Xbox
+      text: "I play on a Series S, and my gamertag is zulu1511. Add me for Call of Duty: Modern Warfare 4, Forza Horizon 6 or EA FC 27."
+      source: Aakarsh on 2026-12-29
+    - name: Krillion
+      text: "It's a daily game with seven prompts, and the rarer your answer is, the deeper you dive. I'm @aakarsh there. [Add me as a friend](https://krillion.io/friends#invite=6e48cc02c99ef3a490d14ff59d75b642518c4252db75387553743fae4bc2d471)"
+      source: Aakarsh on 2026-12-29, and https://krillion.io for how it works
+    - name: Quizzes
+      text: "In the early days of the Covid lockdown, I ran a series of 21 quizzes for my friends. [Check them out here](https://drive.google.com/drive/folders/1qg2tB8HGclWpyKumuJcTjQAuavzagzT9?usp=sharing). Now I host quizzes on [QUI7](/projects/qui7/)."
+      source: Aakarsh on 2026-12-29, and their Corona-Time-Quiz-Series folder on Google Drive
+
+  films:
+    name: Letterboxd
+    text: "I once wrote an app to search through the films I had. Now I keep track of what I watch on Letterboxd. [My Letterboxd profile](https://letterboxd.com/_aakarsh/)"
+    source: The film app in changelog.yaml, and the profile that Aakarsh sent on 2026-12-29
+
+  desk:
+    name: On my desk
+    text: A Durgod Taurus K320 keyboard, a Logitech MX Master 4 for work, and a Logitech G304.
+    source: Aakarsh on 2026-12-29
+
+  years: Year by year

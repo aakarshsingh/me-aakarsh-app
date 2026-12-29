@@ -15,17 +15,18 @@ const topLinks = [
   { name: 'Skills', href: '/skills/' },
   { name: 'How I work', href: '/#how-i-work' },
   { name: 'Projects', href: '/projects/' },
-  { name: 'Changelog', href: '/changelog/' },
+  { name: 'Beyond work', href: '/beyond-work/' },
 ];
 
-/** The link at the top for the page that's open. The home page and the 404 page have none. */
+/**
+ * The link at the top for the page that's open. The home page, the whole changelog
+ * and the 404 page have none. */
 const currentLink = (path: string): string | undefined => {
   if (/^\/(projects|talks)\//.test(path)) return '/projects/';
   const others: Record<string, string> = {
     '/work/': '/work/',
     '/skills/': '/skills/',
-    '/changelog/': '/changelog/',
-    '/not-work/': '/changelog/',
+    '/beyond-work/': '/beyond-work/',
   };
   return others[path];
 };
@@ -38,8 +39,8 @@ const values = (from: string, field: string) =>
   [...from.matchAll(new RegExp(`^[ -]+${field}: (.+?)\\s*$`, 'gm'))].map((match) => match[1]);
 const [date] = values(now, 'date');
 const parts = [
-  { id: 'work', heading: 'Work', address: '/work/', words: now.split(/^    notWork:/m)[0] },
-  { id: 'not-work', heading: 'Not work', address: '/not-work/', words: now.split(/^    notWork:/m)[1] },
+  { id: 'work', heading: 'Work', address: '/work/', words: now.split(/^    beyondWork:/m)[0] },
+  { id: 'beyond-work', heading: 'Beyond work', address: '/beyond-work/', words: now.split(/^    beyondWork:/m)[1] },
 ].map(({ words, ...part }) => ({
   ...part,
   link: values(words, 'link')[0],
@@ -105,7 +106,7 @@ test.describe('with JavaScript off', () => {
     expect(date).toMatch(/^[A-Z][a-z]+ \d{4}$/);
     await expect(section.locator('.head')).toContainText(date);
     // Work comes first, also on a phone.
-    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Work', 'Not work']);
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Work', 'Beyond work']);
 
     for (const { id, heading, link, highlights, texts } of parts) {
       expect(highlights).not.toEqual([]);
@@ -235,14 +236,14 @@ test.describe('with JavaScript off', () => {
         expect(heading.top - before.bottom).toBeGreaterThanOrEqual((words.top - heading.bottom) * 2);
       }
     }
-    const [work, notWork] = [await edges('#work'), await edges('#not-work')];
+    const [work, beyondWork] = [await edges('#work'), await edges('#beyond-work')];
 
     // The two parts are side by side on a wide screen.
     if (page.viewportSize()!.width >= 768) {
-      expect(notWork.top).toBe(work.top);
+      expect(beyondWork.top).toBe(work.top);
       return;
     }
-    expect(notWork.top - work.bottom).toBeGreaterThanOrEqual(24);
+    expect(beyondWork.top - work.bottom).toBeGreaterThanOrEqual(24);
     const howIWork = await edges('#how-i-work p:last-child');
     const knownIssues = await edges('#how-i-work .two > :nth-child(2) .head');
     const issues = await edges('#how-i-work .issues');

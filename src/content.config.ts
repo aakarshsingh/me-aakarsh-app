@@ -100,6 +100,7 @@ const landing = defineCollection({
         skills: text,
         howIWork: text,
         projects: text,
+        beyondWork: text,
         changelog: text,
       }),
       now: z.strictObject({
@@ -107,7 +108,7 @@ const landing = defineCollection({
         // Required, so that a visitor can always tell how recent this is.
         date: text,
         work: highlights,
-        notWork: highlights,
+        beyondWork: highlights,
       }),
       skills: z.strictObject({ link: text, description: sourced }),
       projectsPage: z.strictObject({ opening: sourced, description: sourced }),
@@ -127,6 +128,20 @@ const landing = defineCollection({
         entries: z.array(z.strictObject({ period: reference('changelog'), starts: text })).min(1),
       }),
     }),
+});
+
+// What /beyond-work/ says before its years, which come from the changelog.
+const beyondWork = defineCollection({
+  loader: file('src/content/beyond-work.yaml'),
+  schema: z.strictObject({
+    heading: text,
+    opening: sourced,
+    map: z.strictObject({ alt: text, was: text, wasTld: text, went: text, wentTld: text }),
+    games: z.array(named).min(1),
+    films: named,
+    desk: named,
+    years: text,
+  }),
 });
 
 // Sites that a skill can point to as proof.
@@ -261,4 +276,4 @@ const slides = defineCollection({
   }),
 });
 
-export const collections = { changelog, site, projects, landing, skills, slides };
+export const collections = { changelog, site, projects, landing, beyondWork, skills, slides };

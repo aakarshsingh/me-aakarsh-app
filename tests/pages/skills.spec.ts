@@ -108,7 +108,7 @@ test.describe('with JavaScript off', () => {
   });
 
   test('each year of the changelog has its own address', async ({ page }) => {
-    for (const path of ['/changelog/', '/work/', '/not-work/']) {
+    for (const path of ['/changelog/', '/work/', '/beyond-work/']) {
       await page.goto(path);
       const ids = await main(page)
         .locator('.period')
@@ -200,7 +200,7 @@ test('the overview fits its lines, and keeps each word and version number whole'
 
 test('the links to each section share one line on a phone, whichever is open', async ({ page }) => {
   const links = page.getByRole('navigation', { name: 'Site' }).getByRole('listitem');
-  for (const path of ['/skills/', '/work/', '/projects/', '/changelog/']) {
+  for (const path of ['/skills/', '/work/', '/projects/', '/beyond-work/']) {
     await page.goto(path);
     // Text is up to 2% wider on other systems.
     await page.evaluate(() => (document.body.style.letterSpacing = '0.009em'));

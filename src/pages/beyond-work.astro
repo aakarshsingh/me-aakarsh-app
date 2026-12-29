@@ -1,0 +1,237 @@
+---
+// What isn't work: an atlas page with the games I play, then the years. The years are
+// the same entries that the changelog has under Beyond work.
+import { getEntry } from 'astro:content';
+import AtlanticMap from '../components/AtlanticMap.astro';
+import Changelog from '../components/Changelog.astro';
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+
+const { heading, opening, map, games, films, desk, years } = (await getEntry('beyondWork', 'beyond-work'))!.data;
+const [first, ...others] = games;
+---
+
+<Base title={heading}>
+  <div class="atlas">
+    <div class="plate">
+      <div class="sheet">
+        <AtlanticMap {...map} />
+        <div class="words">
+          <h1>{heading}</h1>
+          <p><SiteLink text={opening.text} /></p>
+          <h2>{first.name}</h2>
+          <p><SiteLink text={first.text} /></p>
+        </div>
+      </div>
+    </div>
+    <div class="cards">
+      {
+        [...others, films, desk].map(({ name, text }) => (
+          <div>
+            <h2>{name}</h2>
+            <p>
+              <SiteLink text={text} />
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <Changelog kind="life" heading={years} />
+</Base>
+
+<style is:global>
+  /* The colours of a printed atlas, with its grid in place of the writing paper. */
+  @media screen {
+    :root:has(.atlas) {
+      --line: #a9c1c6;
+      --sheet: #f6f3e8;
+      --frame: #1c2b33;
+    }
+
+    :root:has(.atlas) body {
+      background:
+        linear-gradient(#b4ccd133 1px, transparent 1px) 0 0 / 100% 5rem,
+        linear-gradient(90deg, #b4ccd133 1px, transparent 1px) 0 0 / 5rem 100%,
+        #e1ecee;
+    }
+
+    :root:has(.atlas) body > header {
+      background: #eef4f3;
+    }
+
+    :root:has(.atlas) main.inner {
+      padding-top: clamp(1rem, 3vh, 1.75rem);
+    }
+  }
+</style>
+
+<style>
+  .atlas h2 {
+    font-size: 1.25rem;
+    font-style: italic;
+  }
+
+  .atlas p {
+    margin: 0;
+  }
+
+  @media screen {
+    .plate {
+      position: relative;
+      padding: 7px;
+      border: 1px solid var(--frame);
+      background: var(--sheet);
+    }
+
+    /* The striped frame around a map. The stripes stretch to fit, so every corner is dark. */
+    .plate::before {
+      --stripe: var(--frame) 0 25%, var(--sheet) 25% 75%, var(--frame) 75%;
+      --across: linear-gradient(90deg, var(--stripe));
+      --down: linear-gradient(var(--stripe));
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        var(--across) left top / 80px 6px round no-repeat,
+        var(--across) left bottom / 80px 6px round no-repeat,
+        var(--down) left top / 6px 80px no-repeat round,
+        var(--down) right top / 6px 80px no-repeat round;
+      pointer-events: none;
+    }
+
+    .sheet {
+      position: relative;
+      display: grid;
+      border: 1px solid var(--frame);
+    }
+
+    .sheet > :global(svg) {
+      aspect-ratio: 740 / 425;
+      border-bottom: 1px solid var(--frame);
+    }
+
+    .words {
+      min-width: 0;
+      padding: 0.9rem 0.9rem 1rem;
+    }
+
+    .words h1 {
+      margin-bottom: 0.35rem;
+    }
+
+    .words h2 {
+      margin: 0.8rem 0 0.2rem;
+    }
+
+    .cards {
+      display: grid;
+      margin-top: 0.9rem;
+      border: 1px solid var(--frame);
+      background: var(--sheet);
+    }
+
+    .cards > div {
+      min-width: 0;
+      padding: 0.8rem 1rem 0.9rem;
+    }
+
+    .cards > div + div {
+      border-top: 1px solid #a89a6c;
+    }
+
+    .cards h2 {
+      margin-bottom: 0.2rem;
+    }
+
+    .cards p {
+      font-size: 1.0625rem;
+      line-height: 1.42;
+    }
+
+    @container (min-width: 34em) {
+      .sheet > :global(svg) {
+        aspect-ratio: 740 / 300;
+      }
+
+      .words {
+        padding: 1.3rem 1.6rem 1.4rem;
+      }
+
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .cards > div + div:nth-child(2) {
+        border-top: 0;
+      }
+
+      .cards > div:nth-child(even) {
+        border-left: 1px solid #a89a6c;
+      }
+
+      /* The desk isn't a game or a film, so it has a row of its own. */
+      .cards > div:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .cards > div:last-child p {
+        max-width: 42em;
+      }
+    }
+
+    /* The map goes beside the words, and the other games and the films are one row. */
+    @container (min-width: 56em) {
+      .sheet {
+        grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+      }
+
+      .sheet > :global(svg) {
+        aspect-ratio: auto;
+        height: 100%;
+        min-height: 22rem;
+        border-right: 1px solid var(--frame);
+        border-bottom: 0;
+      }
+
+      .words h1 {
+        font-size: 2.3rem;
+      }
+
+      .cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .cards > div + div {
+        border-top: 0;
+        border-left: 1px solid #a89a6c;
+      }
+
+      .cards > div + div:last-child {
+        border-top: 1px solid #a89a6c;
+        border-left: 0;
+      }
+    }
+  }
+
+  /* On paper, only the words. Two columns leave room for the first year below them. */
+  @media print {
+    .sheet > :global(svg) {
+      display: none;
+    }
+
+    .atlas h2 {
+      margin-top: 0.9rem;
+    }
+
+    .atlas p {
+      max-width: none;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 1.5rem;
+    }
+  }
+</style>

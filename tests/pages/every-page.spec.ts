@@ -23,9 +23,9 @@ test('the build has the pages these tests are for', () => {
   expect(paths).toEqual(
     expect.arrayContaining([
       '/',
+      '/beyond-work/',
       '/changelog/',
       '/no-such-page/',
-      '/not-work/',
       '/projects/',
       '/projects/qui7/',
       '/work/',
