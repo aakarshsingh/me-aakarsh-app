@@ -20,7 +20,9 @@ const paths = readdirSync('dist', { recursive: true, encoding: 'utf8' })
 const main = (page: Page) => page.getByRole('main');
 const wayIn = (page: Page) => page.locator('#how-i-work').getByRole('link', { name: 'floor plans' });
 
-const drawing = (page: Page) => page.locator('canvas');
+/** The plan that shows, or that would if the text didn't. */
+const current = (page: Page) => page.locator('section.current');
+const drawing = (page: Page) => current(page).locator('canvas');
 const button = (page: Page, name: string) => main(page).getByRole('button', { name: values(name)[0] });
 /** What's on the drawing now. */
 const picture = (page: Page) =>
@@ -34,16 +36,75 @@ const isMoving = async (page: Page) => {
   await page.waitForTimeout(500);
   return (await picture(page)) !== before;
 };
-/** The first plan and its words, and no other part of the story. */
-const expectDrawing = async (page: Page) => {
+/** One plan and its words, and no other part of the story. */
+const expectDrawing = async (page: Page, plan = 0) => {
   await expect(drawing(page)).toBeVisible();
-  await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([headings[0]]);
+  await expect(main(page).getByRole('heading', { level: 2 })).toHaveText([headings[plan]]);
   await expect(button(page, 'asText')).toBeVisible();
 };
 const expectText = async (page: Page) => {
   await expect(drawing(page)).toBeHidden();
   await expect(main(page).getByRole('heading', { level: 2 })).toHaveText(headings);
   for (const part of await main(page).locator('h1, h2, p').all()) await expect(part).toBeVisible();
+};
+
+/** The live quiz, with every doorway open and no code on its way. */
+const openQuiz = async (page: Page) => {
+  await page.goto('/blueprint/');
+  await current(page).locator('.next').press('Enter');
+  await expectDrawing(page, 1);
+};
+/** What the page says about the plan, also to a screen reader. */
+const now = (page: Page) => current(page).getByRole('status');
+const send = (page: Page) => current(page).locator('.send');
+const undo = (page: Page) => button(page, 'undo');
+const say = (field: string) => values(field)[0];
+const doorway = (page: Page, does: 'close' | 'open', number: number) =>
+  current(page).getByRole('button', { name: `${say(does)} ${number}`, exact: true });
+const press = (page: Page, does: 'close' | 'open', number: number) => doorway(page, does, number).press('Enter');
+const list = (items: (string | number)[]) => new Intl.ListFormat('en-GB').format(items.map(String));
+const closed = (...numbers: number[]) =>
+  say(numbers.length > 1 ? 'manyClosed' : 'oneClosed').replace('{doorways}', list(numbers));
+const wentInto = (...rooms: string[]) =>
+  say('wentInto').replace('{rooms}', list(rooms.map((room) => say(room)[0].toLowerCase() + say(room).slice(1))));
+const wentEverywhere = wentInto('answers', 'questions', 'scores');
+const ownDoorways = [1, 2, 3];
+const kept = `${wentInto('questions', 'scores')} ${say('keptOut')}`;
+
+/** Where a place on the quiz's plan is on the screen. The plan is turned on a phone. */
+const placeOn = async (page: Page, [x, y]: number[]) => {
+  const box = (await drawing(page).boundingBox())!;
+  const edge = 26;
+  const [across, down] = box.height > box.width ? [y, x] : [x, y];
+  return {
+    x: box.x + edge + across * (box.width - 2 * edge),
+    y: box.y + edge + down * (box.height - 2 * edge),
+  };
+};
+const draw = async (page: Page, ...places: number[][]) => {
+  await drawing(page).scrollIntoViewIfNeeded();
+  const [from, ...rest] = await Promise.all(places.map((place) => placeOn(page, place)));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const { x, y } of rest) await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.up();
+};
+/** Moves a finger over the plan, from one place on it to another part of the screen. */
+const swipe = async (page: Page, place: number[], [across, down]: number[]) => {
+  const { x, y } = await placeOn(page, place);
+  const touch = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', part = 0) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x: x + across * part, y: y + down * part }],
+    });
+  await send('touchStart');
+  for (let step = 1; step <= 20; step++) {
+    await send('touchMove', step / 20);
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(150);
+  await send('touchEnd');
 };
 
 type Transition = { parts: string[]; levels: string[] } | null;
@@ -80,6 +141,7 @@ test.describe('with JavaScript off', () => {
     for (const part of await main(page).locator('h1, h2, p').all()) await expect(part).toBeVisible();
     // There's nothing to draw, and nothing to press.
     await expect(drawing(page)).toBeHidden();
+    for (const part of await main(page).locator('.on-screen').all()) await expect(part).toBeHidden();
     for (const button of await main(page).locator('button').all()) await expect(button).toBeHidden();
 
     // They're for the people who edit the file.
@@ -297,10 +359,197 @@ test('the story can be read as text, and the drawing comes back', async ({ page 
 test('the first plan can be left for the next one at any time', async ({ page }) => {
   await page.goto('/blueprint/');
   await button(page, 'next').press('Enter');
-  await expectText(page);
+  await expectDrawing(page, 1);
   const heading = main(page).getByRole('heading', { name: headings[1] });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
+});
+
+test('closing the doorways by keyboard keeps the answers private', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.clock.install();
+  await openQuiz(page);
+  await expect(now(page)).toHaveText(say('allOpen'));
+  for (const number of ownDoorways) await press(page, 'close', number);
+  await expect(now(page)).toHaveText(closed(1, 2, 3));
+
+  await send(page).press('Enter');
+  await drawing(page).scrollIntoViewIfNeeded();
+  await expect(now(page)).toHaveText(say('onItsWay'));
+  await page.clock.runFor(35000);
+  await expect(now(page)).toHaveText(kept);
+
+  // With one of them open, the code goes in there. The plan says so, and nothing more.
+  await press(page, 'open', 2);
+  await expect(now(page)).toHaveText(closed(1, 3));
+  await send(page).press('Enter');
+  await page.clock.runFor(35000);
+  await expect(now(page)).toHaveText(wentEverywhere);
+  expect(errors).toEqual([]);
+});
+
+test('Tab reaches every part of the quiz, in order', async ({ page }) => {
+  await openQuiz(page);
+  const reached: string[] = [];
+  for (let at = 0; at < 11; at++) {
+    await page.keyboard.press('Tab');
+    reached.push(await page.evaluate(() => document.activeElement!.textContent!.trim()));
+  }
+  const doorways = [1, 2, 3, 4, 5, 6, 7].map((number) => `${say('close')} ${number}`);
+  expect(reached).toEqual(['QUI7', say('send'), say('undo'), ...doorways, values('next')[1]]);
+});
+
+test('a visitor who closes nothing can still move on', async ({ page }) => {
+  await openQuiz(page);
+  await current(page).locator('.next').press('Enter');
+  // The next plan has no drawing yet.
+  await expectText(page);
+  await expect(main(page).getByRole('heading', { name: headings[2] })).toBeFocused();
+  await expect(main(page).getByRole('heading', { name: headings[2] })).toBeInViewport();
+  await button(page, 'asDrawing').press('Enter');
+  await expectDrawing(page, 1);
+});
+
+test('a line across a doorway does the same as its button, and undo works for both', async ({ page }) => {
+  await openQuiz(page);
+  await expect(undo(page)).toHaveAttribute('aria-disabled', 'true');
+  await undo(page).press('Enter');
+  const open = await picture(page);
+
+  await press(page, 'close', 1);
+  const withOne = await picture(page);
+  expect(withOne).not.toBe(open);
+  await undo(page).press('Enter');
+  await expect(now(page)).toHaveText(say('allOpen'));
+  // It keeps the focus, although there's nothing left to undo.
+  await expect(undo(page)).toBeFocused();
+  expect(await picture(page)).toBe(open);
+
+  await draw(page, [0.28, 0.26], [0.28, 0.46]);
+  await expect(now(page)).toHaveText(closed(1));
+  await expect(doorway(page, 'open', 1)).toBeVisible();
+  expect(await picture(page)).toBe(withOne);
+
+  // Around the whole room. One undo takes back the line, and leaves the one before it.
+  await draw(page, [0.25, 0.12], [0.51, 0.12], [0.51, 0.56], [0.25, 0.56], [0.25, 0.12]);
+  await expect(now(page)).toHaveText(closed(1, 2, 3));
+  await undo(page).press('Enter');
+  expect(await picture(page)).toBe(withOne);
+  await undo(page).press('Enter');
+  expect(await picture(page)).toBe(open);
+});
+
+test('a line that closes nothing leaves no mark, and a click on a number closes its doorway', async ({
+  page,
+}) => {
+  await openQuiz(page);
+  const open = await picture(page);
+  await draw(page, [0.1, 0.08], [0.9, 0.08]);
+  await expect(now(page)).toHaveText(say('missed'));
+  expect(await picture(page)).toBe(open);
+
+  const { x, y } = await placeOn(page, [0.28, 0.36]);
+  await page.mouse.click(x, y);
+  await expect(now(page)).toHaveText(closed(1));
+  await page.mouse.click(x, y);
+  expect(await picture(page)).toBe(open);
+  const corner = await placeOn(page, [0.1, 0.08]);
+  await page.mouse.click(corner.x, corner.y);
+  await expect(now(page)).toHaveText(say('allOpen'));
+});
+
+test('a finger draws sideways, and still scrolls the page over the plan', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'needs a touch screen');
+  await openQuiz(page);
+  const open = await picture(page);
+  const top = () => page.evaluate(() => scrollY);
+  const before = await top();
+  // Along doorway 1, and then through 3. On a phone the first is at the top of its room.
+  await swipe(page, [0.28, 0.24], [80, 0]);
+  await expect(now(page)).toHaveText(closed(1));
+  await swipe(page, [0.38, 0.44], [50, 4]);
+  await expect(now(page)).toHaveText(closed(1, 3));
+  expect(await top()).toBe(before);
+  await undo(page).tap();
+  await undo(page).tap();
+  expect(await picture(page)).toBe(open);
+
+  // Starting on a doorway, too.
+  await swipe(page, [0.38, 0.52], [0, -150]);
+  expect(await top()).toBeGreaterThan(before + 80);
+  await expect(now(page)).toHaveText(say('allOpen'));
+  expect(await picture(page)).toBe(open);
+});
+
+test('doorways can be closed while the code is moving', async ({ page }) => {
+  await page.clock.install();
+  await openQuiz(page);
+  await send(page).press('Enter');
+  await drawing(page).scrollIntoViewIfNeeded();
+  await page.clock.runFor(4000);
+  for (const number of [1, 2, 3, 4, 5, 6, 7]) await press(page, 'close', number);
+  await expect(now(page)).toHaveText(closed(1, 2, 3, 4, 5, 6, 7));
+  await page.clock.runFor(35000);
+  // It got there before the doorways were closed.
+  await expect(now(page)).toContainText(say('answers').slice(1));
+});
+
+test('with reduced motion, the quiz shows where the code went at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openQuiz(page);
+  for (const number of ownDoorways) await press(page, 'close', number);
+  const before = await picture(page);
+  await send(page).press('Enter');
+  await expect(now(page)).toHaveText(kept);
+  const end = await picture(page);
+  expect(end).not.toBe(before);
+  expect(await isMoving(page)).toBe(false);
+
+  // A change takes the last run off the plan, because it isn't true any more.
+  await undo(page).press('Enter');
+  await press(page, 'close', 3);
+  expect(await picture(page)).toBe(before);
+  for (const number of [4, 5, 6, 7]) await press(page, 'close', number);
+  await send(page).press('Enter');
+  await expect(now(page)).toHaveText(say('wentAround'));
+});
+
+test('a screen reader hears about a run twice, and not all the way through', async ({ page }) => {
+  await page.clock.install();
+  await openQuiz(page);
+  await now(page).evaluate((element) => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    new MutationObserver(() => heard.push(element.textContent!)).observe(element, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await send(page).press('Enter');
+  await drawing(page).scrollIntoViewIfNeeded();
+  await page.clock.runFor(35000);
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([
+    say('onItsWay'),
+    wentEverywhere,
+  ]);
+});
+
+test('the quiz has no accessibility violations, its buttons are large, and it fits the screen', async ({
+  page,
+}) => {
+  await openQuiz(page);
+  for (const isLarge of [false, true]) {
+    if (isLarge) await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+    for (const each of await main(page).getByRole('button').all()) {
+      const { width, height } = (await each.boundingBox())!;
+      expect(Math.min(width, height), await each.innerText()).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
 });
 
 test('without its drawing, the page goes back to the text', async ({ page }) => {

@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { plans, type PlanName } from '../../src/blueprint/plans.ts';
-import { doorways, finish, isFinished, setDoorway, start, step, type State } from '../../src/blueprint/rules.ts';
+import {
+  again,
+  crossed,
+  doorways,
+  finish,
+  isFinished,
+  setDoorways,
+  start,
+  step,
+  undo,
+  type State,
+} from '../../src/blueprint/rules.ts';
 
 /** Every moment of a plan, until all of its code has come out. */
 function* moments(state: State) {
@@ -12,9 +23,9 @@ function* moments(state: State) {
 }
 
 const closeAll = (state: State, but?: string) =>
-  doorways(state.plan)
-    .filter((id) => id !== but)
-    .reduce((closing, id) => setDoorway(closing, id, true), state);
+  setDoorways(state, doorways(state.plan).filter((id) => id !== but), true);
+/** The doorways into the answers. */
+const own = ['answers-left', 'answers-right', 'answers-bottom'];
 
 /** The room that a place is in, not counting its walls. */
 const roomAt = (plan: PlanName, { x, y }: { x: number; y: number }) =>
@@ -61,13 +72,12 @@ describe('the live quiz', () => {
   });
 
   test('closing only the doorways of the answers leaves the other rooms open', () => {
-    const own = doorways('quiz').filter((id) => id.startsWith('answers-'));
-    expect(own).toHaveLength(3);
-    const state = own.reduce((closing, id) => setDoorway(closing, id, true), start('quiz'));
+    expect(doorways('quiz').filter((id) => id.startsWith('answers-'))).toEqual(own);
+    const state = setDoorways(start('quiz'), own, true);
     expect(finish(state).reached.toSorted()).toEqual(['questions', 'scores']);
   });
 
-  test.each(['answers-left', 'answers-right', 'answers-bottom'])(
+  test.each(own)(
     'leaving only %s open lets the code in',
     (doorway) => {
       expect(finish(closeAll(start('quiz'), doorway)).reached).toEqual(['answers']);
@@ -95,27 +105,103 @@ describe('any plan', () => {
     for (let i = 0; i < 300; i++) state = step(state);
     const before = structuredClone(state);
     step(state);
-    setDoorway(state, 'answers-left', true);
+    undo(setDoorways(state, ['answers-left'], true));
+    again(state);
     expect(state).toEqual(before);
   });
 
   test("remembers the visitor's choices in order", () => {
     let state = start('quiz');
     expect(state.choices).toEqual([]);
-    state = setDoorway(state, 'answers-left', true);
-    state = setDoorway(state, 'answers-right', true);
-    state = setDoorway(state, 'answers-left', false);
-    expect(state.choices).toEqual([
-      { doorway: 'answers-left', closed: true },
-      { doorway: 'answers-right', closed: true },
-      { doorway: 'answers-left', closed: false },
-    ]);
-    expect(state.closed).toEqual(['answers-right']);
+    state = setDoorways(state, ['answers-left', 'answers-bottom'], true);
+    state = setDoorways(state, ['answers-right'], true);
+    state = setDoorways(state, ['answers-left'], false);
+    const choices = [
+      { doorways: ['answers-left', 'answers-bottom'], closed: true },
+      { doorways: ['answers-right'], closed: true },
+      { doorways: ['answers-left'], closed: false },
+    ];
+    expect(state.choices).toEqual(choices);
+    expect(state.closed.toSorted()).toEqual(['answers-bottom', 'answers-right']);
     // Closing it again changes nothing, so it isn't a choice.
-    expect(setDoorway(state, 'answers-right', true)).toBe(state);
+    expect(setDoorways(state, ['answers-right'], true)).toBe(state);
+    // Only the doorway that was open is part of the next one.
+    expect(setDoorways(state, ['answers-right', 'answers-left'], true).choices.at(-1)).toEqual({
+      doorways: ['answers-left'],
+      closed: true,
+    });
+    // They're still there after the code has gone through, and when it's sent in again.
+    expect(finish(state).choices).toEqual(choices);
+    expect(again(finish(state))).toEqual({ ...start('quiz'), closed: state.closed, choices });
+  });
+
+  test('undo takes back one choice at a time, however many doorways it closed', () => {
+    const one = setDoorways(start('quiz'), ['answers-left'], true);
+    const three = setDoorways(one, own, true);
+    expect(three.closed).toEqual(own);
+    expect(undo(three)).toEqual(one);
+    expect(undo(undo(three))).toEqual(start('quiz'));
+    expect(undo(setDoorways(one, ['answers-left'], false))).toEqual(one);
+    const nothing = start('quiz');
+    expect(undo(nothing)).toBe(nothing);
+  });
+
+  test("a change after the code has come out takes the last run off the plan, as it isn't true any more", () => {
+    const end = finish(start('quiz'));
+    expect(end.reached).toContain('answers');
+    const changed = setDoorways(end, own, true);
+    expect(changed).toEqual(setDoorways(start('quiz'), own, true));
+    expect(undo(finish(changed))).toEqual(start('quiz'));
   });
 
   test('has no doorway that is on no wall', () => {
-    expect(() => setDoorway(start('quiz'), 'answers-top', true)).toThrow('answers-top');
+    expect(() => setDoorways(start('quiz'), ['answers-top'], true)).toThrow('answers-top');
+  });
+});
+
+describe('a line that a visitor draws', () => {
+  /** A line through these places, as a hand draws it, with many points on the way. */
+  const line = (...places: [number, number][]) =>
+    places.slice(1).flatMap(([toX, toY], at) => {
+      const [x, y] = places[at];
+      return Array.from({ length: 21 }, (_, part) => ({
+        x: x + ((toX - x) * part) / 20,
+        y: y + ((toY - y) * part) / 20,
+      }));
+    });
+
+  test('closes the doorway that it goes along or through', () => {
+    // Along the opening, a little outside it, a little inside it, and straight through.
+    expect(crossed('quiz', line([0.28, 0.27], [0.28, 0.47]))).toEqual(['answers-left']);
+    expect(crossed('quiz', line([0.25, 0.27], [0.245, 0.47]))).toEqual(['answers-left']);
+    expect(crossed('quiz', line([0.31, 0.27], [0.31, 0.47]))).toEqual(['answers-left']);
+    expect(crossed('quiz', line([0.18, 0.34], [0.33, 0.36]))).toEqual(['answers-left']);
+    expect(crossed('quiz', line([0.33, 0.54], [0.43, 0.54]))).toEqual(['answers-bottom']);
+  });
+
+  test('closes every doorway of a room that it goes around, and of no other', () => {
+    const around = line([0.25, 0.12], [0.51, 0.12], [0.51, 0.56], [0.25, 0.56], [0.25, 0.12]);
+    expect(crossed('quiz', around)).toEqual(own);
+  });
+
+  test('closes nothing anywhere else', () => {
+    expect(crossed('quiz', [])).toEqual([]);
+    expect(crossed('quiz', [{ x: 0.28, y: 0.36 }])).toEqual([]);
+    expect(crossed('quiz', line([0.1, 0.08], [0.9, 0.08]))).toEqual([]);
+    // Over a wall, and exactly along one, next to its doorway.
+    expect(crossed('quiz', line([0.23, 0.2], [0.33, 0.2]))).toEqual([]);
+    expect(crossed('quiz', line([0.28, 0.14], [0.28, 0.24]))).toEqual([]);
+  });
+
+  test.each(Object.keys(plans) as PlanName[])('can close each doorway of %s by itself', (plan) => {
+    for (const room of plans[plan].rooms) {
+      for (const [side, [from, to]] of Object.entries(room.doorways)) {
+        const upright = side === 'left' || side === 'right';
+        const at = side === 'left' ? room.x : side === 'right' ? room.x + room.width : side === 'top' ? room.y : room.y + room.height;
+        const end = (part: number): [number, number] =>
+          upright ? [at, room.y + room.height * part] : [room.x + room.width * part, at];
+        expect(crossed(plan, line(end(from), end(to)))).toEqual([`${room.id}-${side}`]);
+      }
+    }
   });
 });

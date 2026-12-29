@@ -176,6 +176,7 @@
   }
 
   .drawing .blueprint section:not(.current),
+  .drawing .blueprint .as-text,
   .drawing .opening p:not(:nth-child(2)) {
     display: none;
   }
@@ -185,20 +186,79 @@
     margin-top: 1.5rem;
   }
 
+  .drawing .blueprint :is(.board, .how) {
+    display: block;
+    margin-bottom: 1rem;
+  }
+
   /* Upright on a phone, where the plan is turned. */
-  .drawing .blueprint canvas {
+  .blueprint canvas {
     display: block;
     width: 100%;
     aspect-ratio: 4 / 5;
-    margin-bottom: 1rem;
     font-size: 1rem;
   }
 
+  /* Room for two lines, so that the buttons under it stay where they are. */
+  .blueprint .now {
+    min-height: 2lh;
+    margin: 0.75rem 0;
+  }
+
   @container (min-width: 38em) {
-    .drawing .blueprint canvas {
+    .blueprint canvas {
       aspect-ratio: 2;
       font-size: 1.0625rem;
     }
+
+    .blueprint .now {
+      min-height: 1lh;
+    }
+  }
+
+  /* A plan whose doorways the visitor can close. A finger can still scroll the page over it,
+     by moving up or down, so a line has to start sideways. */
+  .blueprint canvas:has(+ .limits) {
+    touch-action: pan-y pinch-zoom;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  .blueprint .limits {
+    margin-top: 0.75rem;
+  }
+
+  .blueprint .limits .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .blueprint .limits button {
+    min-width: 2.75rem;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .blueprint .limits .send {
+    color: var(--blue);
+    background: var(--ink);
+  }
+
+  .blueprint .limits [aria-disabled='true'] {
+    color: var(--quiet);
+    text-decoration: none;
+    border-color: var(--line);
+    cursor: default;
+  }
+
+  .blueprint .rooms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+  }
+
+  .blueprint .rooms .row {
+    margin-top: 0.375rem;
   }
 
   /* The words beside the drawing, so that both fit on the screen of a laptop. */
@@ -215,13 +275,13 @@
     }
 
     .drawing .blueprint section h2,
-    .drawing .blueprint section > div > :not(canvas) {
+    .drawing .blueprint section > div > :not(.board) {
       grid-column: 1;
       justify-self: start;
       margin-right: 1.5rem;
     }
 
-    .drawing .blueprint canvas {
+    .drawing .blueprint .board {
       grid-area: 1 / 2 / -1 / 3;
       margin: 0;
     }

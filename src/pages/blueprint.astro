@@ -5,6 +5,7 @@
 import { getEntry } from 'astro:content';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
+import { doorways } from '../blueprint/rules';
 import '../styles/blueprint.css';
 
 const { title, description, opening, drawings, plans, signature } = (await getEntry(
@@ -12,8 +13,9 @@ const { title, description, opening, drawings, plans, signature } = (await getEn
   'blueprint',
 ))!.data;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
-const { asText, asDrawing, entrance, exit } = drawings;
+const { asText, asDrawing, entrance, exit, limits } = drawings;
 const parts = [...plans, { ...signature, drawing: undefined }];
+const inSentence = (name: string) => name[0].toLowerCase() + name.slice(1);
 ---
 
 <Base title={title} description={description} wide>
@@ -52,17 +54,59 @@ const parts = [...plans, { ...signature, drawing: undefined }];
           <section class:list={{ current: at === 0 }}>
             <h2 tabindex="-1">{heading}</h2>
             <div>
-              {drawing && (
-                <canvas
-                  class="on-screen"
-                  role="img"
-                  aria-label={drawing.alt}
-                  data-plan={drawing.plan}
-                  data-words={JSON.stringify({ ...drawing.rooms, entrance, exit })}
-                />
+              {/* What to do comes before a plan with limits, and the rest of the words after it. */}
+              {drawing?.limits && (
+                <>
+                  <p>
+                    <SiteLink text={paragraphs[0]} />
+                  </p>
+                  <div class="how on-screen">{drawing.limits.how}</div>
+                </>
               )}
-              {paragraphs.map((text) => (
-                <p>
+              {drawing && (
+                <div class="board on-screen">
+                  <canvas
+                    role="img"
+                    aria-label={drawing.alt}
+                    data-plan={drawing.plan}
+                    data-words={JSON.stringify({ ...drawing.rooms, entrance, exit })}
+                  />
+                  {drawing.limits && (
+                    <div class="limits" data-words={JSON.stringify({ ...limits, ...drawing.limits })}>
+                      <div class="row">
+                        <button type="button" class="send">
+                          {limits.send}
+                        </button>
+                        <button type="button" class="undo" aria-disabled="true">
+                          {limits.undo}
+                        </button>
+                      </div>
+                      <div class="now" role="status">
+                        {limits.allOpen}
+                      </div>
+                      <div class="rooms">
+                        {Object.entries(drawing.rooms).map(([room, name]) => (
+                          <div role="group" aria-labelledby={`into-${room}`}>
+                            <div id={`into-${room}`}>{limits.into.replace('{room}', inSentence(name))}</div>
+                            <div class="row">
+                              {doorways(drawing.plan).map(
+                                (id, number) =>
+                                  id.startsWith(`${room}-`) && (
+                                    <button type="button" data-doorway={id}>
+                                      {limits.close} {number + 1}
+                                    </button>
+                                  ),
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {paragraphs.slice(drawing?.limits ? 1 : 0).map((text, at) => (
+                <p class:list={{ 'as-text': drawing?.limits && at === 0 }}>
                   <SiteLink text={text} />
                 </p>
               ))}

@@ -2,7 +2,7 @@
 // and the code on top of them each time it moves. The rules are in rules.ts.
 
 import { entrance, exit, plans, type PlanName, type Room, type Side } from './plans.ts';
-import { randomFrom, sides, wall, type State } from './rules.ts';
+import { doorways, randomFrom, sides, wall, type State } from './rules.ts';
 
 type Point = { x: number; y: number };
 
@@ -11,6 +11,8 @@ export type Words = Record<string, string>;
 
 const TAIL = 0.12;
 const RING = 11;
+/** How near a tap has to be to a doorway or its number. */
+const NEAR = 24;
 
 /** A line drawn with a ruler by hand. It's drawn twice, wavers a little and overshoots. */
 function rule(context: CanvasRenderingContext2D, from: Point, to: Point, width: number, random: () => number) {
@@ -30,7 +32,8 @@ function rule(context: CanvasRenderingContext2D, from: Point, to: Point, width: 
   }
 }
 
-export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Words) {
+/** With numbers, a visitor can tell which button closes which doorway. */
+export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Words, hasNumbers: boolean) {
   const context = canvas.getContext('2d');
   const paper = document.createElement('canvas');
   const paperContext = paper.getContext('2d');
@@ -40,8 +43,13 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
   let width = 0;
   let height = 0;
   let font = '';
+  let family = '';
+  /** The size of the names in pixels. The numbers are a little smaller. */
+  let size = 0;
   let ink = '';
   let blue = '';
+  /** The doorways that are closed on the paper as it's drawn now. */
+  let drawn: string[] = [];
 
   /** On a phone the plan is turned, so its left is at the top. */
   const isTurned = () => height > width;
@@ -57,7 +65,25 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
     return { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y };
   };
 
+  /** The middle of each doorway, and of its number, on the screen. */
+  const doors = () =>
+    doorways(plan).map((id) => {
+      const room = rooms.find((room) => id.startsWith(`${room.id}-`))!;
+      const side = id.slice(room.id.length + 1) as Side;
+      const [from, to] = wall(room, side, ...room.doorways[side]!).map(place);
+      const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+      const { x, y, width, height } = box(room);
+      // Just outside the room.
+      const away = 1.05 * size;
+      const isUpright = Math.abs(to.x - from.x) < Math.abs(to.y - from.y);
+      const number = isUpright
+        ? { x: middle.x + (middle.x > x + width / 2 ? away : -away), y: middle.y }
+        : { x: middle.x, y: middle.y + (middle.y > y + height / 2 ? away : -away) };
+      return { id, from, to, middle, number };
+    });
+
   function drawPaper(context: CanvasRenderingContext2D) {
+    context.clearRect(0, 0, width, height);
     const random = randomFrom(11);
     // Brushed on in strokes that overlap and end unevenly, as the blue of a blueprint is.
     context.fillStyle = '#7fb4d812';
@@ -102,8 +128,13 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
         }
         line(side, 0, doorway[0]);
         line(side, doorway[1], 1);
-        drawDoor(context, room, side, doorway);
+        if (!drawn.includes(`${room.id}-${side}`)) drawDoor(context, room, side, doorway);
       }
+    }
+
+    // The limits, thicker than the walls. Each has its own wobble, so the rest stays as it is.
+    for (const [at, { id, from, to }] of doors().entries()) {
+      if (drawn.includes(id)) rule(context, from, to, 5, randomFrom(77 + at));
     }
 
     context.fillStyle = ink;
@@ -150,24 +181,66 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
 
   function drawName(context: CanvasRenderingContext2D, room: Room) {
     const { x, y, width, height } = box(room);
-    const name = words[room.id];
     context.font = font;
-    const size = context.measureText(name).width;
+    // On two lines when it's wider than its room, as on a phone.
+    const name = words[room.id];
+    const isWide = context.measureText(name).width + 14 > width;
+    const lines = isWide ? name.split(/ (.*)/, 2) : [name];
+    const across = Math.max(...lines.map((line) => context.measureText(line).width)) + 14;
+    const tall = 1.25 * size;
+    const down = 8 + tall * lines.length;
     context.fillStyle = blue;
-    context.fillRect(x + width / 2 - size / 2 - 7, y + height / 2 - 14, size + 14, 28);
+    context.fillRect(x + width / 2 - across / 2, y + height / 2 - down / 2, across, down);
     context.fillStyle = ink;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillText(name, x + width / 2, y + height / 2);
+    for (const [at, line] of lines.entries()) {
+      context.fillText(line, x + width / 2, y + height / 2 + tall * (at - (lines.length - 1) / 2));
+    }
+  }
+
+  function drawNumbers(context: CanvasRenderingContext2D) {
+    context.font = `600 ${0.875 * size}px ${family}`;
+    context.lineWidth = 1.4;
+    for (const [at, { number }] of doors().entries()) {
+      context.beginPath();
+      context.arc(number.x, number.y, 0.66 * size, 0, 2 * Math.PI);
+      context.fillStyle = blue;
+      context.fill();
+      context.stroke();
+      context.fillStyle = ink;
+      context.fillText(String(at + 1), number.x, number.y + 1);
+    }
   }
 
   return {
+    /** Where a place on the screen is on the plan. */
+    at({ x, y }: Point): Point {
+      const across = (x - edge) / (width - 2 * edge);
+      const down = (y - edge) / (height - 2 * edge);
+      return isTurned() ? { x: down, y: across } : { x: across, y: down };
+    },
+
+    /** The doorway that a tap at a place on the screen is for. */
+    doorwayAt({ x, y }: Point): string | undefined {
+      const near = doors()
+        .map(({ id, middle, number }) => ({
+          id,
+          distance: Math.min(...[middle, number].map((at) => Math.hypot(at.x - x, at.y - y))),
+        }))
+        .toSorted((a, b) => a.distance - b.distance)[0];
+      return near.distance < NEAR ? near.id : undefined;
+    },
+
     /** Takes on the size that the canvas has on the page now. */
     fit() {
       const sharpness = Math.min(devicePixelRatio || 1, 2);
       const style = getComputedStyle(canvas);
       ({ clientWidth: width, clientHeight: height } = canvas);
-      font = `600 ${style.fontSize} ${style.fontFamily}`;
+      family = style.fontFamily;
+      // As large as the text of the page, until the names would cover a small plan.
+      size = Math.min(parseFloat(style.fontSize), Math.max(16, width / 21));
+      font = `600 ${size}px ${family}`;
       ink = style.getPropertyValue('--ink').trim();
       blue = style.getPropertyValue('--blue').trim();
       for (const each of [canvas, paper]) {
@@ -179,7 +252,12 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
       drawPaper(paperContext);
     },
 
-    show({ left, pieces }: State) {
+    /** The plan as it is now, and the line that a visitor is drawing on it. */
+    show({ left, pieces, closed }: State, line: Point[] = []) {
+      if (closed.join() !== drawn.join()) {
+        drawn = closed;
+        drawPaper(paperContext);
+      }
       context.clearRect(0, 0, width, height);
       context.drawImage(paper, 0, 0, width, height);
       context.textAlign = 'center';
@@ -209,6 +287,17 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
         context.fillText(piece.character, x, y);
       }
       for (const room of rooms) drawName(context, room);
+      if (hasNumbers) drawNumbers(context);
+
+      context.lineWidth = 4;
+      context.lineCap = context.lineJoin = 'round';
+      context.beginPath();
+      for (const each of line) {
+        const { x, y } = place(each);
+        context.lineTo(x, y);
+      }
+      context.stroke();
+      context.lineCap = 'butt';
     },
   };
 }

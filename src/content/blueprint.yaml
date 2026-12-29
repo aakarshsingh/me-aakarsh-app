@@ -24,6 +24,24 @@ blueprint:
     # The two ends of every plan.
     entrance: Code
     exit: Finished software
+    # Around a plan whose doorways the visitor can close. In {doorways} and {rooms}, the
+    # script writes a list, such as "1, 2 and 3" or "the questions and the scores".
+    limits:
+      send: Send the code in
+      again: Send it in again
+      undo: Undo
+      # Before the number of a doorway, on its own button.
+      close: Close
+      open: Open
+      into: Doorways into {room}
+      # Shown under the plan after a change, and said by a screen reader.
+      allOpen: Every doorway is open.
+      oneClosed: Doorway {doorways} is closed.
+      manyClosed: Doorways {doorways} are closed.
+      missed: That line isn't across a doorway, so nothing has changed.
+      onItsWay: The code is on its way through the plan.
+      wentInto: The code went into {rooms}.
+      wentAround: The code went around every room.
 
   # In the order they're shown. A plan with a drawing has its rooms in src/blueprint/plans.ts.
   plans:
@@ -42,6 +60,20 @@ blueprint:
         - The data model got so complicated that I couldn't fix it by hand, and I deleted all of the code. There's [more about that project](/work/rebuild/) on its own page.
       source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, and deep-dives/rebuild.md for the rooms
     - heading: The live quiz
+      drawing:
+        plan: quiz
+        alt: A floor plan with three rooms, called the answers, the questions and the scores. Doorways 1, 2 and 3 lead into the answers, 4 and 5 into the questions, and 6 and 7 into the scores. The code goes into any room that has an open doorway.
+        rooms:
+          answers: The answers
+          questions: The questions
+          scores: The scores
+        limits:
+          # With the drawing, this takes the place of the second paragraph.
+          how: This time you set the limits. Draw a line across a doorway to close it, or press its number. Then send the code in.
+          # Added to where the code went, when it didn't go into this room.
+          room: answers
+          keptOut: None of it got to the answers.
+        next: Go to the family tree
       paragraphs:
         - "[QUI7](/projects/qui7/) is a live quiz that I built and host. My own screen has the answers on it, and the teams mustn't see them until it's time."
         - On this plan the answers have a room of their own, and I close every doorway into it. The code goes around, and none of it gets to the answers. If I left one doorway open, it would go in there.

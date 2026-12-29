@@ -350,12 +350,19 @@ const slides = defineCollection({
 
 // The story on /blueprint/, and the link to it on the home page.
 const told = z.strictObject({ paragraphs, source: text });
+/** Words with a place for something that the script fills in. */
+const withPlace = (place: string) =>
+  text.refine((words) => words.split(`{${place}}`).length === 2, {
+    error: `This needs {${place}} in it once`,
+  });
 const floorPlan = z
   .strictObject({
     plan: z.enum(Object.keys(plans) as PlanName[]),
     alt: text,
     // What each room is called, by its id in src/blueprint/plans.ts.
     rooms: z.record(z.string(), text),
+    // Only when the visitor can close its doorways.
+    limits: z.strictObject({ how: text, room: text, keptOut: text }).optional(),
     // The button that leaves this plan.
     next: text,
   })
@@ -363,7 +370,11 @@ const floorPlan = z
     ({ plan, rooms }) =>
       Object.keys(rooms).toSorted().join() === plans[plan].rooms.map(({ id }) => id).toSorted().join(),
     { path: ['rooms'], error: 'These have to be the rooms of the plan in src/blueprint/plans.ts' },
-  );
+  )
+  .refine(({ rooms, limits }) => !limits || limits.room in rooms, {
+    path: ['limits', 'room'],
+    error: 'This has to be one of the rooms of the plan',
+  });
 const blueprint = defineCollection({
   loader: file('src/content/blueprint.yaml'),
   schema: z.strictObject({
@@ -371,7 +382,27 @@ const blueprint = defineCollection({
     description: text,
     wayIn: linkedText,
     opening: told,
-    drawings: z.strictObject({ asText: text, asDrawing: text, entrance: text, exit: text }),
+    drawings: z.strictObject({
+      asText: text,
+      asDrawing: text,
+      entrance: text,
+      exit: text,
+      limits: z.strictObject({
+        send: text,
+        again: text,
+        undo: text,
+        close: text,
+        open: text,
+        into: withPlace('room'),
+        allOpen: text,
+        oneClosed: withPlace('doorways'),
+        manyClosed: withPlace('doorways'),
+        missed: text,
+        onItsWay: text,
+        wentInto: withPlace('rooms'),
+        wentAround: text,
+      }),
+    }),
     plans: z.array(told.extend({ heading: text, drawing: floorPlan.optional() })).length(3),
     signature: told.extend({ heading: text }),
   }),

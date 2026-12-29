@@ -54,8 +54,8 @@ export const plans = {
     rooms: [
       {
         id: 'answers',
-        x: 0.3,
-        y: 0.22,
+        x: 0.28,
+        y: 0.16,
         width: 0.2,
         height: 0.36,
         doorways: { left: [0.35, 0.8], bottom: [0.3, 0.7], right: [0.35, 0.8] },
@@ -63,17 +63,17 @@ export const plans = {
       {
         id: 'questions',
         x: 0.62,
-        y: 0.38,
+        y: 0.36,
         width: 0.18,
-        height: 0.32,
-        doorways: { left: [0.2, 0.7], right: [0.2, 0.7] },
+        height: 0.38,
+        doorways: { left: [0.2, 0.7], right: [0.1, 0.55] },
       },
       {
         id: 'scores',
         x: 0.38,
-        y: 0.72,
+        y: 0.7,
         width: 0.18,
-        height: 0.2,
+        height: 0.25,
         doorways: { top: [0.3, 0.7], right: [0.25, 0.75] },
       },
     ],

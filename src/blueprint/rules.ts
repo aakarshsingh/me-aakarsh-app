@@ -29,8 +29,9 @@ export interface Left {
   room: string;
 }
 
+/** What one line or one button changed. A line can close more than one doorway. */
 export interface Choice {
-  doorway: string;
+  doorways: string[];
   closed: boolean;
 }
 
@@ -61,6 +62,8 @@ const SPEED = 0.2;
 const WANDER = 0.5;
 /** A plan is about this much longer than it's wide. */
 const SHAPE = 1.7;
+/** How far from a doorway a line still closes it, less than halfway to the next one. */
+const REACH = { x: 0.05, y: 0.07 };
 const CHARACTERS = '{}();=<>[]/*&|!?:.,+-01ifnx';
 
 const COLUMNS = 150;
@@ -178,18 +181,65 @@ export const start = (plan: PlanName, seed = 1): State => ({
 
 export const isFinished = ({ sent, pieces }: State) => sent === PIECES && pieces.length === 0;
 
-/** Closes a doorway, or opens it again. */
-export function setDoorway(state: State, doorway: string, closed: boolean): State {
-  if (!doorways(state.plan).includes(doorway)) throw new Error(`There's no doorway "${doorway}".`);
-  if (state.closed.includes(doorway) === closed) return state;
-  const next: State = {
-    ...state,
-    closed: closed ? [...state.closed, doorway] : state.closed.filter((id) => id !== doorway),
-    choices: [...state.choices, { doorway, closed }],
-  };
+/** The same plan and the same limits, before the code comes in. */
+export const again = ({ plan, closed, choices }: State): State => ({ ...start(plan), closed, choices });
+
+function change(state: State, ids: string[], isClosing: boolean, choices: Choice[]): State {
+  const others = state.closed.filter((id) => !ids.includes(id));
+  const next = { ...state, closed: isClosing ? [...others, ...ids] : others, choices };
+  // What the code left behind on its way through isn't true of these limits.
+  if (isFinished(state)) return again(next);
   // Code that can't get out any more is taken off the plan.
   const { toExit } = mapOf(next);
   return { ...next, pieces: state.pieces.filter((piece) => toExit[cell(piece)] !== Infinity) };
+}
+
+/** Closes doorways, or opens them again, as one choice. */
+export function setDoorways(state: State, ids: string[], closed: boolean): State {
+  const all = doorways(state.plan);
+  for (const id of ids) if (!all.includes(id)) throw new Error(`There's no doorway "${id}".`);
+  const changed = ids.filter((id) => state.closed.includes(id) !== closed);
+  if (!changed.length) return state;
+  return change(state, changed, closed, [...state.choices, { doorways: changed, closed }]);
+}
+
+/** Takes back the last choice, as if it had never been made. */
+export function undo(state: State): State {
+  const last = state.choices.at(-1);
+  return last ? change(state, last.doorways, !last.closed, state.choices.slice(0, -1)) : state;
+}
+
+type Place = { x: number; y: number };
+
+/** Whether a line from one place to another crosses the line between two others. */
+function meet(from: Place, to: Place, a: Place, b: Place) {
+  const isLeft = (p: Place, q: Place, r: Place) =>
+    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 0;
+  return isLeft(from, to, a) !== isLeft(from, to, b) && isLeft(a, b, from) !== isLeft(a, b, to);
+}
+
+/** The doorways that a drawn line goes through, or across on either side. */
+export function crossed(plan: PlanName, line: Place[]): string[] {
+  const crosses = (a: Place, b: Place) =>
+    line.some((to, at) => at > 0 && meet(line[at - 1], to, a, b));
+  return roomsOf(plan).flatMap((room) =>
+    sides
+      .filter((side) => {
+        const doorway = room.doorways[side];
+        if (!doorway) return false;
+        const [from, to] = wall(room, side, ...doorway);
+        const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        const across = side === 'left' || side === 'right' ? { x: REACH.x, y: 0 } : { x: 0, y: REACH.y };
+        return (
+          crosses(from, to) ||
+          crosses(
+            { x: middle.x - across.x, y: middle.y - across.y },
+            { x: middle.x + across.x, y: middle.y + across.y },
+          )
+        );
+      })
+      .map((side) => `${room.id}-${side}`),
+  );
 }
 
 /** Which way is downhill from here, on one of the maps. */
