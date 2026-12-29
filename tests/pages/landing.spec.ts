@@ -20,7 +20,7 @@ const topLinks = [
 
 /** The link at the top for the page that's open. The home page and the 404 page have none. */
 const currentLink = (path: string): string | undefined => {
-  if (path.startsWith('/projects/')) return '/projects/';
+  if (/^\/(projects|talks)\//.test(path)) return '/projects/';
   const others: Record<string, string> = {
     '/work/': '/work/',
     '/skills/': '/skills/',
@@ -282,7 +282,10 @@ test.describe('with JavaScript off', () => {
   for (const path of paths) {
     test(`${path} has the same links at the top`, async ({ page }) => {
       await page.goto(path);
-      await expect(siteLinks(page)).toHaveText(['Aakarsh Singh', ...topLinks.map(({ name }) => name)]);
+      await expect(siteLinks(page)).toHaveText(['AS', ...topLinks.map(({ name }) => name)]);
+      // A screen reader also says the whole name. The initials stay in it, for
+      // someone who picks a link by saying the words they see.
+      await expect(siteLinks(page).first()).toHaveAccessibleName('AS, Aakarsh Singh');
       const addresses = await siteLinks(page).evaluateAll((links) =>
         links.map((link) => link.getAttribute('href')),
       );

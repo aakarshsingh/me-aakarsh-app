@@ -1,0 +1,107 @@
+# The slides about how I work. Each talk is one page, at /talks/ and the name of the
+# project it's about. The slides are shown in the order written here.
+#
+#   description  for search results and shared links
+#   id           the slide's own address on the page, such as
+#                /talks/architect-typist/#apply. Changing it breaks shared links
+#   heading      the first slide's is also the page's title
+#   content      paragraphs, in order. Between them there can be a conversation, as
+#                `said`, or a project's own drawing, as `drawing`
+#   source       where the facts come from. The build fails without one. It isn't
+#                shown on the page, but this file is public
+#
+# A slide with reconstructed words on it has a link to the first one, which says that
+# this is a retelling. Someone who opens a shared slide hasn't seen that.
+
+architect-typist:
+  description: Slides about how I work with a coding agent, with my bill splitter as the example.
+  slides:
+    - id: start
+      heading: How I work with Architect-Typist
+      content:
+        - Aakarsh Singh
+        - This is a retelling, based on an evening I spent building [bill splitter](https://github.com/aakarshsingh/bill-splitter). The features and the problems are real. I've reconstructed the conversations and changed the order, to show how the work goes with Architect-Typist.
+      source: Aakarsh, 2026-12-28, for the paragraph, and bill splitter's pull request 4 and its commits of 2026-03-24 for the evening
+
+    - id: why
+      heading: The code I had to delete
+      content:
+        - In 2025, I let a coding agent start on a Java project at work before I understood the design. The data model got so complicated that I couldn't fix it by hand, so I deleted all of the code and started again.
+        - Afterwards I wrote down the way I work, so that a coding agent could follow it. That became Architect-Typist, a set of instructions for AI coding tools.
+      source: The 2025 entries in changelog.yaml, Aakarsh, 2026-12-23, and Architect-Typist's project page for what it is
+
+    - id: order
+      heading: The order I work in
+      content:
+        - drawing: architect-typist
+        - The agent helps with the first three steps, and I decide what we build.
+      source: The drawing on Architect-Typist's project page, the talk's 02-scope-output.md, 03-design-output.md and 04-plan-output.md, and Aakarsh, 2026-12-23
+
+    - id: needs
+      heading: What bill splitter needed
+      content:
+        - Bill splitter is a web app that splits a restaurant bill by what each person had. I take a photo of the bill and Claude reads it. That worked, but there was no way to take off a discount.
+        - I also wanted to choose which page of a PDF to read, correct the date, and download the finished bill as a file. The discount was the biggest of these changes.
+      source: Bill splitter's project page, the talk's README.md, 02-scope-output.md and 03-design-output.md, and bill splitter's code and its commits of 2026-03-24
+
+    - id: apply
+      heading: Adding a discount
+      content:
+        - The coding agent starts by asking me what I want.
+        - said:
+            - by: The coding agent
+              text: Should the discount update while someone types it, or when they press a button? I recommend while they type.
+            - by: Me
+              text: No, I don't want it to change while I'm typing. I want an Apply button, and a Clear button to take it off.
+        - Both buttons are in the app now.
+        - I've [reconstructed](/talks/architect-typist/#start) this conversation.
+      source: Question 3 in the talk's 02-scope-output.md, reconstructed, and Split.jsx in bill splitter's pull request 4 for the buttons
+
+    - id: share
+      heading: Sharing out the discount
+      content:
+        - The next step is the design, such as how the discount is shared out between everyone at the table.
+        - Each person's share follows what they owe. The app rounds every share down, and the paise left over go to the people who lost the most in the rounding. If three people owe the same and get 100 rupees off, two get 33.33 and the third gets 33.34.
+      source: Split.jsx in bill splitter, since pull request 3 on 2026-03-24, and the talk's 03-design-output.md for the step
+
+    - id: plan
+      heading: While the plan is still a draft
+      content:
+        - The plan splits the work into small steps, which the coding agent builds one at a time. While I'm still changing the plan, it's marked as a draft, and the agent is told not to build from it.
+        - The instructions always told it to wait for the finished plan, but until October 2026 nothing made it check, so it could have started too early. Now it has to look at how the plan is marked, and stop if it's still a draft. It could still get that wrong, so I test that it stops.
+      source: Architect-Typist's commits 7709edd for waiting, and 21af7d8, 2026-10-28, for the check, and the case execute-draft-plan in its evals/README.md for the test
+
+    - id: halfway
+      heading: Stopping halfway
+      content:
+        - With a coding agent, it's tempting to keep one session going, because a new one won't remember any of it. That's a common problem.
+        - Architect-Typist keeps the plan and what comes next in plain files on my computer. That way I can save, pause and resume, even the next day, and the new session starts by reading the files.
+        - said:
+            - by: The coding agent's notes
+              text: The discount is finished. Next is choosing which page of a PDF to read.
+        - I've [reconstructed](/talks/architect-typist/#start) these notes.
+      source: Aakarsh, 2026-12-29, Architect-Typist's README.md for the files, and the talk's 06-resume-scenario.md for the notes, reconstructed
+
+    - id: review
+      heading: Three problems at the end
+      content:
+        - I tried everything myself, and an independent agent reviewed the code. I found the most pressing problems.
+        - The discount had three problems. If I typed in both a percentage and an amount, it wasn't clear which one Apply would use. A discount was also lost when a saved bill was opened again, and an empty bill could have made the app divide by zero.
+        - In this [retelling](/talks/architect-typist/#start), I only had to plan the discount again. All three problems are fixed in the app now.
+      source: Aakarsh, 2026-12-29, for who checked it, bill splitter's pull request 4 for the three problems, and the talk's 09-pivot-scenario.md for planning only the discount again
+
+    - id: ready
+      heading: One thing that broke
+      content:
+        - This one was a fault in Architect-Typist. After a small job, it has the agent write a short report. In December 2026, one of the three models I test with wrote that the tests hadn't run, but it put that under a heading that said READY.
+        - I had just changed my instructions for the report, and READY was the only heading in them. Now the agent can say BLOCKED instead, and it's told to say READY only when every planned check ran and passed. Architect-Typist's own tests caught this before I released it.
+      source: Architect-Typist's project page, and its pull request 2
+
+    - id: learned
+      heading: What I learned
+      content:
+        - You cannot just rush into the development and then just think that some magic will happen.
+        - I found that out in 2025, when I deleted the code. The second time, I worked out the design first. The same agent built it, and the project went live as planned. I wrote Architect-Typist after that.
+        - I used to spend more of my time in the middle, on the implementation. Now I spend more of it before and after, on deliberate design and on testing.
+        - There's more on [Architect-Typist's page](/projects/architect-typist/) and in the [full walkthrough](https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md).
+      source: Aakarsh, 2026-12-23 and 2026-12-29, and the 2025 entries in changelog.yaml

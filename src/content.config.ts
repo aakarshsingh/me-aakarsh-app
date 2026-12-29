@@ -5,8 +5,11 @@ import { z } from 'astro/zod';
 import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
-const links = z
-  .array(z.strictObject({ label: text, href: z.url({ protocol: /^https$/ }) }))
+const elsewhere = z.url({ protocol: /^https$/ });
+const links = z.array(z.strictObject({ label: text, href: elsewhere })).min(1);
+// These can also lead to a page on this site, such as /talks/architect-typist/.
+const projectLinks = z
+  .array(z.strictObject({ label: text, href: elsewhere.or(z.string().regex(/^\/(?!\/)[^\s)]*$/)) }))
   .min(1);
 
 const changelog = defineCollection({
@@ -53,7 +56,7 @@ const projects = defineCollection({
       decision: paragraphs,
       broke: paragraphs,
       // For the page with every project.
-      summary: z.strictObject({ audience: text, broke: text, links }),
+      summary: z.strictObject({ audience: text, broke: text, links: projectLinks }),
       changelog: z
         .array(
           z.strictObject({
@@ -204,4 +207,58 @@ const skills = defineCollection({
     }),
 });
 
-export const collections = { changelog, site, projects, landing, skills };
+// One of these is a paragraph, a conversation, or a project's own drawing.
+const slideContent = z.union([
+  linkedText,
+  z.strictObject({
+    said: z
+      .array(
+        z.strictObject({
+          // Me is in blue, and the others in typewriter type.
+          by: z.enum(['Me', 'The coding agent', "The coding agent's notes"]),
+          text,
+        }),
+      )
+      .min(1),
+  }),
+  z.strictObject({ drawing: reference('projects') }),
+]);
+
+const slide = z
+  .strictObject({
+    // Its address on the page, such as /talks/architect-typist/#apply.
+    id: z.string().regex(/^[a-z]+(-[a-z]+)*$/),
+    heading: text,
+    content: z.array(slideContent).min(1),
+    // Checked below instead, where the message can say which slide it is.
+    source: z
+      .string()
+      .nullish()
+      .transform((source) => source?.trim() ?? ''),
+  })
+  .refine(({ source }) => source !== '', {
+    path: ['source'],
+    error: (issue) => `No source for the slide "${(issue.input as { id: string }).id}"`,
+  });
+
+// Each talk is a page, named after the project it's about.
+const slides = defineCollection({
+  loader: file('src/content/slides.yaml'),
+  schema: z.strictObject({
+    description: text,
+    // The heading of the first one is also the page's title.
+    slides: z
+      .array(slide)
+      .min(1)
+      .superRefine((all, context) => {
+        const ids = all.map(({ id }) => id);
+        for (const [at, id] of ids.entries()) {
+          if (ids.indexOf(id) === at) continue;
+          const message = 'Another slide has this id';
+          context.addIssue({ code: 'custom', path: [at, 'id'], message });
+        }
+      }),
+  }),
+});
+
+export const collections = { changelog, site, projects, landing, skills, slides };

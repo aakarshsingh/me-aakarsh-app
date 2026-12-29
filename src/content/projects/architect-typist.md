@@ -1,9 +1,10 @@
 ---
 name: Architect-Typist
-description: A set of instructions for AI coding tools, based on the way I work. This page covers who it's for, one decision behind it, one thing that broke, and how it has changed.
+description: A set of instructions for AI coding tools, based on the way I work.
 
 intro:
-  - Architect-Typist is a set of instructions for AI coding tools, based on the way I work. I'm the architect, who makes the decisions, and the coding agent is the typist, which writes the code. There's a separate set for each part of a job, such as working out what's needed, planning it, building it and checking the result. All of them are [on GitHub](https://github.com/aakarshsingh/architect-typist).
+  - Architect-Typist is a set of instructions for AI coding tools, based on the way I work. I'm the architect, who makes the decisions, and the coding agent is the typist, which writes the code. There are separate instructions for each part of a job, such as working out what's needed, designing it, planning it, building it and checking the result. All of them are [on GitHub](https://github.com/aakarshsingh/architect-typist).
+  - There are also [slides](/talks/architect-typist/) that show how the work goes, with my bill splitter as the example.
 
 picture:
   # Drawn by Drawing.astro, on this page, the home page and /projects/.
@@ -20,27 +21,25 @@ picture:
       note: then I try to break it
       steps: [Check]
     source: 'Aakarsh on 2026-12-27 for the first note and the shared check, "How I work" in site.yaml, and this page'
-  caption: This is the order I work in. The coding agent is told not to start building until I've approved the plan.
+  caption: This is the order I work in. The coding agent asks questions and makes suggestions in the first three steps, and I decide what we build.
 
 audience:
-  - It's for me, first of all. It follows the way I would have worked without a coding agent, which is to work out what's needed, design it, break it into steps, and only then build it.
-  - It's also for anyone else who wants to make the decisions themselves and have a coding agent do the typing.
+  - It's for me, first of all. It follows the way I would have worked without a coding agent. I'd work out what's needed, design it, break it into steps and then build it.
+  - Anyone else who likes to work that way can use it too.
 
 decision:
-  - The coding agent isn't allowed to start building anything until I've approved the plan.
-  - The instructions always asked for my approval, but until October nothing made the agent check that it actually had it, so it could have started building from a draft. Now it looks for the word "Approved" in the plan, and it stops if the word isn't there. The agent is told to write that word only after I've said yes. That's an instruction and not a lock, so I test that it stops when a plan is only a draft.
+  - The coding agent is told to wait until the plan is finished, because I once let one start too soon and had to delete all of the code. The plan says at the top whether it's still a draft, and the agent is told to stop if it is.
 
 broke:
-  - After a small job, the agent writes a short report. In December, one of the three models I test with wrote that the tests hadn't run, but it put that under a heading that said READY.
-  - I had just changed my instructions for the report, and READY was the only heading in them. Now the agent can say BLOCKED instead, and it's told to say READY only when every planned check ran and passed. The repo's own tests caught this before I released it.
+  - In December, one of the models I test with reported that the tests hadn't run, but it put that under a heading that said READY. My new instructions gave it no other heading to use, so I added BLOCKED as well.
 
 # Only for /projects/.
 summary:
   audience: Me, first of all, and anyone else who wants to make the decisions and have a coding agent do the typing.
-  broke: The agent reported that the tests hadn't run, but put that under a heading that said READY.
+  broke: While I was trying out new instructions, the agent reported that the tests hadn't run, but put that under a heading that said READY.
   links:
-    - label: Walkthrough
-      href: https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md
+    - label: Slides
+      href: /talks/architect-typist/
     - label: Code
       href: https://github.com/aakarshsingh/architect-typist
 
@@ -48,7 +47,7 @@ changelog:
   - title: December 2026
     entries:
       - label: Added
-        text: A way for me to approve [several steps at once](https://github.com/aakarshsingh/architect-typist/pull/3), instead of one at a time. It still stops whenever it needs me.
+        text: A way to run [several steps in a row](https://github.com/aakarshsingh/architect-typist/pull/3), so that I don't have to start each one myself. It still stops whenever it needs me.
         source: https://github.com/aakarshsingh/architect-typist/pull/3
       - label: Fixed
         text: The report that said READY even though [a check hadn't run](https://github.com/aakarshsingh/architect-typist/pull/2).
@@ -67,7 +66,7 @@ changelog:
   - title: October 2026
     entries:
       - label: Fixed
-        text: A gap that let the agent start building from a plan that I hadn't approved.
+        text: A gap that could have let the agent start building from a plan that was still a draft.
         source: Architect-Typist commit 21af7d8, version 4, 2026-10-28, and .state/maintain/2026-10-28-v4-audit/01-intake.md in that repo
   - title: March 2026
     entries:

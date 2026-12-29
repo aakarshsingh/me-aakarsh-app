@@ -1,6 +1,6 @@
 ---
 name: Bill splitter
-description: A web app that splits a restaurant bill by what each person had. This page covers who it's for, one decision behind it, one thing that broke, and how it has changed.
+description: A web app that splits a restaurant bill by what each person had.
 
 intro:
   - This is a web app that splits a restaurant bill by what each person had. I take a photo of the bill and Claude reads it. Once I've filled in who had what, the app works out each person's share with the right tax. The code is [on GitHub](https://github.com/aakarshsingh/bill-splitter).
@@ -17,7 +17,7 @@ audience:
   - It's built for Indian bills, where food and alcohol are taxed differently, and where there's often tax on the service charge too.
 
 decision:
-  - Claude reads the bill, and that's all it does. I check the dishes, prices and taxes that it found, and then I tap to fill in who had what. Someone who ate more of a dish can take a bigger share of it. The sums are then done by ordinary code.
+  - Claude only reads the bill. I check the dishes, prices and taxes that it found, and then I tap to fill in who had what. Someone who ate more of a dish can take a bigger share of it. The sums are then done by ordinary code.
 
 broke:
   - In the first version, Claude also guessed who ate what. The app kept a record of what each person usually eats and drinks, and I could give it instructions in plain English.

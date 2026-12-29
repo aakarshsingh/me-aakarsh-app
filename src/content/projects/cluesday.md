@@ -1,6 +1,6 @@
 ---
 name: Cluesday
-description: A live scoreboard for quiz nights. This page covers who it's for, one decision behind it, one thing that broke, and how it has changed.
+description: A live scoreboard for quiz nights.
 
 intro:
   - Cluesday is a live scoreboard for quiz nights. The quizmaster types in the scores on a phone or a laptop, and the teams follow along on their own screens.
@@ -12,7 +12,7 @@ picture:
   caption: This is the scoreboard that the teams see. The teams and scores on it are made up.
 
 audience:
-  - It's for the quizmasters and teams at Cluesday, which is a quiz night on Tuesdays.
+  - It's for the quizmasters and teams at Cluesday, a quiz night on Tuesdays.
 
 decision:
   - The teams don't see the scores for a round until the quizmaster marks that round as done. Until then, the scores can be typed in and corrected as often as needed, and the public scoreboard doesn't change.
@@ -23,7 +23,7 @@ broke:
 
 # Only for /projects/.
 summary:
-  audience: The quizmasters and teams at Cluesday, which is a quiz night on Tuesdays.
+  audience: The quizmasters and teams at Cluesday, a quiz night on Tuesdays.
   broke: During testing, an old page left open on a phone wiped a score that everyone could already see.
   links:
     - label: Open the live scoreboard

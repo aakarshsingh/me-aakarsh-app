@@ -20,13 +20,13 @@
 
 skills:
   overview:
-    text: I've built [healthcare software](/work/) since 2016, mostly in [Java](/skills/#java). I've sent live updates through [WebSockets](/skills/#live-updates) and [RabbitMQ](/skills/#live-updates), upgraded older services to [Java 17](/skills/#java) and [Spring Boot 3](/skills/#java), and set up [Oracle Cloud](/skills/#cloud) with [Terraform](/skills/#cloud). A coding agent types most of the code now, but the [system design](/skills/#planning) is still mine, and I wrote a [Claude Code plugin](/projects/architect-typist/) that teaches it to work the way I do.
+    text: I've built [healthcare software](/work/) since 2016, mostly in [Java](/skills/#java). I've sent live updates through [WebSockets](/skills/#live-updates) and [RabbitMQ](/skills/#live-updates), upgraded older services to [Java 17](/skills/#java) and [Spring Boot 3](/skills/#java), and set up [Oracle Cloud](/skills/#cloud) with [Terraform](/skills/#cloud). A coding agent types most of the code now. I still do the [system design](/skills/#planning), and I wrote a [Claude Code plugin](/projects/architect-typist/) that teaches it to work the way I do.
     source: The skills below, the opening in site.yaml for 2016 and Java, and Aakarsh on 2026-12-28 for the wording
 
   skills:
     - name: Upgrading older Java services
       id: java
-      text: About 110 of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17 and to version 3 of Spring Boot, which is a popular framework for building services in Java, and I did a lot of the upgrading too. Some of our software runs at the edge, closer to our clients, where the machines still had Java 8. Spring Boot 3 can't run there, so that part stayed off it. We built it with Java 17, but compiled it so that it would still run on Java 8. The upgrade also cleared about half of the known security issues.
+      text: About 110 of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17 and to version 3 of Spring Boot, a popular framework for building services in Java, and I did a lot of the upgrading too. Some of our software runs at the edge, closer to our clients, where the machines still had Java 8. Spring Boot 3 can't run there, so that part stayed off it. We built it with Java 17, but compiled it so that it would still run on Java 8. The upgrade also cleared about half of the known security issues.
       short: About 110 of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17, and I did a lot of the upgrading too.
       tools: [Java 17, Spring Boot 3, Jakarta EE 9]
       lastUsed: 2025
@@ -63,22 +63,22 @@ skills:
 
     - name: Planning work so that a coding agent can write the code
       id: planning
-      text: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time. That's how I would have worked without one. I skipped it on a project in 2025 that went wrong, and afterwards I wrote it all down as a set of instructions called Architect-Typist. At home I use it as a plugin in Claude Code, and at work I use a version in Codex that's adapted to our work there. I've shared some parts of it with people on my team.
+      text: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time. I would have worked the same way without one. In 2025 I skipped those steps on a project and it went wrong, so I wrote them down as a set of instructions called Architect-Typist. At home I use it as a plugin in Claude Code, and at work I use a version in Codex that's adapted to our work there. I've shared some parts of it with people on my team.
       short: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time.
       tools: [Claude Code, Codex]
       lastUsed: 2026
       themes:
         - name: Harness engineering
-          text: This means building everything around a coding agent that keeps it on track, such as its instructions, its memory and the checks that it has to pass. Architect-Typist is the one I built for myself, and it keeps its memory in plain files that I can read and change.
+          text: A harness is everything around a coding agent that keeps it on track, such as its instructions and the checks it has to pass. I built Architect-Typist as mine. It keeps its notes in plain files that I can read and change.
           source: Architect-Typist's README, and Thoughtworks Technology Radar, volume 35, November 2026, for what the term means
         - name: Grilling
-          text: This is when the agent questions you about a plan before anything gets built. I built a part of Architect-Typist that does this, one question at a time, and I'm working towards using it regularly.
+          text: Part of Architect-Typist questions me about a plan, one question at a time, before anything gets built. I'm working towards using it regularly.
           source: Architect-Typist's challenge skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means
         - name: Avoiding human-in-the-loop theater
-          text: The theater is when a person approves an agent's work without being able to judge it. I built another part of Architect-Typist that asks me about the finished code, to check that I understand it, and I'm working towards using that regularly too.
+          text: The theater is when a person approves an agent's work without being able to judge it. To avoid that, Architect-Typist can also ask me about the finished code and check that I understand it. I don't use that part regularly yet.
           source: Architect-Typist's defend skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means
         - name: Testing the harness
-          text: Instructions for a coding agent only help if it follows them. Architect-Typist comes with small tests for that, such as whether the agent refuses to start building from a plan that I haven't approved.
+          text: Architect-Typist comes with small tests that check whether the agent follows its instructions. In one of them the plan is still a draft, and the agent has to refuse to build from it.
           source: Architect-Typist's evals/README.md, and "Harness quality evaluation" in the same radar
       proof:
         - text: Architect-Typist
@@ -107,7 +107,7 @@ skills:
 
   learning:
     - name: Harness engineering at scale
-      text: Architect-Typist fits the way that I work, and I'm still learning how to make a harness that works for many people, who each have their own way of doing things.
+      text: Architect-Typist fits the way that I work. Other people have their own ways of doing things, and I'm still learning how to make a harness that suits many of them.
       source: Aakarsh on 2026-12-28, and Thoughtworks Technology Radar, volume 35, November 2026, for the name
 
     - name: Google Antigravity

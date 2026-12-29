@@ -27,6 +27,10 @@ function introduction(id: string, project: string): string {
   return words[0].toUpperCase() + words.slice(1);
 }
 
+/** How paper shows where a link goes. */
+const printed = (href: string) =>
+  href.startsWith('/') ? Astro.site!.host + href : href.replace('https://', '');
+
 const projects = await Promise.all(
   landing.projects.map(async ({ project, text, picture }) => {
     const { id, data } = (await getEntry(project))!;
@@ -91,7 +95,7 @@ const projects = await Promise.all(
             </dl>
             <ul class="links" role="list">
               {summary.links.map(({ label, href }) => (
-                <li data-address={href.replace('https://', '')}>
+                <li data-address={printed(href)}>
                   <SiteLink text={`[${label}](${href})`} />
                 </li>
               ))}

@@ -35,7 +35,7 @@ const phonePicture = phone && (await getImage({ src: phone, widths: [560, phone.
   <p class="owner">{site.name}, {Astro.site!.host}</p>
   <h1>{name}</h1>
   <div class:list={['opening', { beside: 'drawing' in picture }]}>
-    <div>
+    <div style={`--host: '${Astro.site!.host}'`}>
       {intro.map((text) => <p><SiteLink text={text} /></p>)}
     </div>
 
@@ -101,6 +101,17 @@ const phonePicture = phone && (await getImage({ src: phone, widths: [560, phone.
   @media print {
     .owner {
       display: block;
+    }
+  }
+
+  /* Paper can't be clicked, so a link to another page here shows its address. */
+  @media print {
+    .opening p :global(a[href^='/'])::after {
+      /* A box of its own, so the link's underline stops before it. */
+      display: inline-block;
+      margin-left: 0.25em;
+      content: '(' var(--host) attr(href) ')';
+      color: var(--quiet);
     }
   }
 

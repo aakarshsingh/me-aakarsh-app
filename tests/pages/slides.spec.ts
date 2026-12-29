@@ -1,0 +1,342 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const talk = '/talks/architect-typist/';
+
+const slides = (page: Page) => page.locator('.slide');
+const open = (page: Page) => page.locator('.slide:not([inert])');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** The address of every slide, in order. */
+const ids = (page: Page) => slides(page).evaluateAll((all) => all.map(({ id }) => id));
+
+/** Waits until this slide is the open one, and in the middle of the screen. */
+async function expectOpen(page: Page, id: string) {
+  await expect(open(page)).toHaveAttribute('id', id);
+  await expect
+    .poll(() =>
+      open(page).evaluate((slide) => {
+        const { left, right } = slide.getBoundingClientRect();
+        return Math.abs(left + right - document.documentElement.clientWidth);
+      }),
+    )
+    .toBeLessThanOrEqual(2);
+  await expect(page.locator('.moving')).toHaveCount(0);
+}
+
+/** Moves a finger across the screen by a share of its width, and rests before it lifts.
+    Without the script's help, the browser then goes back unless it's past halfway. */
+async function swipe(page: Page, across: number, down = 0) {
+  const touch = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  const at = (done: number) => ({
+    x: width / 2 + width * across * (done - 0.5),
+    y: height / 2 + height * down * (done - 0.5),
+  });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(0)] });
+  for (let step = 1; step <= 30; step++) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(step / 30)] });
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(150);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+const count = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length;
+
+test('opens on the first slide, which says that this is a retelling', async ({ page }) => {
+  await page.goto(talk);
+  const [first] = await ids(page);
+  await expectOpen(page, first);
+  await expect(open(page)).toContainText('This is a retelling');
+  await expect(page.locator('.count')).toHaveText(/^1 of \d+$/);
+  await expect(button(page, 'Back')).toBeHidden();
+  // The address only changes once the visitor moves.
+  await expect(page).toHaveURL(talk);
+});
+
+test('moves with the arrow keys, and stops at both ends', async ({ page }) => {
+  await page.goto(talk);
+  const all = await ids(page);
+  expect(all.length).toBeGreaterThan(2);
+  await page.keyboard.press('ArrowLeft');
+  await expectOpen(page, all[0]);
+  for (const id of all.slice(1)) {
+    await page.keyboard.press('ArrowRight');
+    await expectOpen(page, id);
+    await expect(page).toHaveURL(`${talk}#${id}`);
+  }
+  await page.keyboard.press('ArrowRight');
+  await expectOpen(page, all.at(-1)!);
+  await page.keyboard.press('ArrowLeft');
+  await expectOpen(page, all.at(-2)!);
+  // These belong to the browser, such as Alt and an arrow for the page before.
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expectOpen(page, all.at(-2)!);
+});
+
+test('moves with the buttons, and says which slide is open', async ({ page }) => {
+  await page.goto(talk);
+  const all = await ids(page);
+  const spoken = page.locator('[aria-live]');
+  for (const [at, id] of all.entries()) {
+    if (at > 0) await button(page, 'Next').press('Enter');
+    await expectOpen(page, id);
+    const heading = await open(page).locator('h1, h2').innerText();
+    await expect(spoken).toHaveText(`${at + 1} of ${all.length}, ${heading}`);
+    await expect(page.locator('.marks .on')).toHaveCount(1);
+    await expect(page.locator('.marks i').nth(at)).toHaveClass('on');
+  }
+  // Next goes away on the last slide, so the keyboard's place moves to the slide.
+  await expect(button(page, 'Next')).toBeHidden();
+  await expect(open(page)).toBeFocused();
+  await button(page, 'Back').click();
+  await expectOpen(page, all.at(-2)!);
+});
+
+test('moves with a swipe, also a short one, but not when scrolling down', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, 'needs a touch screen');
+  await page.goto(talk);
+  const all = await ids(page);
+  await swipe(page, -0.6);
+  await expectOpen(page, all[1]);
+  await swipe(page, -0.2);
+  await expectOpen(page, all[2]);
+  await swipe(page, 0.2);
+  await expectOpen(page, all[1]);
+  await expect(page).toHaveURL(`${talk}#${all[1]}`);
+  await swipe(page, 0, -0.3);
+  await expectOpen(page, all[1]);
+});
+
+test('moves with a click on the edge of the next sheet', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the edge is too narrow to press on a phone');
+  await page.goto(talk);
+  const all = await ids(page);
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(width - 8, height / 2);
+  await expectOpen(page, all[1]);
+  await page.mouse.click(8, height / 2);
+  await expectOpen(page, all[0]);
+});
+
+test('opens the slide that a shared address names, and Back leaves the talk', async ({ page }) => {
+  await page.goto('/projects/');
+  await page.goto(talk);
+  const all = await ids(page);
+  await page.goto('about:blank');
+  await page.goto(`${talk}#${all[4]}`);
+  await expectOpen(page, all[4]);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await button(page, 'Next').click();
+  await expectOpen(page, all[5]);
+  await button(page, 'Next').click();
+  await expectOpen(page, all[6]);
+  await page.goBack();
+  await expect(page).toHaveURL('about:blank');
+
+  await page.goto(`${talk}#no-such-slide`);
+  await expectOpen(page, all[0]);
+});
+
+test('a link to another slide opens it, and Back returns from it', async ({ page }) => {
+  await page.goto(talk);
+  const [first] = await ids(page);
+  const from = await page.locator(`.slide:has(a[href$="#${first}"])`).first().getAttribute('id');
+  await page.goto('about:blank');
+  await page.goto(`${talk}#${from}`);
+  await open(page).locator(`a[href$="#${first}"]`).click();
+  await expectOpen(page, first);
+  await page.goBack();
+  await expectOpen(page, from!);
+});
+
+test('changes slides without moving when reduced motion is on', async ({ page }) => {
+  await page.goto(talk);
+  const step = () =>
+    page.evaluate(async () => {
+      const track = document.querySelector('.track')!;
+      const before = track.scrollLeft;
+      document.querySelector<HTMLElement>('.next')!.click();
+      const after = track.scrollLeft;
+      await new Promise((done) => setTimeout(done, 1000));
+      return { jumps: after !== before, moves: track.scrollLeft !== after };
+    });
+  expect(await step()).toEqual({ jumps: false, moves: true });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await step()).toEqual({ jumps: true, moves: false });
+});
+
+test('has no accessibility violations on any slide', async ({ page }) => {
+  await page.goto(talk);
+  for (const id of await ids(page)) {
+    await page.goto(`${talk}#${id}`);
+    await expectOpen(page, id);
+    // By its attributes, because Playwright takes the level of an h2 from its name alone.
+    await expect(open(page).locator('h1, [role="heading"][aria-level="1"]')).toHaveCount(1);
+    // The keyboard can always stop on the slide, to scroll it or to read on from it.
+    await expect(open(page).locator('a').or(page.locator('.slide[tabindex="0"]'))).not.toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => ({ id, where: nodes.map((n) => n.target) })), id).toEqual(
+      [],
+    );
+  }
+});
+
+test('goes full screen where the browser can', async ({ page, isMobile }) => {
+  await page.goto(talk);
+  // There's no room for the button on a phone.
+  if (isMobile) return expect(button(page, 'Full screen')).toBeHidden();
+  const isFull = () => page.evaluate(() => document.fullscreenElement?.className ?? '');
+  await button(page, 'Full screen').click();
+  await expect.poll(isFull).toContain('talk');
+  await page.keyboard.press('ArrowRight');
+  await expectOpen(page, (await ids(page))[1]);
+  await button(page, 'Exit full screen').click();
+  await expect.poll(isFull).toBe('');
+  await expectOpen(page, (await ids(page))[1]);
+
+  await page.addInitScript(() =>
+    Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => undefined }),
+  );
+  await page.reload();
+  await expect(button(page, 'Next')).toBeVisible();
+  await expect(button(page, 'Full screen')).toBeHidden();
+});
+
+/** Where the words of the open slide end, compared with what can be seen of it. */
+const fit = (page: Page) =>
+  open(page).evaluate((slide) => {
+    const words = document.createRange();
+    words.selectNodeContents(slide.querySelector('.sheet')!);
+    const { top, bottom } = words.getBoundingClientRect();
+    const sheet = slide.getBoundingClientRect();
+    const bar = document.querySelector('.bar')!.getBoundingClientRect();
+    return {
+      isCut: top < sheet.top || bottom > Math.min(sheet.bottom, bar.top) + 0.5,
+      isBarSeen: bar.top >= sheet.bottom && bar.bottom <= innerHeight + 1,
+      // A little can be left when the sheet is a part of a pixel taller.
+      scrolls: slide.scrollHeight - slide.clientHeight > 2,
+      isWide: slide.scrollWidth > slide.clientWidth,
+      isPageWide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      saysMore: !document.querySelector<HTMLElement>('.below')!.hidden,
+    };
+  });
+
+const whole = {
+  isCut: false,
+  isBarSeen: true,
+  scrolls: false,
+  isWide: false,
+  isPageWide: false,
+  saysMore: false,
+};
+
+test('every slide fits the screens it was made for', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'sets its own sizes, so once is enough');
+  // The tablet and the laptop's browser that a slide once didn't fit, and the smallest phone.
+  for (const [width, height] of [
+    [1318, 696],
+    [1366, 620],
+    [1920, 950],
+    [800, 1200],
+    [390, 660],
+    [360, 600],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(talk);
+    await page.evaluate(() => document.fonts.ready);
+    for (const id of await ids(page)) {
+      await page.goto(`${talk}#${id}`);
+      await expectOpen(page, id);
+      expect(await fit(page), `${id} at ${width}x${height}`).toEqual(whole);
+    }
+  }
+});
+
+test('a slide that cannot fit scrolls above the bar, and says so', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'sets its own sizes, so once is enough');
+  for (const [width, height, text] of [
+    [844, 340, '100%'],
+    [1280, 720, '200%'],
+    [390, 844, '200%'],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${talk}#apply`);
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), text);
+    await expect.poll(() => fit(page), `${width}x${height}`).toEqual({
+      ...whole,
+      isCut: true,
+      scrolls: true,
+      saysMore: true,
+    });
+    const more = button(page, 'More below');
+    // It goes away at the end of the slide, where the last words can be read.
+    for (let press = 0; press < 20 && (await more.isVisible()); press++) {
+      const before = await open(page).evaluate((slide) => slide.scrollTop);
+      await more.click();
+      await expect.poll(() => open(page).evaluate((slide) => slide.scrollTop)).toBeGreaterThan(before);
+      await page.waitForTimeout(400);
+    }
+    await expect(more).toBeHidden();
+    await expect(open(page)).toBeFocused();
+    await expect(open(page).locator('.sheet > :last-child')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('shows every slide in order with JavaScript off, and no controls', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`${baseURL}${talk}`);
+  let above = 0;
+  for (const slide of await slides(page).all()) {
+    await expect(slide.locator('.sheet')).toBeVisible();
+    const { y, height } = (await slide.boundingBox())!;
+    expect(y).toBeGreaterThanOrEqual(above);
+    above = y + height;
+  }
+  await expect(page.locator('.talk button')).not.toHaveCount(0);
+  for (const control of await page.locator('.bar, .talk button').all()) {
+    await expect(control).toBeHidden();
+  }
+  await context.close();
+});
+
+test('prints every slide on a sheet of its own, whichever is open', async ({ page }) => {
+  await page.goto(talk);
+  const all = await ids(page);
+  for (const id of [all[0], all[4], all.at(-1)!]) {
+    await page.goto(`${talk}#${id}`);
+    await expectOpen(page, id);
+    expect(count(await page.pdf({ format: 'A4', preferCSSPageSize: true }))).toBe(all.length);
+
+    await page.emulateMedia({ media: 'print' });
+    for (const slide of await slides(page).all()) {
+      for (const words of await slide.locator('h1, h2, p, dd').all()) await expect(words).toBeVisible();
+    }
+    for (const control of await page.locator('.bar, .talk button').all()) {
+      await expect(control).toBeHidden();
+    }
+    // The address moved the focus to this slide, which shouldn't leave a frame on paper.
+    await expect(open(page)).toHaveCSS('outline-style', 'none');
+    // Not 'screen', which the next sheet of paper would then use as well.
+    await page.emulateMedia({ media: null });
+    await expectOpen(page, id);
+  }
+});
+
+test('only the talk loads a script', () => {
+  const pages = readdirSync('dist', { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => file.endsWith('.html'));
+  expect(pages.length).toBeGreaterThan(10);
+  const withScript = pages.filter((file) => /<script|\.m?js\b/i.test(readFileSync(`dist/${file}`, 'utf8')));
+  expect(withScript).toEqual(['talks/architect-typist/index.html']);
+});

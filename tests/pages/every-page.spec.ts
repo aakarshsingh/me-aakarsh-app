@@ -52,7 +52,7 @@ test('a name in the links at the bottom never means two places', async ({ page }
   expect(bottom.filter((name) => projects.includes(name))).toEqual([]);
 });
 
-test('each project and the skills page has its own share image, and the other pages have one between them', async ({
+test("each project and the skills page has its own share image, a talk has its project's, and the other pages have one between them", async ({
   page,
 }) => {
   const images: Record<string, string | null> = {};
@@ -63,7 +63,9 @@ test('each project and the skills page has its own share image, and the other pa
   const own = paths.filter((path) => /^\/projects\/./.test(path) || path === '/skills/');
   expect(new Set(own.map((path) => images[path])).size).toBe(own.length);
   for (const path of own) expect(images[path]).not.toBe(images['/']);
-  for (const path of paths.filter((path) => !own.includes(path))) {
+  const talks = paths.filter((path) => path.startsWith('/talks/'));
+  for (const path of talks) expect(images[path]).toBe(images[path.replace('/talks/', '/projects/')]);
+  for (const path of paths.filter((path) => !own.includes(path) && !talks.includes(path))) {
     expect(images[path]).toBe(images['/']);
   }
 });
@@ -238,10 +240,16 @@ for (const path of paths) {
     });
 
     test('has the same text and links with JavaScript off', async ({ page, browser, baseURL }) => {
+      // With a script, a talk shows one slide at a time, so its slides are read whether
+      // they show or not. slides.spec.ts checks that they all show without one.
+      const isTalk = path.startsWith('/talks/');
       const read = async (from: Page) => {
         await from.goto(`${baseURL}${path}`);
         return {
-          text: await from.locator('body').innerText(),
+          text: isTalk
+            ? (await from.locator('body > header, .slide, body > footer').allTextContents()).join('\n')
+            : await from.locator('body').innerText(),
+          slides: await from.locator('.slide').evaluateAll((slides) => slides.map(({ id }) => id)),
           links: await from
             .locator('a')
             .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
@@ -253,6 +261,7 @@ for (const path of paths) {
       await context.close();
 
       expect(withoutScript.text).toMatch(/\S/);
+      expect(withoutScript.slides.length > 0).toBe(isTalk);
       expect(withoutScript).toEqual(withScript);
     });
 

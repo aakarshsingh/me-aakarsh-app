@@ -374,5 +374,10 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
     .highlight {
       break-inside: avoid;
     }
+
+    /* Small enough that the last sheet isn't left with one entry and the links. */
+    #projects {
+      --printed-picture: 4fr;
+    }
   }
 </style>
