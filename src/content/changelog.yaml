@@ -79,9 +79,9 @@
       text: A Java project at work, where I let Cline, a coding agent in VS Code, write the code. I jumped into building it too soon, before I understood the design or had any real control over what it was doing.
       source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23, and on 2026-12-28 for Cline
     - kind: work
-      label: Removed
-      text: All of the code from that project. The data model had become so complicated that I couldn't fix it by hand, so I started again.
-      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23
+      label: Changed
+      text: That project, which I restarted from scratch. The data model had become so complicated that I couldn't fix it by hand.
+      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23, and on 2026-12-30 for restarting it
     - kind: work
       label: Added
       text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I encoded the way that I work so that a coding agent can follow it. The whole story is in [How rebuilding a project shaped my AI philosophy](/work/rebuild/).

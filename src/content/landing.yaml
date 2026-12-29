@@ -71,8 +71,8 @@ landing:
     - project: qui7
     - project: architect-typist
       text:
-        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code. I wrote it after I let a coding agent start on a project too soon, and had to delete all of the code.
-        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 for the last sentence
+        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code. I wrote it after I let a coding agent start on a project too soon, and had to restart from scratch.
+        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 and 2026-12-30 for the last sentence
     - project: cluesday
       picture: ../assets/landing/cluesday.png
     - project: bill-splitter
@@ -95,7 +95,7 @@ landing:
       - period: "2025"
         starts: A Java project at work
       - period: "2025"
-        starts: All of the code from that project
+        starts: That project, which I restarted
       - period: "2025"
         starts: The same project again
       - period: "2025"

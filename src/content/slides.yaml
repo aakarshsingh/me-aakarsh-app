@@ -24,11 +24,11 @@ architect-typist:
       source: Aakarsh, 2026-12-28, for the paragraph, and bill splitter's pull request 4 and its commits of 2026-03-24 for the evening
 
     - id: why
-      heading: The code I had to delete
+      heading: The project I had to restart
       content:
-        - In 2025, I let a coding agent start on a Java project at work before I understood the design. The data model got so complicated that I couldn't fix it by hand, so I deleted all of the code and started again.
+        - In 2025, I let a coding agent start on a Java project at work before I understood the design. The data model got so complicated that I couldn't fix it by hand, so I restarted it from scratch.
         - Afterwards I wrote down the way I work, so that a coding agent could follow it. That became Architect-Typist, a set of instructions for AI coding tools.
-      source: The 2025 entries in changelog.yaml, Aakarsh, 2026-12-23, and Architect-Typist's project page for what it is
+      source: The 2025 entries in changelog.yaml, Aakarsh, 2026-12-23, and 2026-12-30 for restarting it, and Architect-Typist's project page for what it is
 
     - id: order
       heading: The order I work in
@@ -101,7 +101,7 @@ architect-typist:
       heading: What I learned
       content:
         - You cannot just rush into the development and then just think that some magic will happen.
-        - I found that out in 2025, when I deleted the code. The second time, I worked out the design first. The same agent built it, and the project went live as planned. I wrote Architect-Typist after that.
+        - I found that out in 2025, when I restarted that project. The second time, I worked out the design first. The same agent built it, and the project went live as planned. I wrote Architect-Typist after that.
         - I used to spend more of my time in the middle, on the implementation. Now I spend more of it before and after, on deliberate design and on testing.
         - There's more on [Architect-Typist's page](/projects/architect-typist/) and in the [full walkthrough](https://github.com/aakarshsingh/architect-typist/blob/main/docs/tech-talk/README.md).
-      source: Aakarsh, 2026-12-23 and 2026-12-29, and the 2025 entries in changelog.yaml
+      source: Aakarsh, 2026-12-23, 2026-12-29 and 2026-12-30, and the 2025 entries in changelog.yaml

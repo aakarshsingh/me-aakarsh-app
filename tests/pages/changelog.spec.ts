@@ -371,8 +371,8 @@ test.describe('with JavaScript off', () => {
         .evaluateAll((all) => [...new Set(all.map((element) => getComputedStyle(element).color))]);
     await page.goto('/');
     const home: Record<string, string[]> = {};
-    for (const label of ['Added', 'Fixed', 'Removed']) home[label] = await colours(label);
-    expect(new Set(Object.values(home).flat()).size).toBe(3);
+    for (const label of ['Added', 'Changed', 'Fixed', 'Removed']) home[label] = await colours(label);
+    expect(new Set(Object.values(home).flat()).size).toBe(4);
 
     for (const path of ['/changelog/', '/work/', '/beyond-work/', '/projects/qui7/']) {
       await page.emulateMedia({ media: 'screen' });

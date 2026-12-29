@@ -3,13 +3,13 @@
 # a fact comes from. It isn't shown on the page, but this file is public.
 order: 3
 title: How rebuilding a project shaped my AI philosophy
-description: How I let a coding agent start too soon, deleted all of the code, and what that taught me about using AI.
+description: How I let a coding agent start too soon, restarted from scratch, and what that taught me about using AI.
 when: Work, 2025
 story:
   # Under its title on the home page.
   short: The second time, I worked on the design before a coding agent wrote the code.
-  text: In 2025, I let Cline, a coding agent in VS Code, write the code for a Java project before I understood the design. The data model became so complicated that I couldn't fix it by hand, so I deleted all of the code. Then I built it again with the same agent, but this time I worked on the design first, and it went live as planned. I still work that way with coding agents.
-  source: The three entries about it in changelog.yaml, under 2025, and the planning skill in skills.yaml
+  text: In 2025, I let Cline, a coding agent in VS Code, write the code for a Java project before I understood the design. The data model became so complicated that I couldn't fix it by hand, so I restarted it from scratch with the same agent, but this time I worked on the design first, and it went live as planned. I still work that way with coding agents.
+  source: The three entries about it in changelog.yaml, under 2025, the planning skill in skills.yaml, and Aakarsh on 2026-12-30 for restarting it
 
 parts:
   - heading: What went wrong
