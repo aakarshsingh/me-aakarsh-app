@@ -41,7 +41,7 @@ describe('the project I restarted', () => {
     expect(end.reached.toSorted()).toEqual(['api', 'dtos', 'model']);
     for (const { id } of plans.restarted.rooms) {
       // Enough of it stays behind to see on the plan.
-      expect(end.left.filter(({ room }) => room === id).length, id).toBeGreaterThan(50);
+      expect(end.left.filter(({ room }) => room === id).length, id).toBeGreaterThan(25);
     }
   });
 

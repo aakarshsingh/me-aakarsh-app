@@ -125,7 +125,7 @@ describe('the code', () => {
       let state = begin('family', seed);
       for (const doorway of all) {
         state = finish(untilAsked(state).state);
-        expect(state.pieces.length).toBeGreaterThan(10);
+        expect(state.pieces.length).toBeGreaterThan(5);
         const room = plans.family.rooms.find(({ id }) => id === roomOf(doorway))!;
         for (const { x, y } of state.pieces) {
           expect(x > room.x && x < room.x + room.width && y > room.y && y < room.y + room.height).toBe(false);

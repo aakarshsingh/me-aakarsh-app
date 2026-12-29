@@ -264,13 +264,13 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
       context.drawImage(paper, 0, 0, width, height);
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.font = '600 13px ui-monospace, Consolas, Menlo, monospace';
+      context.font = `600 ${isTurned() ? 10 : 12}px ui-monospace, Consolas, Menlo, monospace`;
 
       context.fillStyle = ink;
       context.globalAlpha = 0.62;
       for (const each of left) {
         const { x, y } = place(each);
-        context.fillText(each.character, x, y);
+        context.fillText(each.text, x, y);
       }
       context.globalAlpha = 0.35;
       context.strokeStyle = ink;
@@ -286,7 +286,7 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
       context.globalAlpha = 1;
       for (const piece of pieces) {
         const { x, y } = place(piece);
-        context.fillText(piece.character, x, y);
+        context.fillText(piece.text, x, y);
       }
       for (const room of rooms) drawName(context, room);
       if (hasNumbers) drawNumbers(context, asked);

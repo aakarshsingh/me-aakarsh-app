@@ -6,9 +6,9 @@ import type { PlanName } from './plans.ts';
 import { asks, call, reply, start, STEP, type Request, type State } from './rules.ts';
 
 /** Seconds before each request, counted from the answer to the one before it. */
-const WAITS = [4, 3, 2.2, 1.6, 1.1, 0.8];
+const WAITS = [2, 1.75, 1.5, 1.25, 1, 0.78];
 /** And before the question at the end. */
-const LAST_WAIT = 3;
+const LAST_WAIT = 1.5;
 
 /** Sends code to the next doorway in line, if there's one left. */
 function goOn(state: State): State {

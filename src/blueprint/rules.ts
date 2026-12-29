@@ -3,7 +3,7 @@
 
 import { entrance, exit, plans, type Plan, type PlanName, type Room, type Side } from './plans.ts';
 
-/** One character of code on its way through the plan. */
+/** A bit of code on its way through the plan. */
 export interface Piece {
   x: number;
   y: number;
@@ -11,7 +11,7 @@ export interface Piece {
   speed: { x: number; y: number };
   /** Where it wanders towards. */
   angle: number;
-  character: string;
+  text: string;
   /** Rooms it still wants to see, the next one first. */
   visits: string[];
   /** The closed doorway that it goes to first, until the visitor has answered. */
@@ -23,11 +23,11 @@ export interface Piece {
   stayed: number;
 }
 
-/** A character that stays behind in a room, where a piece found its spot. */
+/** A bit of code that stays behind in a room, where a piece found its spot. */
 export interface Left {
   x: number;
   y: number;
-  character: string;
+  text: string;
   room: string;
 }
 
@@ -72,10 +72,10 @@ export interface State {
 /** Seconds in a step. It's fixed, so a slow screen shows the same run as a fast one. */
 export const STEP = 1 / 60;
 
-const PIECES = 110;
+const PIECES = 56;
 /** How many of them come for each request. */
-const GROUP = 18;
-const EACH_SECOND = 14;
+const GROUP = 9;
+const EACH_SECOND = 8;
 const SPEED = 0.2;
 /** How much of that is in a direction of its own. */
 const WANDER = 0.5;
@@ -83,7 +83,7 @@ const WANDER = 0.5;
 const SHAPE = 1.7;
 /** How far from a doorway a line still closes it, less than halfway to the next one. */
 const REACH = { x: 0.05, y: 0.07 };
-const CHARACTERS = '{}();=<>[]/*&|!?:.,+-01ifnx';
+const BITS = ['if (', 'else', 'null', 'return', '{ }', '=>', '();', 'new', 'int', 'for (', '&&', 'true', '[ ]', '!=', 'try {', 'void'];
 
 const COLUMNS = 150;
 const ROWS = 88;
@@ -348,7 +348,7 @@ function enter(state: State, map: Layout, random: () => number): Piece {
     y: entrance.y + (random() - 0.5) * 0.05,
     speed: { x: SPEED, y: 0 },
     angle: random() * 2 * Math.PI,
-    character: CHARACTERS[Math.floor(random() * CHARACTERS.length)],
+    text: BITS[Math.floor(random() * BITS.length)],
     // With requests, it only goes where it asks to.
     ...(request ? headingFor(request) : { visits: open }),
     spot: { x: 0.1 + random() * 0.8, y: 0.12 + random() * 0.76 },
@@ -432,12 +432,12 @@ export function step(state: State): State {
   pieces = pieces.filter((piece) => !isOut(piece));
 
   let { left, reached } = state;
-  for (const { x, y, character, stayed } of pieces) {
+  for (const { x, y, text, stayed } of pieces) {
     const room = roomAt(rooms, { x, y })?.id;
     if (!room) continue;
     if (!reached.includes(room)) reached = [...reached, room];
     // Once for each room, when it gets to its spot.
-    if (stayed === STEP) left = [...left, { x, y, character, room }];
+    if (stayed === STEP) left = [...left, { x, y, text, room }];
   }
 
   return {

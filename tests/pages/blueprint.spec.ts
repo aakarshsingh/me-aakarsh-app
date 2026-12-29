@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // Read from the content file, so changing a word can't break a test.
 const words = readFileSync('src/content/blueprint.yaml', 'utf8');
 const values = (field: string) =>
-  [...words.matchAll(new RegExp(`^[ -]+${field}: (.+?)\\s*$`, 'gm'))].map((match) => match[1]);
+  [...words.matchAll(new RegExp(`^[ -]+${field}: (.+?)\\s*$`, 'gm'))].map((match) => match[1].replace(/^"(.*)"$/, '$1'));
 const plain = (text: string) => text.replace(/^"|"$/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 const [title] = values('title');
 const headings = values('heading');
@@ -654,8 +654,10 @@ for (const [ending, answer, said, question] of [
     expect(await heard()).toEqual([say('onItsWay'), ...each, about(question, 6)]);
     expect(errors).toEqual([]);
 
+    // The two buttons are gone, and Tab goes on from the question.
+    await expect(answer(page)).toBeHidden();
+    await expect(now(page)).toBeFocused();
     await page.keyboard.press('Tab');
-    if (ending === 'allowed') await page.keyboard.press('Tab');
     await expect(current(page).locator('.next')).toBeFocused();
     await page.keyboard.press('Enter');
     await expectDrawing(page, 3);

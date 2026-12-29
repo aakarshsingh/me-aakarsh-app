@@ -208,13 +208,14 @@ function open(canvas: HTMLCanvasElement) {
     };
   }
 
-  /** The requests and the two buttons that answer them. The buttons stay where they are and
-      only work while something is asked, so that nobody loses their place. */
+  /** The requests and the two buttons that answer them. The buttons are only there from the
+      first request to the last, and only work while something is asked. */
   function letAnswer(requests: HTMLElement) {
     const words: Record<string, string> = JSON.parse(requests.dataset.words!);
-    const now = requests.querySelector('.now')!;
+    const now = requests.querySelector<HTMLElement>('.now')!;
     const send = requests.querySelector('.send')!;
-    const buttons = [...requests.querySelectorAll('.row button')];
+    const row = requests.querySelector('.row')!;
+    const buttons = [...row.querySelectorAll('button')];
     const numbers = doorways(plan);
     /** The doorway that the words on the page ask for, and whether the last question is there. */
     let shown: string | undefined;
@@ -234,7 +235,12 @@ function open(canvas: HTMLCanvasElement) {
         show();
       }
       const last = askWhy(state);
-      if (last && !isAtEnd) say(last.opened ? words.whyOpen : words.whyClosed, last.doorway);
+      if (last && !isAtEnd) {
+        say(last.opened ? words.whyOpen : words.whyClosed, last.doorway);
+        // The buttons go, so someone who was on one is on the question, and Tab goes on from there.
+        if (row.contains(document.activeElement)) now.focus({ preventScroll: true });
+        row.classList.remove('asking');
+      }
       isAtEnd = Boolean(last);
     }
 
@@ -259,6 +265,7 @@ function open(canvas: HTMLCanvasElement) {
       waiting = 0;
       send.textContent = words.again;
       now.textContent = words.onItsWay;
+      row.classList.add('asking');
       // On a phone, the buttons that answer can be below the screen.
       requests.scrollIntoView({ block: 'nearest' });
       hasMoved();
