@@ -1,0 +1,42 @@
+---
+// Three floor plans about working with a coding agent. The whole story is here as text,
+// so it can be read without a script.
+import { getEntry } from 'astro:content';
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+import '../styles/blueprint.css';
+
+const { title, description, opening, plans, signature } = (await getEntry('blueprint', 'blueprint'))!.data;
+const { sections } = (await getEntry('landing', 'landing'))!.data;
+---
+
+<Base title={title} description={description} wide>
+  <div class="blueprint">
+    {/* The first five lines across are the ones from How I work on the home page. */}
+    <div class="grid" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i>
+      <b></b>
+    </div>
+    <div class="inner">
+      <p class="back"><a href="/#how-i-work">{sections.howIWork}</a></p>
+      <h1>{title}</h1>
+      <div class="opening">
+        {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+      </div>
+      {
+        [...plans, signature].map(({ heading, paragraphs }) => (
+          <section>
+            <h2>{heading}</h2>
+            <div>
+              {paragraphs.map((text) => (
+                <p>
+                  <SiteLink text={text} />
+                </p>
+              ))}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</Base>

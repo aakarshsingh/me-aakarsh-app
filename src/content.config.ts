@@ -347,4 +347,28 @@ const slides = defineCollection({
   }),
 });
 
-export const collections = { changelog, site, projects, landing, beyondWork, deepDives, skills, slides };
+// The story on /blueprint/, and the link to it on the home page.
+const told = z.strictObject({ paragraphs, source: text });
+const blueprint = defineCollection({
+  loader: file('src/content/blueprint.yaml'),
+  schema: z.strictObject({
+    title: text,
+    description: text,
+    wayIn: linkedText,
+    opening: told,
+    plans: z.array(told.extend({ heading: text })).length(3),
+    signature: told.extend({ heading: text }),
+  }),
+});
+
+export const collections = {
+  changelog,
+  site,
+  projects,
+  landing,
+  beyondWork,
+  deepDives,
+  skills,
+  slides,
+  blueprint,
+};

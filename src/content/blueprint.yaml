@@ -1,0 +1,43 @@
+# The words on /blueprint/, and the link to it on the home page. Links are written as
+# [words](address). `source` says where a fact comes from. It isn't shown on the page,
+# but this file is public.
+
+blueprint:
+  title: Three floor plans for a coding agent
+  description: How I work with a coding agent, with three projects drawn as floor plans.
+
+  # Under How I work on the home page.
+  wayIn: I've also drawn this as [three floor plans](/blueprint/).
+
+  opening:
+    paragraphs:
+      - Before a coding agent starts on something, I work out what it should do and what it must leave alone. Here I've drawn that as a floor plan for each of three projects.
+      - The code comes in at one end of a plan and takes the shortest way to the other, where the finished software is. The rooms are parts of the project. A wall is a limit, and a doorway is a way past it.
+      - The projects are real. The rooms, and the code moving through them, are only a picture.
+    source: How changes get made in site.yaml, for the first sentence. The rest describes the plans
+
+  # In the order they're shown.
+  plans:
+    - heading: The project I deleted
+      paragraphs:
+        - In 2025, I let a coding agent start on a Java project at work before I understood the design. There are no limits on this plan, so the code goes into every room.
+        - The data model got so complicated that I couldn't fix it by hand, and I deleted all of the code. There's [more about that project](/work/rebuild/) on its own page.
+      source: The 2025 entries in changelog.yaml, and the second slide in slides.yaml
+    - heading: The live quiz
+      paragraphs:
+        - "[QUI7](/projects/qui7/) is a live quiz that I built and host. My own screen has the answers on it, and the teams mustn't see them until it's time."
+        - On this plan the answers have a room of their own, and I close every doorway into it. The code goes around, and none of it gets to the answers. If I left one doorway open, it would go in there.
+        - In the real quiz, the teams look at a second screen, and the server doesn't send it an answer until it's time to show it.
+      source: The intro and the decision in qui7.md
+    - heading: The family tree
+      paragraphs:
+        - "[Vanshavali](/projects/vanshavali/) is an app for our family tree. Anyone who opens it can see people's names. Birth years stay hidden unless I turn them on, and private notes are meant to stay hidden too."
+        - On this plan the doors start closed, and the code asks to have them opened, one at a time. Each request comes sooner than the last. At the end, the plan picks a door that was opened and asks why. If none were opened, it asks about one that stayed closed.
+        - The real app had a way around its doors. Private notes were hidden in the tree, but they showed up in the public list of changes. I found that by testing it, and I've fixed it since.
+      source: The decision, what broke and the summary in vanshavali.md
+
+  signature:
+    heading: The signature
+    paragraphs:
+      - The last plan has a box for a signature. A coding agent types most of the code now, but if something goes wrong with it, that's my mistake. So I'm the one who signs.
+    source: How changes get made in site.yaml

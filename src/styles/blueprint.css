@@ -1,0 +1,260 @@
+/* Only for /blueprint/, which is the one page on blue paper. On paper of the visitor's
+   own it prints like the others. */
+
+/* `html` makes these stronger than the colours in base.css. */
+@media screen {
+  html:root {
+    color-scheme: dark;
+    --ink: #eef4f1;
+    --heading: #fff;
+    --quiet: #d6e3e8;
+    --line: #eef4f14d;
+    --link: #c9e5ff;
+    --visited: #e8dbfa;
+    --blue: #0d3a5c;
+    /* The lines of the grid. Text has to pass WCAG AA even where they cross, which
+       blueprint.spec.ts checks. */
+    --faint: #eef4f10a;
+    --strong: #eef4f117;
+    --square: 8rem;
+  }
+
+  html body {
+    background: var(--blue);
+  }
+
+  html:root .skip {
+    background: #08283f;
+  }
+
+  .blueprint {
+    position: relative;
+    padding: clamp(1.75rem, 7vh, 5rem) 0 3rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .blueprint > .inner {
+    position: relative;
+  }
+
+  .grid,
+  .grid b {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .grid {
+    --small: calc(var(--square) / 5);
+    background:
+      /* The strong lines across that come after the first five. */
+      linear-gradient(var(--strong) 1px, transparent 1px) 0 calc(var(--square) * 6) / 100% var(--square),
+      linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 100% var(--small),
+      linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / var(--small) 100%;
+  }
+
+  .grid i {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--strong);
+  }
+
+  .grid i:nth-of-type(1) {
+    top: var(--square);
+  }
+
+  .grid i:nth-of-type(2) {
+    top: calc(var(--square) * 2);
+  }
+
+  .grid i:nth-of-type(3) {
+    top: calc(var(--square) * 3);
+  }
+
+  .grid i:nth-of-type(4) {
+    top: calc(var(--square) * 4);
+  }
+
+  .grid i:nth-of-type(5) {
+    top: calc(var(--square) * 5);
+  }
+
+  .grid b {
+    background: linear-gradient(90deg, var(--strong) 1px, transparent 1px) 0 0 / var(--square) 100%;
+  }
+}
+
+@media print {
+  .grid {
+    display: none;
+  }
+}
+
+.blueprint .back a {
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+
+.blueprint .opening > :first-child {
+  font-size: 1.375rem;
+  line-height: 1.45;
+}
+
+.blueprint section {
+  margin-top: 2.5rem;
+}
+
+.blueprint h2 {
+  margin-bottom: 0.75rem;
+}
+
+.blueprint section p:last-child {
+  margin-bottom: 0;
+}
+
+/* With room, the headings are on the left, as on the other pages with a story. */
+@media screen {
+  @container (min-width: 38em) {
+    .blueprint section {
+      display: grid;
+      grid-template-columns: var(--year) minmax(0, 1fr);
+      margin-top: 3rem;
+    }
+
+    .blueprint h2 {
+      padding-right: 1.5rem;
+      font-size: 1.375rem;
+    }
+  }
+}
+
+/* A little closer, so that it fits one sheet. */
+@media print {
+  .blueprint .opening > :first-child {
+    font-size: 1.125rem;
+  }
+
+  .blueprint section {
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+
+  .blueprint h2 {
+    margin-bottom: 0.4rem;
+  }
+
+  .blueprint p {
+    max-width: none;
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Coming from the home page, the lines of How I work move apart into the grid while the
+   paper is still pale. Then it turns blue. src/pages/index.astro has the way back. Only
+   these two pages allow a transition, so no other page moves. A browser without them
+   opens the page as usual. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  /* Not called root, so that the home page can tell it from a page of its own. */
+  html:root {
+    view-transition-name: blueprint;
+  }
+
+  .grid i:nth-of-type(1) {
+    view-transition-name: line-1;
+  }
+
+  .grid i:nth-of-type(2) {
+    view-transition-name: line-2;
+  }
+
+  .grid i:nth-of-type(3) {
+    view-transition-name: line-3;
+  }
+
+  .grid i:nth-of-type(4) {
+    view-transition-name: line-4;
+  }
+
+  .grid i:nth-of-type(5) {
+    view-transition-name: line-5;
+  }
+
+  .grid b {
+    view-transition-name: verticals;
+  }
+
+  ::view-transition {
+    background: var(--paper);
+    /* So that a visitor doesn't have to wait for it. */
+    pointer-events: none;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: 0.65s;
+    animation-timing-function: ease-in-out;
+  }
+
+  /* The page that's arriving would otherwise cover the lines. */
+  ::view-transition-group(root),
+  ::view-transition-group(blueprint) {
+    z-index: -1;
+  }
+
+  ::view-transition-old(*) {
+    animation: fade-away 0.65s both;
+  }
+
+  ::view-transition-old(root) {
+    animation-duration: 0.35s;
+  }
+
+  /* Dark lines on pale paper, and white ones once it's blue. Each shadow lies exactly
+     under its line, which makes the line stronger. */
+  ::view-transition-new(*) {
+    animation: from-ink 0.55s 0.55s both;
+  }
+
+  ::view-transition-new(verticals) {
+    animation:
+      draw-down 0.5s 0.2s ease-in-out both,
+      from-ink 0.55s 0.55s both;
+  }
+
+  ::view-transition-new(blueprint) {
+    animation: develop 0.55s 0.55s both;
+  }
+
+  @keyframes fade-away {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes develop {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes from-ink {
+    from {
+      filter: brightness(0) drop-shadow(0 0 0 #000) drop-shadow(0 0 0 #000);
+    }
+  }
+
+  /* Only as far as the screen, because the page can be much longer. */
+  @keyframes draw-down {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+
+    to {
+      clip-path: inset(0 0 calc(100% - 100vh));
+    }
+  }
+}
