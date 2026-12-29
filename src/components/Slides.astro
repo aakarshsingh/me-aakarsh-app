@@ -395,7 +395,8 @@ const slides = await Promise.all(
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      gap: var(--gap);
+      /* The space between the sheets grows with the screen, and this one mustn't. */
+      gap: min(var(--gap), 1.5rem);
     }
 
     /* Very large text on the smallest phones doesn't fit on one line. */

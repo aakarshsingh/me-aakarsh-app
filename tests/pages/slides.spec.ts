@@ -189,6 +189,38 @@ test('a mark can be clicked only where each has enough room', async ({ page, isM
   }
 });
 
+test('the bar lines up with the sheet on a wide screen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'sets its own sizes, so once is enough');
+  for (const [width, height] of [
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(talk);
+    await page.evaluate(() => document.fonts.ready);
+    const all = await ids(page);
+    // Back is missing on the first slide and Next on the last, but both keep their place.
+    for (const id of [all[0], all[5], all.at(-1)!]) {
+      await page.goto(`${talk}#${id}`);
+      await expectOpen(page, id);
+      const off = await open(page).evaluate((slide) => {
+        const edges = (name: string) => document.querySelector(name)!.getBoundingClientRect();
+        const middle = ({ left, right }: DOMRect) => (left + right) / 2;
+        const sheet = slide.getBoundingClientRect();
+        return {
+          back: edges('.back').left - sheet.left,
+          count: middle(edges('.where')) - middle(sheet),
+          marks: middle(edges('.marks')) - middle(sheet),
+          next: edges('.next').right - sheet.right,
+        };
+      });
+      for (const [part, pixels] of Object.entries(off)) {
+        expect.soft(Math.abs(pixels), `${part} on ${id} at ${width}x${height}`).toBeLessThanOrEqual(1);
+      }
+    }
+  }
+});
+
 test('moves when a mouse drags or flicks it, one slide at a time', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a mouse');
   await page.goto(`${talk}#needs`);
