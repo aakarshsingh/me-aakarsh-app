@@ -1,0 +1,133 @@
+# The words on /blueprint/, and the link to it on the home page. Links are written as
+# [words](address). `source` says where a fact comes from. It isn't shown on the page,
+# but this file is public.
+
+blueprint:
+  title: Three floor plans
+  # Beside the title.
+  label: Experimental
+  description: Floor plans of three projects that I've worked on with a coding agent.
+
+  # Under How I work on the home page.
+  wayIn: I also drew [floor plans](/blueprint/) of three projects. It's an experiment, to show my thinking.
+
+  opening:
+    paragraphs:
+      - This is an experiment, just to show my thinking when I work with a coding agent. Each drawing is a floor plan of one of my projects. The rooms are parts of the project. If a door is open, the agent may go in and touch whatever is in that room, and that could mean changing it or writing something new.
+    source: How changes get made in site.yaml. The second sentence describes the plans, and Aakarsh on 2026-12-30 for the wording
+
+  # Around the drawings, which need a script.
+  drawings:
+    asText: Read it as text
+    asDrawing: See the drawing
+    # The two ends of every plan.
+    entrance: Agent
+    exit: Done
+    # Around a plan whose doors the visitor can close. In {doorways} and {rooms}, the
+    # script writes a list, such as "1, 2 and 3" or "the questions and the scores".
+    limits:
+      send: Send the agent in
+      again: Send it in again
+      undo: Undo
+      # Before the number of a door, on its own button.
+      close: Close
+      open: Open
+      into: Doors to {room}
+      # Shown under the plan after a change, and said by a screen reader.
+      allOpen: All of the doors are open.
+      oneClosed: Door {doorways} is closed.
+      manyClosed: Doors {doorways} are closed.
+      missed: That line didn't cross a door.
+      onItsWay: The agent is on its way.
+      wentInto: The agent went into {rooms}.
+      wentAround: The agent went around all of the rooms.
+    # Around a plan where the agent asks for doors. The script writes the number of the door
+    # and the room that it leads to. The buttons to start it are the ones above.
+    requests:
+      allClosed: All of the doors are closed.
+      ask: Can I go through door {number}, to {room}?
+      allow: Open it
+      refuse: Keep it closed
+      allowed: Door {number} is open.
+      refused: Door {number} stays closed.
+      # Once at the end, about one door.
+      whyOpen: "One to think about: why did you open door {number}, to {room}?"
+      whyClosed: "One to think about: why did you keep door {number}, to {room}, closed?"
+
+  # In the order they're shown. A plan with a drawing has its rooms in src/blueprint/plans.ts.
+  # `how` is what to do, and takes the place of the second paragraph with the drawing.
+  plans:
+    - heading: The project I restarted
+      drawing:
+        plan: restarted
+        # For people who can't see it.
+        alt: A floor plan with three rooms, called the data model, the DTOs and the API. All of the doors are open. The agent goes into every room and fills it with code.
+        rooms:
+          model: The data model
+          dtos: The DTOs
+          api: The API
+        next: Go to the live quiz
+      paragraphs:
+        - In 2025 I let a coding agent start on a Java project at work. I'd jumped in too soon, without understanding the design and without any sort of controls. So all of the doors are open, and the agent could touch everything.
+        - I don't think I noticed at first. By the time I did, the data model was severely complicated and the code felt alien to the repo. I tried to fix it by hand, couldn't, and restarted it from scratch. Annoying. [How I rebuilt it](/work/rebuild/)
+      source: The 2025 entries in changelog.yaml, the second slide in slides.yaml, deep-dives/rebuild.md, and Aakarsh on 2026-12-23 and on 2026-12-30 for restarting it
+    - heading: The live quiz
+      drawing:
+        plan: quiz
+        alt: A floor plan with three rooms, called the answers, the questions and the scores. Doors 1, 2 and 3 lead to the answers, 4 and 5 to the questions, and 6 and 7 to the scores. The agent goes into any room with an open door.
+        rooms:
+          answers: The answers
+          questions: The questions
+          scores: The scores
+        how: Keep the agent away from those. Draw a line across a door to close it, or use the buttons below. Miss one and it's in. Then send the agent in.
+        limits:
+          # Added to where the agent went, when it didn't go into this room.
+          room: answers
+          keptOut: It didn't get to the answers.
+        next: Go to the family tree
+      paragraphs:
+        - I host quizzes on [QUI7](/projects/qui7/), with all the answers on my own screen.
+        - There are three doors to the answers here, and I close all of them. Miss one and the agent is in. The other two rooms can stay open.
+        - In the app, the teams have their own screen, and the answers aren't sent to it until it's time. I did so many test sessions of this app on my own.
+      source: The intro and the decision in qui7.md, and Aakarsh on 2026-12-23 for the test sessions
+    - heading: The family tree
+      drawing:
+        plan: family
+        alt: A floor plan with three rooms, called the names, the birth years and the private notes. Doors 1 and 2 lead to the names, 3 and 4 to the birth years, and 5 and 6 to the private notes. They all start closed, and the agent stops in front of one to ask for it.
+        rooms:
+          names: The names
+          years: The birth years
+          notes: The private notes
+        how: This time the doors are closed and the agent has to ask you. Send it in when you're ready. It'll wait for each answer.
+        next: Go to the signature
+      paragraphs:
+        - "[Vanshavali](/projects/vanshavali/) is our family tree, with real people in it. Anyone can see the names. Birth years stay hidden unless I turn them on."
+        - The doors start closed on this one. The agent keeps asking to be let in, a bit sooner every time, and whoever is playing says yes or no. Then it picks a door they opened and asks why. If they didn't open any, it asks about one they kept closed.
+        - While I was testing the app, I found private notes in its public list of changes. The tree had been hiding them all along. Fixed now.
+      source: The decision, what broke and the summary in vanshavali.md
+
+  signature:
+    heading: The signature
+    # What to do, in place of the second paragraph with the drawings.
+    how: You decided on these doors, so this one is yours to sign. Sign in the box, or press the button for an X. You'll get a changelog entry with the doors you opened and closed. I don't save any of it.
+    cross: Sign with an X
+    # For people who can't see the box.
+    box: The box to sign
+    empty: The box is empty.
+    # The visitor's own entry, under the date. In {doors}, the script writes a list of
+    # doors with the room that they lead to.
+    entry:
+      closed: Closed
+      opened: Opened
+      keptClosed: Kept closed
+      one: door {doorways} to {room}
+      many: doors {doorways} to {room}
+      some: "{doors} in {plan}."
+      all: All of the doors in {plan}.
+      none: None of the doors in {plan}.
+    # The last one comes after the entry.
+    paragraphs:
+      - I'm responsible for what an agent does on my projects, as if I'd typed it myself.
+      - Whoever is playing signs at the end, and gets a changelog entry with the doors they opened and closed.
+      - There are [slides](/talks/architect-typist/) too, about how I work with a coding agent, with my bill splitter as the example.
+    source: How changes get made in site.yaml, and the description of the slides in slides.yaml. The rest describes this page

@@ -12,7 +12,7 @@ picture:
   src: ../../assets/projects/qui7.png
   phone: ../../assets/projects/qui7-phone.png
   alt: A quiz screen in the colours of a cricket scoreboard. The question asks for made-up railway stations with the longest names. Seven of the eleven answers have been turned over, and three are lit in yellow with a team's name. Four teams are listed beside them with their runs.
-  caption: This is the shared screen while the answers are being turned over. The stations and the teams are made up.
+  caption: The shared screen, while the answers are being turned over. I made up the stations and the teams.
 
 audience:
   - It's for me, when I'm running a quiz, and for up to five teams. It works over a video call or with everyone in the same room.
@@ -41,19 +41,19 @@ changelog:
   - title: 21 December 2026
     entries:
       - label: Fixed
-        text: The answer box, which was [auto-completing what I typed](https://github.com/aakarshsingh/qui7/pull/15) into similar answers that I didn't want.
-        source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it and when
+        text: The answer box was [auto-completing what I typed](https://github.com/aakarshsingh/qui7/pull/15) into answers that I didn't want.
+        source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it and when, and Aakarsh on 2026-12-30 for the wording
       - label: Changed
-        text: The colour of the badge for a team that can still ask for a review, which went from white to green. A review stops one answer from losing runs. When the badge was white, the room thought that the team had just asked for one.
-        source: https://github.com/aakarshsingh/qui7/pull/15
+        text: The badge for a team that can still ask for a review is green now, not white. A review stops one answer from losing runs. When it was white, the room thought that the team had just asked for one.
+        source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-30 for the wording
   - title: 15 December 2026
     entries:
       - label: Fixed
-        text: The sound of the crowd gasping, which [didn't sound right](https://github.com/aakarshsingh/qui7/pull/13). I replaced it with a different sound.
-        source: https://github.com/aakarshsingh/qui7/pull/13
+        text: The gasp from the crowd [didn't sound like a gasp](https://github.com/aakarshsingh/qui7/pull/13), so I replaced it.
+        source: https://github.com/aakarshsingh/qui7/pull/13, and Aakarsh on 2026-12-30 for the wording
       - label: Changed
-        text: The murmur of the crowd, which now plays only while the clock is running.
-        source: https://github.com/aakarshsingh/qui7/pull/13
+        text: The murmur of the crowd only plays while the clock is running.
+        source: https://github.com/aakarshsingh/qui7/pull/13, and Aakarsh on 2026-12-30 for the wording
   - title: 13 December 2026
     entries:
       - label: Added

@@ -28,7 +28,7 @@ audience:
   - Anyone else who likes to work that way can use it too.
 
 decision:
-  - The coding agent is told to wait until the plan is finished, because I once let one start too soon and had to delete all of the code. The plan says at the top whether it's still a draft, and the agent is told to stop if it is.
+  - The coding agent is told to wait until the plan is finished, because I once let one start too soon and had to restart from scratch. The plan says at the top whether it's still a draft, and the agent is told to stop if it is.
 
 broke:
   - In December, one of the models I test with reported that the tests hadn't run, but it put that under a heading that said READY. My new instructions gave it no other heading to use, so I added BLOCKED as well.

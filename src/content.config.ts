@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { plans, type PlanName } from './blueprint/plans.ts';
 import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
@@ -347,4 +348,105 @@ const slides = defineCollection({
   }),
 });
 
-export const collections = { changelog, site, projects, landing, beyondWork, deepDives, skills, slides };
+// The story on /blueprint/, and the link to it on the home page.
+const told = z.strictObject({ paragraphs, source: text });
+/** Words with places for what the script fills in. */
+const withPlaces = (...places: string[]) =>
+  text.refine((words) => places.every((place) => words.split(`{${place}}`).length === 2), {
+    error: `This needs ${places.map((place) => `{${place}}`).join(' and ')} in it once`,
+  });
+const floorPlan = z
+  .strictObject({
+    plan: z.enum(Object.keys(plans) as PlanName[]),
+    alt: text,
+    // What each room is called, by its id in src/blueprint/plans.ts.
+    rooms: z.record(z.string(), text),
+    // What the visitor does, when it isn't only watching.
+    how: text.optional(),
+    // Only when the visitor can close its doorways.
+    limits: z.strictObject({ room: text, keptOut: text }).optional(),
+    // The button that leaves this plan.
+    next: text,
+  })
+  .refine(
+    ({ plan, rooms }) =>
+      Object.keys(rooms).toSorted().join() === plans[plan].rooms.map(({ id }) => id).toSorted().join(),
+    { path: ['rooms'], error: 'These have to be the rooms of the plan in src/blueprint/plans.ts' },
+  )
+  .refine(({ rooms, limits }) => !limits || limits.room in rooms, {
+    path: ['limits', 'room'],
+    error: 'This has to be one of the rooms of the plan',
+  });
+const blueprint = defineCollection({
+  loader: file('src/content/blueprint.yaml'),
+  schema: z.strictObject({
+    title: text,
+    label: text,
+    description: text,
+    wayIn: linkedText,
+    opening: told,
+    drawings: z.strictObject({
+      asText: text,
+      asDrawing: text,
+      entrance: text,
+      exit: text,
+      limits: z.strictObject({
+        send: text,
+        again: text,
+        undo: text,
+        close: text,
+        open: text,
+        into: withPlaces('room'),
+        allOpen: text,
+        oneClosed: withPlaces('doorways'),
+        manyClosed: withPlaces('doorways'),
+        missed: text,
+        onItsWay: text,
+        wentInto: withPlaces('rooms'),
+        wentAround: text,
+      }),
+      requests: z.strictObject({
+        allClosed: text,
+        ask: withPlaces('number', 'room'),
+        allow: text,
+        refuse: text,
+        allowed: withPlaces('number'),
+        refused: withPlaces('number'),
+        whyOpen: withPlaces('number', 'room'),
+        whyClosed: withPlaces('number', 'room'),
+      }),
+    }),
+    plans: z.array(told.extend({ heading: text, drawing: floorPlan.optional() })).length(3),
+    signature: told.extend({
+      heading: text,
+      how: text,
+      cross: text,
+      box: text,
+      empty: text,
+      entry: z.strictObject({
+        closed: text,
+        opened: text,
+        keptClosed: text,
+        one: withPlaces('doorways', 'room'),
+        many: withPlaces('doorways', 'room'),
+        some: withPlaces('doors', 'plan'),
+        all: withPlaces('plan'),
+        none: withPlaces('plan'),
+      }),
+      // What the box is for, what the text says of the entry, and what comes after it.
+      paragraphs: z.array(linkedText).length(3),
+    }),
+  }),
+});
+
+export const collections = {
+  changelog,
+  site,
+  projects,
+  landing,
+  beyondWork,
+  deepDives,
+  skills,
+  slides,
+  blueprint,
+};

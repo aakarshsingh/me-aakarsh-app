@@ -18,6 +18,7 @@ const parts = [
   { id: 'work', href: '/work/', ...now.work },
   { id: 'beyond-work', href: '/beyond-work/', ...now.beyondWork },
 ];
+const { wayIn } = (await getEntry('blueprint', 'blueprint'))!.data;
 const periods = selectPeriods(await getCollection('changelog'));
 
 // The last paragraph is about the changelog, so it goes with that section.
@@ -129,11 +130,12 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
   <section id="how-i-work">
     <div class="inner two">
       <div>
-        <div class="head"><h2>{sections.howIWork}</h2></div>
+        <div class="head"><i></i><i></i><h2>{sections.howIWork}</h2></div>
         {howChangesGetMade.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+        <p class="way-in on-screen"><i></i><SiteLink text={wayIn} /></p>
       </div>
       <div>
-        <div class="head"><h2>{knownIssues.heading}</h2></div>
+        <div class="head"><i></i><i></i><h2>{knownIssues.heading}</h2></div>
         <ul class="issues">
           {knownIssues.items.map((text) => <li><SiteLink text={text} /></li>)}
         </ul>
@@ -264,6 +266,42 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
   /* Known issues has its own heading, so it's as far away as the next section. */
   #how-i-work .two {
     row-gap: 3rem;
+  }
+
+  /* The lines of this section are drawn on their own, so that they can move to the grid
+     on /blueprint/. Each heading's double line is two of them. */
+  #how-i-work .head,
+  .way-in {
+    position: relative;
+  }
+
+  #how-i-work .head {
+    border-top-color: transparent;
+  }
+
+  #how-i-work i {
+    position: absolute;
+    top: -4px;
+    right: 0;
+    left: 0;
+    height: 4px;
+    border-top: 1px solid var(--heading);
+  }
+
+  #how-i-work i + i {
+    border-top: 0;
+    border-bottom: 1px solid var(--heading);
+  }
+
+  #how-i-work .way-in i {
+    top: 0;
+    height: 1px;
+    border-color: var(--line);
+  }
+
+  .way-in {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
   }
 
   /* The date goes with the heading, not across from it like a link. */
@@ -401,9 +439,121 @@ const entries = landing.changelog.entries.map(({ period, starts }) => {
       display: none;
     }
 
+    /* So the words above it are last in their column, without a margin. */
+    p:has(+ .way-in) {
+      margin-bottom: 0;
+    }
+
     /* Small enough that the last sheet isn't left with one entry and the links. */
     #projects {
       --printed-picture: 4fr;
+    }
+  }
+</style>
+
+{/* The way back from /blueprint/. src/styles/blueprint.css has the way there. */}
+<style is:global>
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+
+    #how-i-work .two > :first-child .head i {
+      view-transition-name: line-1;
+    }
+
+    #how-i-work .two > :first-child .head i + i {
+      view-transition-name: line-2;
+    }
+
+    #how-i-work .way-in i {
+      view-transition-name: line-3;
+    }
+
+    #how-i-work .two > :last-child .head i {
+      view-transition-name: line-4;
+    }
+
+    #how-i-work .two > :last-child .head i + i {
+      view-transition-name: line-5;
+    }
+
+    /* The blueprint fades back to pale paper, its lines return to this page, and then the
+       words appear. */
+    ::view-transition {
+      background: var(--paper);
+      pointer-events: none;
+    }
+
+    ::view-transition-group(*) {
+      animation-duration: 0.65s;
+      animation-delay: 0.35s;
+      animation-timing-function: ease-in-out;
+      animation-fill-mode: both;
+    }
+
+    /* The page that's arriving would otherwise cover the lines. */
+    ::view-transition-group(root),
+    ::view-transition-group(blueprint) {
+      z-index: -1;
+    }
+
+    ::view-transition-old(*) {
+      animation:
+        to-ink 0.5s both,
+        fade-away 0.35s 0.75s both;
+    }
+
+    ::view-transition-new(*) {
+      animation: appear 0.35s 0.75s both;
+    }
+
+    ::view-transition-old(verticals) {
+      animation:
+        to-ink 0.5s both,
+        draw-up 0.5s 0.4s ease-in-out both;
+    }
+
+    ::view-transition-old(blueprint) {
+      animation: fade-away 0.5s both;
+    }
+
+    /* From this page to itself, such as with the link at the top, nothing changes. */
+    ::view-transition-old(root) {
+      animation: none;
+      opacity: 0;
+    }
+
+    ::view-transition-new(root):not(:only-child) {
+      animation: none;
+    }
+
+    @keyframes to-ink {
+      to {
+        filter: brightness(0) drop-shadow(0 0 0 #000) drop-shadow(0 0 0 #000);
+      }
+    }
+
+    @keyframes draw-up {
+      from {
+        clip-path: inset(0 0 calc(100% - 100vh));
+      }
+
+      to {
+        clip-path: inset(0 0 100%);
+      }
+    }
+
+    @keyframes fade-away {
+      to {
+        opacity: 0;
+      }
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
     }
   }
 </style>

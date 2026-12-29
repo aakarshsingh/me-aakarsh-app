@@ -7,9 +7,9 @@ description: How we moved 100+ services from Java 8 to Java 17.
 when: Work, 2025
 story:
   # Under its title on the home page.
-  short: Some of our other software couldn't make the same move, because it ran on computers that we don't control.
-  text: In 2025, we moved 100+ services from Java 8 to Java 17. Some of our other software couldn't make the same move, because it ran on computers that we don't control. I worked out a lot of the strategy and did a lot of the upgrading too. The upgrades since then have been easier because of it.
-  source: The upgrade in changelog.yaml, under 2025, and Aakarsh on 2026-12-29
+  short: It cleared about half of the known security issues.
+  text: In 2025, we moved 100+ services from Java 8 to Java 17. Maintenance was getting really hard. Security findings kept increasing, the fixes only came for the latest versions, and the older Java and Spring Boot 2 limited a lot of our technical decisions. I worked out a lot of the strategy and did a lot of the upgrading too. The upgrade cleared about half of the known security issues.
+  source: The upgrade in changelog.yaml, under 2025, and Aakarsh on 2026-12-29, and Aakarsh on 2026-12-30 for the wording
 
 drawing:
   kind: lanes
@@ -24,9 +24,9 @@ drawing:
 parts:
   - heading: What had to change
     paragraphs:
-      - Java 8 came out in 2014, and 100+ of our services were still on it. We were also moving to version 3 of Spring Boot, a popular framework for building services in Java, and that needs Java 17 or newer.
+      - Java 8 came out in 2014, and 100+ of our services were still on it. We were also moving to Spring Boot 3, and that needs Java 17 or newer.
       - Spring Boot 3 also meant using new names. Many of the standard packages that Java services use had been renamed from javax to jakarta, and code that looks for one name doesn't recognise the other.
-    source: The upgrade in changelog.yaml, Oracle's dates for Java, and the release notes of Spring Boot 3.0 and Jakarta EE 9
+    source: The upgrade in changelog.yaml, Oracle's dates for Java, and the release notes of Spring Boot 3.0 and Jakarta EE 9, and Aakarsh on 2026-12-30 for the wording
   - heading: How we planned it
     paragraphs:
       - We started with a few small proofs of concept, and then I came up with three lanes. Services in the first lane moved to Java 17. The second was for client software, which mostly ran on computers that we don't control, so it stayed on Java 8. The third was a hybrid, only for the frameworks that were needed on both sides.
@@ -43,6 +43,6 @@ parts:
     source: Aakarsh on 2026-12-29
   - heading: How it turned out
     paragraphs:
-      - Going from Java 8 to 17, and from Spring Boot 2 to 3, was the hard jump. All of the services are already on Spring Boot 4, and Java 25 is planned. New versions of Java also come out more often now, so the next jumps should be smaller and easier.
-    source: Aakarsh on 2026-12-29
+      - Going from Java 8 to 17, and from Spring Boot 2 to 3, was the hard jump. All of the services are already on Spring Boot 4, and Java 25 is planned.
+    source: Aakarsh on 2026-12-29, and Aakarsh on 2026-12-30 for the wording
 ---

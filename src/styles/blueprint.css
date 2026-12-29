@@ -1,0 +1,568 @@
+/* Only for /blueprint/, which is the one page on blue paper. On paper of the visitor's
+   own it prints like the others. */
+
+/* `html` makes these stronger than the colours in base.css. */
+@media screen {
+  html:root {
+    color-scheme: dark;
+    --ink: #eef4f1;
+    --heading: #fff;
+    --quiet: #d6e3e8;
+    --line: #eef4f14d;
+    --link: #c9e5ff;
+    --visited: #e8dbfa;
+    --blue: #0d3a5c;
+    /* The lines of the grid. Text has to pass WCAG AA even where they cross, which
+       blueprint.spec.ts checks. */
+    --faint: #eef4f10a;
+    --strong: #eef4f117;
+    --square: 8rem;
+  }
+
+  html body {
+    background: var(--blue);
+  }
+
+  html:root .skip {
+    background: #08283f;
+  }
+
+  .blueprint {
+    position: relative;
+    padding: clamp(1.75rem, 7vh, 5rem) 0 3rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .blueprint > .inner {
+    position: relative;
+  }
+
+  .grid,
+  .grid b {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .grid {
+    --small: calc(var(--square) / 5);
+    background:
+      /* The strong lines across that come after the first five. */
+      linear-gradient(var(--strong) 1px, transparent 1px) 0 calc(var(--square) * 6) / 100% var(--square),
+      linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 100% var(--small),
+      linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / var(--small) 100%;
+  }
+
+  .grid i {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--strong);
+  }
+
+  .grid i:nth-of-type(1) {
+    top: var(--square);
+  }
+
+  .grid i:nth-of-type(2) {
+    top: calc(var(--square) * 2);
+  }
+
+  .grid i:nth-of-type(3) {
+    top: calc(var(--square) * 3);
+  }
+
+  .grid i:nth-of-type(4) {
+    top: calc(var(--square) * 4);
+  }
+
+  .grid i:nth-of-type(5) {
+    top: calc(var(--square) * 5);
+  }
+
+  .grid b {
+    background: linear-gradient(90deg, var(--strong) 1px, transparent 1px) 0 0 / var(--square) 100%;
+  }
+}
+
+/* Only for the drawings, which need a script and a screen. */
+.blueprint .on-screen {
+  display: none;
+}
+
+@media print {
+  .grid {
+    display: none;
+  }
+}
+
+.blueprint .back a {
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+
+.blueprint .experimental {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  padding: 0 0.625rem;
+  border: 1px dashed;
+}
+
+.blueprint .opening > :first-child {
+  font-size: 1.375rem;
+  line-height: 1.45;
+}
+
+.blueprint section {
+  margin-top: 2.5rem;
+}
+
+.blueprint h2 {
+  margin-bottom: 0.75rem;
+}
+
+.blueprint section p:last-of-type {
+  margin-bottom: 0;
+}
+
+/* The box to sign, and the visitor's own entry. A signed one stays with the text and on paper. */
+.blueprint .sign {
+  display: none;
+  margin-bottom: 0.875rem;
+}
+
+.blueprint .sign.signed {
+  display: block;
+}
+
+.blueprint .sign svg {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  border: 1px solid var(--quiet);
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blueprint .rule {
+  opacity: 0.5;
+  stroke-width: 0.75;
+}
+
+.blueprint .ink {
+  stroke-width: 2;
+}
+
+/* Like a year on the changelog, in Changelog.astro. */
+.blueprint .entry {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  padding: 1.25rem 0 1.3125rem;
+  border-block: 1px solid var(--line);
+}
+
+.blueprint .entry ul {
+  display: grid;
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blueprint .entry li {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.blueprint .label {
+  flex: 0 0 7.4rem;
+  font-weight: 600;
+}
+
+.blueprint .label + span {
+  flex: 1 1 10rem;
+  min-width: 0;
+  max-width: 38em;
+}
+
+@media (max-width: 35em) {
+  .blueprint .entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+
+/* With room, the headings are on the left, as on the other pages with a story. */
+@media screen {
+  @container (min-width: 38em) {
+    .blueprint section {
+      display: grid;
+      grid-template-columns: var(--year) minmax(0, 1fr);
+      margin-top: 3rem;
+    }
+
+    .blueprint h2 {
+      padding-right: 1.5rem;
+      font-size: 1.375rem;
+    }
+  }
+}
+
+/* With the script, one plan and its drawing take the place of the rest of the text. The
+   class is on `html`, and `data-ready` is there once the drawing works. */
+@media screen {
+  .blueprint .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .blueprint[data-ready] .switch {
+    display: block;
+  }
+
+  .blueprint button {
+    min-height: 2.75rem;
+    font: inherit;
+    color: var(--ink);
+    background: var(--blue);
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .blueprint button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .blueprint .switch {
+    padding: 0.25rem 0.75rem;
+  }
+
+  .drawing .blueprint .next {
+    display: block;
+    margin-top: 1.25rem;
+    padding: 0.375rem 1.125rem;
+    color: var(--blue);
+    background: var(--ink);
+  }
+
+  .drawing .blueprint section:not(.current),
+  .drawing .blueprint .as-text {
+    display: none;
+  }
+
+  /* So that the drawing is on the screen sooner. */
+  .drawing .blueprint .opening > :first-child {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .drawing .blueprint section {
+    display: block;
+    margin-top: 1.5rem;
+  }
+
+  .drawing .blueprint :is(.board, .how, .sign) {
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  /* All of it is for signing, so a finger can't scroll the page from here. */
+  .drawing .blueprint .sign svg {
+    touch-action: pinch-zoom;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  /* With the text, it's only something to look at. */
+  html:not(.drawing) .blueprint .sign svg {
+    pointer-events: none;
+  }
+
+  html:not(.drawing) .blueprint .sign .row {
+    display: none;
+  }
+
+  /* Upright on a phone, where the plan is turned. */
+  .blueprint canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    font-size: 1rem;
+  }
+
+  /* Room for two lines, so that the buttons under it stay where they are. */
+  .blueprint .now {
+    min-height: 2lh;
+    margin: 0.75rem 0;
+  }
+
+  @container (min-width: 38em) {
+    .blueprint canvas {
+      aspect-ratio: 2;
+      font-size: 1.0625rem;
+    }
+
+    .blueprint .now {
+      min-height: 1lh;
+    }
+  }
+
+  /* A plan whose doorways the visitor can close. A finger can still scroll the page over it,
+     by moving up or down, so a line has to start sideways. */
+  .blueprint canvas:has(+ .limits) {
+    touch-action: pan-y pinch-zoom;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  .blueprint :is(.limits, .requests) {
+    margin-top: 0.75rem;
+  }
+
+  .blueprint .sign .row {
+    margin-top: 0.75rem;
+  }
+
+  .blueprint :is(.limits, .requests, .sign) .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .blueprint .now:focus {
+    outline: 0;
+  }
+
+  /* Its room is kept, so that nothing moves when they come and go. */
+  .blueprint .requests .row:not(.asking) {
+    visibility: hidden;
+  }
+
+  .blueprint :is(.limits, .requests, .sign) button {
+    min-width: 2.75rem;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .blueprint :is(.send, .cross) {
+    color: var(--blue);
+    background: var(--ink);
+  }
+
+  .blueprint :is(.limits, .requests, .sign) [aria-disabled='true'] {
+    color: var(--quiet);
+    text-decoration: none;
+    border-color: var(--line);
+    cursor: default;
+  }
+
+  .blueprint .rooms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+  }
+
+  .blueprint .rooms .row {
+    margin-top: 0.375rem;
+  }
+
+  /* The words beside the drawing, so that both fit on the screen of a laptop. */
+  @container (min-width: 54em) {
+    .drawing .blueprint section {
+      display: grid;
+      grid-template-columns: var(--year) minmax(0, 1fr);
+      /* The seventh takes the room that's left beside a drawing taller than the words. */
+      grid-template-rows: repeat(6, auto) 1fr repeat(2, auto);
+    }
+
+    .drawing .blueprint section > div {
+      display: contents;
+    }
+
+    .drawing .blueprint section h2,
+    .drawing .blueprint section > div > :not(.board, .sign, .after, .next) {
+      grid-column: 1;
+      justify-self: start;
+      margin-right: 1.5rem;
+    }
+
+    .drawing .blueprint .board {
+      grid-area: 1 / 2 / -2 / 3;
+      margin: 0;
+    }
+
+    /* Below the drawing's own buttons, which is where Tab gets to it. */
+    .drawing .blueprint .next {
+      grid-area: -2 / 2 / -1 / 3;
+      justify-self: start;
+    }
+
+    .drawing .blueprint .sign {
+      grid-area: 1 / 2 / -2 / 3;
+    }
+
+    .drawing .blueprint .after {
+      grid-area: -2 / 2 / -1 / 3;
+    }
+  }
+}
+
+/* A little closer, so that it fits one sheet. */
+@media print {
+  .blueprint .opening > :first-child {
+    font-size: 1.125rem;
+  }
+
+  .blueprint section {
+    margin-top: 1rem;
+    break-inside: avoid;
+  }
+
+  .blueprint h2 {
+    margin-bottom: 0.4rem;
+  }
+
+  .blueprint p {
+    max-width: none;
+    margin-bottom: 0.5rem;
+  }
+
+  .blueprint .sign {
+    position: relative;
+  }
+
+  /* Under the date, so that a long entry still fits. */
+  .blueprint .sign svg {
+    position: absolute;
+    top: 2.5rem;
+    width: 10rem;
+  }
+
+  .blueprint .entry {
+    min-height: 6.5rem;
+    padding: 0.5rem 0;
+  }
+
+  .blueprint .entry ul {
+    gap: 0.2rem;
+  }
+
+  .blueprint .label {
+    font-weight: 400;
+    color: var(--quiet);
+  }
+}
+
+/* Coming from the home page, the lines of How I work move apart into the grid while the
+   paper is still pale. Then it turns blue. src/pages/index.astro has the way back. Only
+   these two pages allow a transition, so no other page moves. A browser without them
+   opens the page as usual. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  /* Not called root, so that the home page can tell it from a page of its own. */
+  html:root {
+    view-transition-name: blueprint;
+  }
+
+  .grid i:nth-of-type(1) {
+    view-transition-name: line-1;
+  }
+
+  .grid i:nth-of-type(2) {
+    view-transition-name: line-2;
+  }
+
+  .grid i:nth-of-type(3) {
+    view-transition-name: line-3;
+  }
+
+  .grid i:nth-of-type(4) {
+    view-transition-name: line-4;
+  }
+
+  .grid i:nth-of-type(5) {
+    view-transition-name: line-5;
+  }
+
+  .grid b {
+    view-transition-name: verticals;
+  }
+
+  ::view-transition {
+    background: var(--paper);
+    /* So that a visitor doesn't have to wait for it. */
+    pointer-events: none;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: 0.65s;
+    animation-timing-function: ease-in-out;
+  }
+
+  /* The page that's arriving would otherwise cover the lines. */
+  ::view-transition-group(root),
+  ::view-transition-group(blueprint) {
+    z-index: -1;
+  }
+
+  ::view-transition-old(*) {
+    animation: fade-away 0.65s both;
+  }
+
+  ::view-transition-old(root) {
+    animation-duration: 0.35s;
+  }
+
+  /* Dark lines on pale paper, and white ones once it's blue. Each shadow lies exactly
+     under its line, which makes the line stronger. */
+  ::view-transition-new(*) {
+    animation: from-ink 0.55s 0.55s both;
+  }
+
+  ::view-transition-new(verticals) {
+    animation:
+      draw-down 0.5s 0.2s ease-in-out both,
+      from-ink 0.55s 0.55s both;
+  }
+
+  ::view-transition-new(blueprint) {
+    animation: develop 0.55s 0.55s both;
+  }
+
+  @keyframes fade-away {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes develop {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes from-ink {
+    from {
+      filter: brightness(0) drop-shadow(0 0 0 #000) drop-shadow(0 0 0 #000);
+    }
+  }
+
+  /* Only as far as the screen, because the page can be much longer. */
+  @keyframes draw-down {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+
+    to {
+      clip-path: inset(0 0 calc(100% - 100vh));
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // Makes the pictures that apps show when someone shares a link: one for each
-// project, one for the skills, and one for every other page. Each has the page's
-// name and the first sentence of its description, read from the built site.
+// project, one for the skills, one for the blueprint, and one for every other page.
+// Each has the page's name and the first sentence of its description, read from the
+// built site.
 //
 // The pictures are kept in the repo, so run this again after changing either.
 //
@@ -73,6 +74,7 @@ const projects = (await readdir('dist/projects', { withFileTypes: true }))
 const pages = [
   { name: 'changelog', file: 'dist/index.html' },
   { name: 'skills', file: 'dist/skills/index.html' },
+  { name: 'blueprint', file: 'dist/blueprint/index.html' },
   ...projects.map((name) => ({ name, file: `dist/projects/${name}/index.html` })),
 ];
 

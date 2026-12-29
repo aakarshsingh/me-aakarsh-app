@@ -37,13 +37,15 @@ const { pathname } = Astro.url;
 const fullTitle = wholeTitle ?? (title ? `${title} | ${site.name}` : site.name);
 
 // The picture that apps show with a link. scripts/share-images.ts makes one for
-// each project, one for the skills and one for everything else. The slides about a
-// project share its picture. Apps need its full address.
+// each project, one for the skills, one for the blueprint and one for everything else.
+// The slides about a project share its picture. Apps need its full address.
 const projectId = pathname.match(/^\/(?:projects|talks)\/([^/]+)\//)?.[1];
 const project = projectId && (await getEntry('projects', projectId))?.data;
-const shared = project ? projectId : pathname === '/skills/' ? 'skills' : 'changelog';
+const own = pathname.match(/^\/(skills|blueprint)\/$/)?.[1];
+const shared = project ? projectId : (own ?? 'changelog');
 const shareImage = new URL(`/share/${shared}.png`, Astro.site).href;
-const shareImageAlt = `A sheet of writing paper with the name ${project ? project.name : site.name} in large letters.`;
+const large = project ? project.name : own === 'blueprint' ? title : site.name;
+const shareImageAlt = `A sheet of writing paper with the name ${large} in large letters.`;
 
 // The link at the top for a page that has none of its own.
 const under = project ? '/projects/' : /^\/work\/./.test(pathname) ? '/work/' : undefined;
@@ -77,6 +79,7 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
     {!isProduction && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
   </head>
   <body class:list={{ wide }}>
     <a class="skip" href={`#${skipTo}`}>Skip to the content</a>

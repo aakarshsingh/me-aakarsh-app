@@ -33,14 +33,14 @@ test('the build has the pages these tests are for', () => {
   );
 });
 
-test('an unknown address says so, and links to the changelog', async ({ page }) => {
+test('an unknown address says so, and links to the home page', async ({ page }) => {
   for (const path of ['/no-such-page/', '/projects/no-such-project/', '/no-such-file.html']) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(page).toHaveTitle('Page not found | Aakarsh Singh');
   }
   await main(page).getByRole('link').click();
-  await expect(page).toHaveURL('/changelog/');
+  await expect(page).toHaveURL('/');
 });
 
 test('a name in the links at the bottom never means two places', async ({ page }) => {
@@ -52,7 +52,7 @@ test('a name in the links at the bottom never means two places', async ({ page }
   expect(bottom.filter((name) => projects.includes(name))).toEqual([]);
 });
 
-test("each project and the skills page has its own share image, a talk has its project's, and the other pages have one between them", async ({
+test("each project, the skills page and the blueprint have their own share image, a talk has its project's, and the other pages have one between them", async ({
   page,
 }) => {
   const images: Record<string, string | null> = {};
@@ -60,7 +60,7 @@ test("each project and the skills page has its own share image, a talk has its p
     await page.goto(path);
     images[path] = await preview(page, 'og:image');
   }
-  const own = paths.filter((path) => /^\/projects\/./.test(path) || path === '/skills/');
+  const own = paths.filter((path) => /^\/projects\/./.test(path) || ['/skills/', '/blueprint/'].includes(path));
   expect(new Set(own.map((path) => images[path])).size).toBe(own.length);
   for (const path of own) expect(images[path]).not.toBe(images['/']);
   const talks = paths.filter((path) => path.startsWith('/talks/'));
@@ -272,11 +272,14 @@ for (const path of paths) {
       // With a script, a talk shows one slide at a time, so its slides are read whether
       // they show or not. slides.spec.ts checks that they all show without one.
       const isTalk = path.startsWith('/talks/');
+      // The blueprint shows one plan and its drawing in place of the rest of its story.
+      const isBlueprint = path === '/blueprint/';
+      const parts = isTalk ? '.slide' : isBlueprint ? 'main :is(h1, h2, p)' : undefined;
       const read = async (from: Page) => {
         await from.goto(`${baseURL}${path}`);
         return {
-          text: isTalk
-            ? (await from.locator('body > header, .slide, body > footer').allTextContents()).join('\n')
+          text: parts
+            ? (await from.locator(`body > header, ${parts}, body > footer`).allTextContents()).join('\n')
             : await from.locator('body').innerText(),
           slides: await from.locator('.slide').evaluateAll((slides) => slides.map(({ id }) => id)),
           links: await from
@@ -286,7 +289,13 @@ for (const path of paths) {
       };
       const withScript = await read(page);
       const context = await browser.newContext({ javaScriptEnabled: false });
-      const withoutScript = await read(await context.newPage());
+      const plain = await context.newPage();
+      const withoutScript = await read(plain);
+      if (isBlueprint) {
+        const story = await plain.locator(parts!).all();
+        expect(story.length).toBeGreaterThan(10);
+        for (const part of story) await expect(part).toBeVisible();
+      }
       await context.close();
 
       expect(withoutScript.text).toMatch(/\S/);
@@ -325,3 +334,22 @@ for (const path of paths) {
     });
   });
 }
+
+test('robots.txt keeps out the bots that train AI, and no search engine or link preview', async ({ request }) => {
+  const lines = (await (await request.get('/robots.txt')).text()).split('\n').filter((line) => !line.startsWith('#'));
+  const groups = lines.join('\n').trim().split(/\n\n+/);
+  const refused = groups
+    .filter((group) => /^Disallow: \/$/m.test(group))
+    .flatMap((group) => [...group.matchAll(/^User-agent: (.+)$/gm)].map((match) => match[1]));
+  expect(refused.toSorted()).toEqual([
+    'Amazonbot',
+    'Applebot-Extended',
+    'CCBot',
+    'ClaudeBot',
+    'GPTBot',
+    'Google-Extended',
+    'meta-externalagent',
+  ]);
+  // Everyone else, such as Googlebot, Bingbot and LinkedInBot.
+  expect(groups[0]).toBe('User-agent: *\nAllow: /');
+});

@@ -10,7 +10,7 @@ picture:
   src: ../../assets/projects/bill-splitter.png
   phone: ../../assets/projects/bill-splitter-phone.png
   alt: A table with dishes down the side and four people across the top. Each box holds how many parts of a dish that person had, with their share of the price below it. Totals for each person run along the bottom.
-  caption: This is the step where I fill in who had which dish. The bill and the names in it are made up.
+  caption: Filling in who had which dish, on a made-up bill.
 
 audience:
   - It's for me, and for whoever I'm out to dinner with. I used to split bills in an Excel sheet, and I wouldn't have bothered to make an app for it without a coding agent.
@@ -21,7 +21,7 @@ decision:
 
 broke:
   - In the first version, Claude also guessed who ate what. The app kept a record of what each person usually eats and drinks, and I could give it instructions in plain English.
-  - I found that limiting, and I kept resetting its guesses, because it was faster to do it by hand. After seven months, I took that part out.
+  - I kept resetting its guesses, because it was faster to do it by hand. After seven months, I took that part out.
 
 # Only for /projects/.
 summary:
@@ -35,8 +35,8 @@ changelog:
   - title: December 2026
     entries:
       - label: Changed
-        text: The Claude model that reads the bills, which is now [a newer one](https://github.com/aakarshsingh/bill-splitter/pull/9). I tested it on two real receipts, and both came out right.
-        source: https://github.com/aakarshsingh/bill-splitter/pull/9
+        text: "[Claude Sonnet 5.6](https://github.com/aakarshsingh/bill-splitter/pull/9) reads the bills now. I tested it on two real receipts, and both came out right."
+        source: https://github.com/aakarshsingh/bill-splitter/pull/9, and Aakarsh on 2026-12-30 for the wording
   - title: October 2026
     entries:
       - label: Removed
@@ -46,16 +46,16 @@ changelog:
         text: The way taxes are worked out. Food and alcohol now have their own rates, so a bill from Goa works as well as one from Bengaluru.
         source: Bill splitter repo, October 2026
       - label: Fixed
-        text: The boxes for typing in prices, which were mangling the numbers that I typed.
-        source: Bill splitter repo, October 2026
+        text: The boxes for typing in prices were mangling my numbers.
+        source: Bill splitter repo, October 2026, and Aakarsh on 2026-12-30 for the wording
       - label: Fixed
-        text: The photo of the bill, which was [covering part of the table](https://github.com/aakarshsingh/bill-splitter/pull/8) of dishes and prices.
-        source: https://github.com/aakarshsingh/bill-splitter/pull/8
+        text: The photo of the bill was [covering part of the table](https://github.com/aakarshsingh/bill-splitter/pull/8) of dishes and prices.
+        source: https://github.com/aakarshsingh/bill-splitter/pull/8, and Aakarsh on 2026-12-30 for the wording
   - title: March 2026
     entries:
       - label: Added
-        text: Discounts, which are shared out according to [how much each person owes](https://github.com/aakarshsingh/bill-splitter/pull/4).
-        source: Bill splitter repo, March 2026, and https://github.com/aakarshsingh/bill-splitter/pull/4
+        text: Discounts are shared out according to [how much each person owes](https://github.com/aakarshsingh/bill-splitter/pull/4).
+        source: Bill splitter repo, March 2026, and https://github.com/aakarshsingh/bill-splitter/pull/4, and Aakarsh on 2026-12-30 for the wording
       - label: Added
         text: The first version of the app.
         source: Bill splitter repo, March 2026

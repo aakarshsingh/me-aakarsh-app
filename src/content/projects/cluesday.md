@@ -38,8 +38,8 @@ changelog:
         text: The hours that the scoreboard is awake. It now [sleeps when nobody is using it](https://github.com/aakarshsingh/cluesday-scoreboard/pull/4), and it stays awake on quiz night.
         source: https://github.com/aakarshsingh/cluesday-scoreboard/pull/4
       - label: Fixed
-        text: A mistake in that change, which could still have let it [fall asleep on quiz night](https://github.com/aakarshsingh/cluesday-scoreboard/pull/6). A test caught it before it could happen during a quiz.
-        source: https://github.com/aakarshsingh/cluesday-scoreboard/pull/6
+        text: That change had a mistake that could still have let it [fall asleep on quiz night](https://github.com/aakarshsingh/cluesday-scoreboard/pull/6). A test caught it before it could happen during a quiz.
+        source: https://github.com/aakarshsingh/cluesday-scoreboard/pull/6, and Aakarsh on 2026-12-30 for the wording
   - title: October 2026
     entries:
       - label: Fixed

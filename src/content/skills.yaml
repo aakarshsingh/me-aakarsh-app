@@ -26,7 +26,7 @@ skills:
   skills:
     - name: Upgrading older Java services
       id: java
-      text: 100+ of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17 and to version 3 of Spring Boot, a popular framework for building services in Java, and I did a lot of the upgrading too. Some of our software runs at the edge, closer to our clients, where the machines still had Java 8. Spring Boot 3 can't run there, so that part stayed off it. We built the frameworks that both sides use with Java 17, but compiled them so that they would still run on Java 8. The upgrade also cleared about half of the known security issues.
+      text: 100+ of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17 and Spring Boot 3, and I did a lot of the upgrading too. Some of our software runs at the edge, closer to our clients, where the machines still had Java 8. Spring Boot 3 can't run there, so we built the frameworks that both sides use with Java 17, but compiled them to still run on Java 8. The upgrade also cleared about half of the known security issues.
       short: 100+ of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17, and I did a lot of the upgrading too.
       tools: [Java 17, Spring Boot 3, Jakarta EE 9]
       lastUsed: 2025
@@ -34,7 +34,7 @@ skills:
       proof:
         - text: The upgrade, in my changelog
           href: /work/#work-2025
-      source: The same entry in changelog.yaml, under 2025, the LinkedIn profile for Jakarta EE 9 and "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 and 2026-12-29 for the year, the 100+ services, "about half", the software at the edge and their own part in it
+      source: The same entry in changelog.yaml, under 2025, the LinkedIn profile for Jakarta EE 9 and "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 and 2026-12-29 for the year, the 100+ services, "about half", the software at the edge and their own part in it, and Aakarsh on 2026-12-30 for the wording
 
     - name: Moving software to the cloud
       id: cloud
@@ -72,14 +72,14 @@ skills:
       deepDive: rebuild
       themes:
         - name: Harness engineering
-          text: A harness is everything around a coding agent that keeps it on track, such as its instructions and the checks it has to pass. I built Architect-Typist as mine. It keeps its notes in plain files that I can read and change.
-          source: Architect-Typist's README, and Thoughtworks Technology Radar, volume 35, November 2026, for what the term means
+          text: Architect-Typist is my harness. It has the instructions that a coding agent follows and the checks it has to pass, in plain files that I can read and change.
+          source: Architect-Typist's README, and Thoughtworks Technology Radar, volume 35, November 2026, for what the term means, and Aakarsh on 2026-12-30 for the wording
         - name: Grilling
           text: Part of Architect-Typist questions me about a plan, one question at a time, before anything gets built.
           source: Architect-Typist's challenge skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means
         - name: Avoiding human-in-the-loop theater
-          text: The theater is when a person approves an agent's work without being able to judge it. To avoid that, Architect-Typist can also ask me about the finished code and check that I understand it. I am trying to use it more regularly across my work.
-          source: Architect-Typist's defend skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means
+          text: If I say yes to an agent's work without being able to judge it, that's just theater. So Architect-Typist can also ask me about the finished code and check that I understand it. I'm trying to use it more regularly across my work.
+          source: Architect-Typist's defend skill, Aakarsh on 2026-12-28 for how much they use it, and the same radar for what the term means, and Aakarsh on 2026-12-30 for the wording
         - name: Testing the harness
           text: Architect-Typist comes with small tests that check whether the agent follows its instructions. In one of them the plan is still a draft, and the agent has to refuse to build from it.
           source: Architect-Typist's evals/README.md, and "Harness quality evaluation" in the same radar
@@ -92,8 +92,8 @@ skills:
 
     - name: Explaining technical things to other people
       id: explaining
-      text: I've given talks at work about real-time apps, about how much a modern code editor, or IDE, can do, and about working with coding agents. I've also given a lecture in Manipal on how health systems share data, and made videos about Java and AI.
-      short: I've given talks at work about real-time apps, about how much a modern code editor, or IDE, can do, and about working with coding agents.
+      text: I've given talks at work about real-time apps, about how much a modern IDE can do, and about working with coding agents. I've also given a lecture in Manipal on how health systems share data, and made videos about Java and AI.
+      short: I've given talks at work about real-time apps, about how much a modern IDE can do, and about working with coding agents.
       lastUsed: 2026
       proof:
         - text: The talk about working with coding agents

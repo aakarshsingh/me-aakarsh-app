@@ -14,7 +14,7 @@ landing:
 
   photo:
     src: ../assets/aakarsh.jpg
-    alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves behind them.
+    alt: Aakarsh Singh, in glasses and a dark T-shirt, with green leaves in the background.
 
   # Also the links at the top of every page, except Deep dives and Changelog. How I work leads to its
   # section of the landing page, and the others open their own pages.
@@ -35,9 +35,9 @@ landing:
       heading: Work
       link: All my work, year by year
       highlights:
-        - name: Deciding who can use which API
-          text: The old way of deciding which people and programs can use which API was hard to look after, and it never really caught on. I designed a new one that all our products can share, and built it with others. It's rolling out now, and it will eventually be used across our whole platform, which passes data between medical records and the devices and software that hospitals use.
-          source: The same entry in changelog.yaml, under 2026, and Aakarsh on 2026-12-28 for the choice, the wording and what the platform does
+        - name: API access
+          text: The old way of deciding who gets access to our APIs was hard to maintain. The whitelists got very complicated, and it never caught on. I designed a new one that all our products can share, and built it with others. It's rolling out now, and it will eventually be used across our whole platform, which passes data between medical records and the devices and software that hospitals use.
+          source: The same entry in changelog.yaml, under 2026, and Aakarsh on 2026-12-28 for the choice, the wording and what the platform does, and Aakarsh on 2026-12-30 for the wording
         - name: Refining Architect-Typist
           text: This is my set of instructions that teaches a coding agent to build software the way I do. I update it as coding agents change. It used to be written around particular tools, and now it works with others too.
           source: Its page, https://github.com/aakarshsingh/architect-typist/pull/1, and Aakarsh on 2026-12-28 for the choice and the wording
@@ -71,8 +71,8 @@ landing:
     - project: qui7
     - project: architect-typist
       text:
-        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code. I wrote it after I let a coding agent start on a project too soon, and had to delete all of the code.
-        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 for the last sentence
+        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code.
+        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 and 2026-12-30 for the last sentence, and Aakarsh on 2026-12-30 for the wording
     - project: cluesday
       picture: ../assets/landing/cluesday.png
     - project: bill-splitter
@@ -91,12 +91,10 @@ landing:
       - period: "2026"
         starts: The part of the bill splitter
       - period: "2026"
-        starts: The crowd noise in QUI7
+        starts: The gasp from the crowd
       - period: "2025"
         starts: A Java project at work
       - period: "2025"
-        starts: All of the code from that project
-      - period: "2025"
-        starts: The same project again
+        starts: 100+ of our services
       - period: "2025"
         starts: An Oasis concert

@@ -1,0 +1,176 @@
+---
+// Three floor plans about working with a coding agent. The whole story is here as text,
+// so it can be read without a script. With one, src/blueprint/controls.ts shows a plan at
+// a time with its drawing, and the visitor can go back to the text.
+import { getEntry } from 'astro:content';
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+import { inSentence } from '../blueprint/entry';
+import { asks, doorways } from '../blueprint/rules';
+import '../styles/blueprint.css';
+
+const { title, label, description, opening, drawings, plans, signature } = (await getEntry(
+  'blueprint',
+  'blueprint',
+))!.data;
+const { sections } = (await getEntry('landing', 'landing'))!.data;
+const { asText, asDrawing, entrance, exit, limits, requests } = drawings;
+const [mistake, whoSigns, slides] = signature.paragraphs;
+---
+
+<Base title={title} description={description} wide>
+  {/* A browser can show the start of a page before the rest arrives. This one waits for the
+      lines and the script after them, or there is no transition from the home page. */}
+  <link slot="head" rel="expect" href="#lines-drawn" blocking="render" />
+  <div class="blueprint">
+    {/* The first five lines across are the ones from How I work on the home page. */}
+    <div class="grid" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i>
+      <b></b>
+    </div>
+    {/* Before the words show, so that they don't make way for the drawing later. They come
+        back if the drawing can't start. It's after the lines, because a browser can show
+        the page while it runs this, and the transition needs them. */}
+    <script is:inline>
+      {
+        const { classList } = document.documentElement;
+        classList.add('drawing');
+        // Chrome can show a page with a script before it has read that its style sheet
+        // allows a transition, and then there is none. Asking for a style makes it read that.
+        getComputedStyle(document.documentElement).color;
+        addEventListener('load', () => {
+          if (!document.querySelector('.blueprint[data-ready]')) classList.remove('drawing');
+        });
+      }
+    </script>
+    <div class="inner">
+      <div class="top" id="lines-drawn">
+        <p class="back"><a href="/#how-i-work">{sections.howIWork}</a></p>
+        <button type="button" class="switch on-screen" data-drawing={asDrawing}>{asText}</button>
+      </div>
+      <div class="experimental">{label}</div>
+      <h1>{title}</h1>
+      <div class="opening">
+        {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+      </div>
+      {
+        plans.map(({ heading, paragraphs, drawing }, at) => (
+          <section class:list={{ current: at === 0 }}>
+            <h2 tabindex="-1">{heading}</h2>
+            <div>
+              {/* What to do comes before the plan, and the rest of the words after it. */}
+              {drawing?.how && (
+                <>
+                  <p>
+                    <SiteLink text={paragraphs[0]} />
+                  </p>
+                  <div class="how on-screen">{drawing.how}</div>
+                </>
+              )}
+              {drawing && (
+                <div class="board on-screen">
+                  <canvas
+                    role="img"
+                    aria-label={drawing.alt}
+                    data-plan={drawing.plan}
+                    data-name={heading}
+                    data-words={JSON.stringify({ ...drawing.rooms, entrance, exit })}
+                  />
+                  {drawing.limits && (
+                    <div class="limits" data-words={JSON.stringify({ ...limits, ...drawing.limits })}>
+                      <div class="row">
+                        <button type="button" class="send">
+                          {limits.send}
+                        </button>
+                        <button type="button" class="undo" aria-disabled="true">
+                          {limits.undo}
+                        </button>
+                      </div>
+                      <div class="now" role="status">
+                        {limits.allOpen}
+                      </div>
+                      <div class="rooms">
+                        {Object.entries(drawing.rooms).map(([room, name]) => (
+                          <div role="group" aria-labelledby={`into-${room}`}>
+                            <div id={`into-${room}`}>{limits.into.replace('{room}', inSentence(name))}</div>
+                            <div class="row">
+                              {doorways(drawing.plan).map(
+                                (id, number) =>
+                                  id.startsWith(`${room}-`) && (
+                                    <button type="button" data-doorway={id}>
+                                      {limits.close} {number + 1}
+                                    </button>
+                                  ),
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {asks(drawing.plan).length > 0 && (
+                    <div
+                      class="requests"
+                      data-words={JSON.stringify({ ...requests, again: limits.again, onItsWay: limits.onItsWay })}
+                    >
+                      <button type="button" class="send">
+                        {limits.send}
+                      </button>
+                      <div class="now" role="status" tabindex="-1">
+                        {requests.allClosed}
+                      </div>
+                      <div class="row">
+                        <button type="button" class="allow" aria-disabled="true">
+                          {requests.allow}
+                        </button>
+                        <button type="button" class="refuse" aria-disabled="true">
+                          {requests.refuse}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {paragraphs.slice(drawing?.how ? 1 : 0).map((text, at) => (
+                <p class:list={{ 'as-text': drawing?.how && at === 0 }}>
+                  <SiteLink text={text} />
+                </p>
+              ))}
+              {drawing && (
+                <button type="button" class="next on-screen">
+                  {drawing.next}
+                </button>
+              )}
+            </div>
+          </section>
+        ))
+      }
+      <section class="signature">
+        <h2 tabindex="-1">{signature.heading}</h2>
+        <div>
+          <p><SiteLink text={mistake} /></p>
+          <div class="how on-screen">{signature.how}</div>
+          <p class="as-text"><SiteLink text={whoSigns} /></p>
+          {/* The visitor's own entry goes in here. Once it's there, it shows with the text
+              and on paper too. */}
+          <div class="sign" data-words={JSON.stringify({ empty: signature.empty, ...signature.entry })}>
+            <svg viewBox="0 0 300 96" role="img" aria-label={signature.box}>
+              <path class="rule" d="M16 74H284"></path>
+              <path class="ink"></path>
+            </svg>
+            <div class="row on-screen">
+              <button type="button" class="cross">{signature.cross}</button>
+              <button type="button" class="undo" aria-disabled="true">{limits.undo}</button>
+            </div>
+            <div class="now" role="status">{signature.empty}</div>
+          </div>
+          <p class="after"><SiteLink text={slides} /></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../blueprint/controls';
+</script>
