@@ -1,0 +1,2 @@
+# The host reads this file, and a test compares it as it is. Windows would change its line ends.
+public/_redirects text eol=lf
