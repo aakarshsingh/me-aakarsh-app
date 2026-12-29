@@ -55,20 +55,16 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
   {
     !heading && (
       <div class="notes">
-        <details class="note">
-          <summary>
-            <h2>{howChangesGetMade.heading}</h2>
-          </summary>
+        <section class="note">
+          <h2>{howChangesGetMade.heading}</h2>
           {howChangesGetMade.paragraphs.map((text) => (
             <p>
               <SiteLink text={text} />
             </p>
           ))}
-        </details>
-        <details class="note">
-          <summary>
-            <h2>{knownIssues.heading}</h2>
-          </summary>
+        </section>
+        <section class="note">
+          <h2>{knownIssues.heading}</h2>
           <ul>
             {knownIssues.items.map((text) => (
               <li>
@@ -76,7 +72,7 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       </div>
     )
   }
@@ -322,77 +318,26 @@ const isFolded = ({ id }: Period) => !kind && Number(id) < 2023;
     margin-top: 0.4375rem;
   }
 
-  /* On a phone, each note is a closed row, so the first year stays near the top. */
+  /* Below each other on a phone, and side by side where there's room. */
   @media screen {
     .notes {
+      display: grid;
+      gap: 1.75rem 4rem;
       margin-top: 2rem;
-      border-top: 1px solid var(--line);
-    }
-
-    .note {
-      border-bottom: 1px solid var(--line);
     }
 
     .note h2 {
-      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+      font-size: 1.5rem;
     }
 
     .note > :last-child {
-      margin-bottom: 1.3125rem;
+      margin-bottom: 0;
     }
 
-    .note h2::after {
-      content: '\a0\a0+';
-      content: '\a0\a0+' / '';
-      font-weight: 400;
-      line-height: 0;
-      color: var(--link);
-    }
-
-    .note[open] h2::after {
-      content: '\a0\a0\2212';
-      content: '\a0\a0\2212' / '';
-    }
-
-    /* Where there's room, both are open and side by side. A browser that can't show
-       what's in a closed row keeps the rows. */
-    @supports selector(::details-content) {
-      @container (min-width: 38em) {
-        .notes {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 4rem;
-          border-top: 0;
-        }
-
-        .note {
-          border-bottom: 0;
-        }
-
-        .note::details-content {
-          content-visibility: visible;
-        }
-
-        /* There's nothing to press then, so only the heading is left of the row. Tab
-           and screen readers skip what's hidden this way. */
-        .note summary {
-          visibility: hidden;
-          padding-top: 0;
-          cursor: auto;
-        }
-
-        .note h2 {
-          visibility: visible;
-          font-size: 1.5rem;
-        }
-
-        .note h2::after {
-          content: none;
-        }
-
-        .note > :last-child {
-          margin-bottom: 0;
-        }
+    @container (min-width: 38em) {
+      .notes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   }

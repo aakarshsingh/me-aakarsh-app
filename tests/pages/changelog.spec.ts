@@ -35,7 +35,7 @@ const periods = (page: Page) => main(page).locator('.period');
 const halves = (page: Page) => main(page).locator('section.half');
 const folded = (page: Page) => main(page).locator('details.period');
 /** How changes get made now, and Known issues. */
-const notes = (page: Page) => main(page).locator('details.note');
+const notes = (page: Page) => main(page).locator('.note');
 const isPhone = (page: Page) => page.viewportSize()!.width < 560;
 
 /** The words in the page itself, so it also reads what's folded. */
@@ -242,7 +242,7 @@ test.describe('with JavaScript off', () => {
       ]);
     });
 
-    test(`${path} has both notes between the opening and the years, open only where there's room`, async ({
+    test(`${path} has both notes between the opening and the years, open everywhere`, async ({
       page,
     }) => {
       await page.goto(path);
@@ -256,27 +256,26 @@ test.describe('with JavaScript off', () => {
         expect(y + height).toBeLessThan(years.y);
       }
 
+      // Every tool that reads the page has to find the headings, as headings, and the words.
+      const read = await main(page).ariaSnapshot();
       for (const note of await notes(page).all()) {
-        const row = note.locator('summary');
+        const name = await note.getByRole('heading', { level: 2 }).innerText();
+        expect(read).toContain(`- heading "${name}" [level=2]`);
         const inside = note.locator('p, li');
-        await expect(note.getByRole('heading', { level: 2 })).toBeVisible();
         await expect(inside).not.toHaveCount(0);
         for (const text of await inside.all()) {
-          await expect(text).toBeVisible({ visible: !isPhone(page) });
-          // Once in the page, however it's shown.
+          await expect(text).toBeVisible();
+          // Once in the page.
           const [said] = await words(text);
           const everything = (await words(main(page)))[0];
           expect(everything.split(said)).toHaveLength(2);
+          expect(read).toContain((await text.innerText()).split(/[,.:]/)[0]);
         }
-        // Where the note can't be closed, there's nothing to press, or for Tab to stop at.
-        await row.focus();
-        if (isPhone(page)) await expect(row).toBeFocused();
-        else await expect(row).not.toBeFocused();
       }
       if (isPhone(page)) {
         expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
-        // Two screens at most before the first year.
-        expect(years.y).toBeLessThan(page.viewportSize()!.height * 2);
+        // Three screens at most before the first year.
+        expect(years.y).toBeLessThan(page.viewportSize()!.height * 3);
       } else {
         expect(second.y).toBe(first.y);
         expect(second.x).toBeGreaterThanOrEqual(first.x + first.width);
@@ -289,12 +288,7 @@ test.describe('with JavaScript off', () => {
       await expect(notes(page)).toHaveCount(2);
       let end = (await periods(page).last().boundingBox())!;
       for (const note of await notes(page).all()) {
-        await expect(note).not.toHaveAttribute('open');
         for (const text of await note.locator('h2, p, li').all()) await expect(text).toBeVisible();
-        const signs = await note
-          .locator('summary, summary *')
-          .evaluateAll((all) => all.map((element) => getComputedStyle(element, '::after').content));
-        expect(new Set(signs)).toEqual(new Set(['none']));
         const box = (await note.boundingBox())!;
         expect(box.y).toBeGreaterThanOrEqual(end.y + end.height);
         end = box;
@@ -319,36 +313,6 @@ test.describe('with JavaScript off', () => {
       await expect(filter(page).locator('[aria-current="page"]')).toHaveText([current]);
     });
   }
-
-  test('on a phone, each note opens and closes by tap and by keyboard', async ({ page }) => {
-    test.skip(!isPhone(page), 'A wide screen has them open all the time.');
-    await page.goto('/work/');
-    await expect(notes(page)).toHaveCount(2);
-    for (const note of await notes(page).all()) {
-      const row = note.locator('summary');
-      const inside = note.locator('p, li');
-      const isOpen = async (open: boolean) => {
-        for (const text of await inside.all()) await expect(text).toBeVisible({ visible: open });
-        const sign = await row
-          .locator('h2')
-          .evaluate((heading) => getComputedStyle(heading, '::after').content);
-        expect(sign).toContain(open ? '\u2212' : '+');
-      };
-      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await isOpen(false);
-      await row.tap();
-      await isOpen(true);
-      await row.tap();
-      await isOpen(false);
-      for (const key of ['Enter', 'Space']) {
-        await row.focus();
-        await page.keyboard.press(key);
-        await isOpen(true);
-        await page.keyboard.press(key);
-        await isOpen(false);
-      }
-    }
-  });
 
   test('only the work page says that it prints as a résumé, and not on paper', async ({ page }) => {
     const note = main(page).getByText('If you print this page, it comes out as a résumé.', { exact: true });
