@@ -251,3 +251,5 @@ dashboard:
   name, so previews and local builds stay hidden. `robots.txt` allows crawling
   because search engines have to open a page to see the tag. Every page except the
   404 page also names its address on `me.aakarsh.app` as the main one.
+- **AI training:** `robots.txt` asks the bots that collect text for AI training to stay
+  out. It's a request, and a bot can ignore it.

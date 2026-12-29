@@ -334,3 +334,22 @@ for (const path of paths) {
     });
   });
 }
+
+test('robots.txt keeps out the bots that train AI, and no search engine or link preview', async ({ request }) => {
+  const lines = (await (await request.get('/robots.txt')).text()).split('\n').filter((line) => !line.startsWith('#'));
+  const groups = lines.join('\n').trim().split(/\n\n+/);
+  const refused = groups
+    .filter((group) => /^Disallow: \/$/m.test(group))
+    .flatMap((group) => [...group.matchAll(/^User-agent: (.+)$/gm)].map((match) => match[1]));
+  expect(refused.toSorted()).toEqual([
+    'Amazonbot',
+    'Applebot-Extended',
+    'CCBot',
+    'ClaudeBot',
+    'GPTBot',
+    'Google-Extended',
+    'meta-externalagent',
+  ]);
+  // Everyone else, such as Googlebot, Bingbot and LinkedInBot.
+  expect(groups[0]).toBe('User-agent: *\nAllow: /');
+});
