@@ -94,7 +94,7 @@ test.describe('with JavaScript off', () => {
 
   test('every section has something in it', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.hero')).toContainText('since October 2023.');
+    await expect(page.locator('.hero')).toContainText('in Bengaluru.');
     await expect(page.locator('#how-i-work p')).not.toHaveCount(0);
     await expect(page.locator('#how-i-work').getByRole('listitem')).not.toHaveCount(0);
     await expect(page.locator('#changelog').getByRole('listitem')).not.toHaveCount(0);

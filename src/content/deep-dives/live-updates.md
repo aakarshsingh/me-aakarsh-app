@@ -7,7 +7,7 @@ description: How we sent live notifications to the software in patient rooms.
 when: Work, 2019 to 2022
 story:
   # Under its title on the home page.
-  short: If a message isn't acknowledged, it's sent again the next time the receiver connects.
+  short: Live notifications for the software in patient rooms, which we had never done before.
   text: Our platform sends notifications to the software that shows information in patient rooms. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it. If the receiver doesn't acknowledge a message, it's sent again on the next connection, until it expires.
   source: Live updates in changelog.yaml, under 2019, and Aakarsh on 2026-12-28 and 2026-12-29
 
@@ -29,14 +29,15 @@ drawing:
 parts:
   - heading: What we needed
     paragraphs:
-      - The software that needed these notifications was outside our own system, and it had to get each one straight away. A WebSocket suits that, because it's a connection that stays open, and either side can send a message at any time.
+      - The software that needed these notifications was outside our own system, and it had to get each one straight away, so we needed a connection that stays open.
       - We also didn't want to repeat the same work for every new kind of notification. So I made it a framework that could be extended, using Java's own standard for WebSockets.
-    source: Aakarsh on 2026-12-28 and 2026-12-29, and the WebSocket standard, RFC 6455
+    source: Aakarsh on 2026-12-28 and 2026-12-29, and the WebSocket standard, RFC 6455, and Aakarsh on 2026-12-30 for the wording
   - heading: How it worked
     paragraphs:
-      - RabbitMQ is a message broker, which means that one program leaves messages with it and another picks them up. Each address in our WebSocket API was tied to one or more named RabbitMQ queues, so a receiver couldn't subscribe to just anything.
+      - Each address in our WebSocket API was tied to one or more named RabbitMQ queues, so a receiver couldn't subscribe to just anything.
+      - It took us a while to figure out how the receivers should announce themselves, when two of them subscribe to the same events. We ended up with an identifier as a parameter in the connection itself. If you come back with the same identifier, you get the queue that has your messages waiting.
       - Once a receiver was connected, it got each new message as soon as it was published. One side would also send a ping and the other would answer with a pong, to check that the connection still worked.
-    source: Aakarsh on 2026-12-29, RabbitMQ's documentation, and RFC 6455 for the ping and pong
+    source: Aakarsh on 2026-12-29, RabbitMQ's documentation, and RFC 6455 for the ping and pong, and Aakarsh on 2026-12-30 for the wording
   - heading: Why WebSockets
     paragraphs:
       - The conversation had to go both ways, because the receivers had to acknowledge what they got. [Server-sent events](https://www.linkedin.com/pulse/building-real-time-applications-server-sent-events-aakarsh-singh/) are simpler, but they only go one way. We also knew WebSockets already, and the receivers could use a WebSocket client that already existed.

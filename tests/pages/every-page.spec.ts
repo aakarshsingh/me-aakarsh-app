@@ -33,14 +33,14 @@ test('the build has the pages these tests are for', () => {
   );
 });
 
-test('an unknown address says so, and links to the changelog', async ({ page }) => {
+test('an unknown address says so, and links to the home page', async ({ page }) => {
   for (const path of ['/no-such-page/', '/projects/no-such-project/', '/no-such-file.html']) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(page).toHaveTitle('Page not found | Aakarsh Singh');
   }
   await main(page).getByRole('link').click();
-  await expect(page).toHaveURL('/changelog/');
+  await expect(page).toHaveURL('/');
 });
 
 test('a name in the links at the bottom never means two places', async ({ page }) => {

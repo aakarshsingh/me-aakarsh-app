@@ -19,12 +19,12 @@
       source: https://github.com/aakarshsingh/qui7
     - kind: life
       label: Fixed
-      text: The answer box in QUI7, which was auto-completing what I typed into similar answers that I didn't want. I found that one in the middle of running a quiz.
-      source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it
+      text: The answer box in QUI7 was auto-completing what I typed into answers that I didn't want. I found that one in the middle of running a quiz.
+      source: https://github.com/aakarshsingh/qui7/pull/15, and Aakarsh on 2026-12-27 for who found it, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Fixed
-      text: The crowd noise in QUI7. The sound of the crowd gasping didn't sound right, so I replaced it.
-      source: https://github.com/aakarshsingh/qui7/pull/13
+      text: The gasp from the crowd in QUI7 didn't sound like a gasp, so I replaced it.
+      source: https://github.com/aakarshsingh/qui7/pull/13, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
       text: "[Cluesday](/projects/cluesday/), a live scoreboard for quiz nights, where the teams can follow the scores on their own screens after each round."
@@ -39,12 +39,12 @@
       source: https://github.com/aakarshsingh/katari-vanshavali
     - kind: life
       label: Fixed
-      text: Private notes in Vanshavali, which were showing up in its public list of changes. I found that one by testing it.
-      source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it
+      text: Private notes in Vanshavali were showing up in its public list of changes. I found that one by testing it.
+      source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
-      text: A [bill splitter](/projects/bill-splitter/) for dinners with friends, which reads a photo of the bill and, once I've filled in who had what, works out what each person owes.
-      source: https://github.com/aakarshsingh/bill-splitter
+      text: A [bill splitter](/projects/bill-splitter/) for dinners with friends. It reads a photo of the bill, I fill in who had what, and it works out what each person owes.
+      source: https://github.com/aakarshsingh/bill-splitter, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Removed
       text: The Excel sheet that I had used for years to split those bills.
@@ -59,8 +59,8 @@
       source: https://singhaakarsh.substack.com/p/however-it-happens
     - kind: work
       label: Added
-      text: A shared way to decide which people and programs can use which API. The old way was hard to look after, so it never really caught on, and it couldn't do much for individual users. I designed the new one, which all our products can share, and built it with others. It's rolling out now, and it will eventually be used across our whole platform.
-      source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26, and on 2026-12-28 for the year and where it will be used
+      text: A shared way to decide who gets access to our APIs. The old one relied on whitelists that got very complicated, so it never caught on, and it couldn't do much for individual users. I designed the new one and built it with others. It's rolling out now, and it will eventually be used across our whole platform.
+      source: LinkedIn profile, principal engineer role, the résumé, December 2026, and Aakarsh on 2026-12-26, and on 2026-12-28 for the year and where it will be used, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Added
       text: "[Architect-Typist](/projects/architect-typist/), a set of instructions for AI coding tools, based on the way I work. I gave a talk about it at work in May. Here is a [walkthrough of the whole workflow](/talks/architect-typist/)."
@@ -72,28 +72,20 @@
   entries:
     - kind: life
       label: Added
-      text: An Oasis concert in Sydney, which I went to in a Manchester United shirt.
-      source: https://singhaakarsh.substack.com/p/however-it-happens
-    - kind: work
-      label: Added
-      text: A Java project at work, where I let Cline, a coding agent in VS Code, write the code. I jumped into building it too soon, before I understood the design or had any real control over what it was doing.
-      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23, and on 2026-12-28 for Cline
+      text: An Oasis concert in Sydney. I went in a Manchester United shirt.
+      source: https://singhaakarsh.substack.com/p/however-it-happens, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Changed
-      text: That project, which I restarted from scratch. The data model had become so complicated that I couldn't fix it by hand.
-      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23, and on 2026-12-30 for restarting it
-    - kind: work
-      label: Added
-      text: The same project again, also with Cline, but properly planned this time. I had much more control over it, and it went live as planned. It led me to write Architect-Typist, where I encoded the way that I work so that a coding agent can follow it. The whole story is in [How rebuilding a project shaped my AI philosophy](/work/rebuild/).
-      source: Aakarsh, 2026-12-23 and 2026-12-27, and 2026-12-28 for Cline, the control and how it went
+      text: A Java project at work. I let Cline, a coding agent in VS Code, start on it too soon, and the data model got so complicated that I had to restart from scratch. The second time I worked on the design first, and it went live as planned. It led me to write Architect-Typist. More in [How rebuilding a project shaped my AI philosophy](/work/rebuild/).
+      source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23 and 2026-12-27, on 2026-12-28 for Cline and how it went, and on 2026-12-30 for restarting it and the wording
     - kind: work
       label: Changed
-      text: 100+ of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built the frameworks that both sides use with Java 17, and compiled them to run on Java 8. The upgrade also cleared about half of the known security issues. The whole story is in [How we upgraded 100+ services to Java 17](/work/java-upgrade/).
-      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 and 2026-12-29 for the year, the 100+ services, "about half", the software at the edge and their own part in it
+      text: 100+ of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built the frameworks that both sides use with Java 17, and compiled them to run on Java 8. The upgrade also cleared about half of the known security issues. More in [How we upgraded 100+ services to Java 17](/work/java-upgrade/).
+      source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 and 2026-12-29 for the year, the 100+ services, "about half", the software at the edge and their own part in it, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Changed
-      text: Our cloud setup, which moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
-      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the year
+      text: Our cloud setup moved from AWS to Oracle's own cloud. I automated it with Terraform, so that every environment is built from the same code.
+      source: LinkedIn profile, principal engineer role, and Aakarsh on 2026-12-28 for the year, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
       text: A [video](https://www.youtube.com/watch?v=QbKRjyIH5GA) comparing five free AI tools. I gave them all the same job, which was to build a page for picking a cricket team.
@@ -126,8 +118,8 @@
   entries:
     - kind: work
       label: Changed
-      text: The servers our software runs on, which moved from a private cloud to AWS. I monitored and tuned them through the move.
-      source: LinkedIn profile, software engineer V role
+      text: Our servers moved from a private cloud to AWS. I monitored and tuned them through the move.
+      source: LinkedIn profile, software engineer V role, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Changed
       text: Integration tests that we couldn't rely on. I worked on making them more dependable.
@@ -147,8 +139,8 @@
   entries:
     - kind: work
       label: Added
-      text: Live notifications, which our platform sends to the software that shows information in patient rooms. Doing that live was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it. The whole story is in [How we sent live updates between systems](/work/live-updates/).
-      source: LinkedIn profile, software engineer IV role, and Aakarsh on 2026-12-26 and 2026-12-27
+      text: Live notifications for the software in patient rooms. That was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it. More in [How we sent live updates between systems](/work/live-updates/).
+      source: LinkedIn profile, software engineer IV role, and Aakarsh on 2026-12-26 and 2026-12-27, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Added
       text: The services behind a dashboard that shows how a whole health system is running, in near real time. I worked on those services, and I designed the API that brings in predictions from our machine learning teams.
@@ -159,8 +151,8 @@
       source: LinkedIn profile, software engineer IV role
     - kind: work
       label: Added
-      text: A talk at our developer conference about building real-time apps with WebSockets. I also wrote an [article about server-sent events](https://www.linkedin.com/pulse/building-real-time-applications-server-sent-events-aakarsh-singh/), which are a simpler way to do some of the same things.
-      source: Résumé, December 2026, and the article itself
+      text: A talk at our developer conference about building real-time apps with WebSockets. I also wrote an [article about server-sent events](https://www.linkedin.com/pulse/building-real-time-applications-server-sent-events-aakarsh-singh/).
+      source: Résumé, December 2026, and the article itself, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Added
       text: My first time teaching, a lecture in Manipal on how health systems share data with each other.
@@ -184,8 +176,8 @@
       source: LinkedIn profile, software engineer III role
     - kind: work
       label: Added
-      text: Visits to three colleges, where I talked to students about monitoring patients from a distance.
-      source: LinkedIn profile, software engineer III role
+      text: I visited three colleges and talked to students about monitoring patients from a distance.
+      source: LinkedIn profile, software engineer III role, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
       text: "[Counter-Strike clips](https://www.youtube.com/playlist?list=PL8WKkGwaoV8G2t7JEPKi9oLGS4_67Z5G8) on my YouTube channel. I started putting them up in February 2019, and the latest is from December 2024."
@@ -201,12 +193,12 @@
       source: LinkedIn profile, software engineer II role, and Aakarsh on 2026-12-26 and 2026-12-27
     - kind: work
       label: Added
-      text: Trials that sent readings from devices at home to a patient's medical record. I also made pretend devices, so partners could work without real ones.
-      source: LinkedIn profile, software engineer II role
+      text: Trials that sent readings from devices at home to a patient's medical record. I also made simulated devices, so partners could work without real ones.
+      source: LinkedIn profile, software engineer II role, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Changed
-      text: The data behind our reports, moved to Vertica, a database built for analysis. I helped with the move, which used Hadoop jobs to keep the reports up to date in near real time.
-      source: LinkedIn profile, software engineer II role
+      text: The data behind our reports, moved to Vertica. I helped with the move, which used Hadoop jobs to keep the reports up to date in near real time.
+      source: LinkedIn profile, software engineer II role, and Aakarsh on 2026-12-30 for the wording
 
 2016:
   title: 2016 to 2017
@@ -239,21 +231,21 @@
       source: https://github.com/aakarshsingh/personal_website, first commits, June 2015, and Aakarsh on 2026-12-27 for it being the first
     - kind: work
       label: Added
-      text: A summer internship, where I worked on the backend for a site for booking sports grounds.
-      source: LinkedIn profile, summer internship in 2015
+      text: A summer internship. I worked on the backend of a site for booking sports grounds.
+      source: LinkedIn profile, summer internship in 2015, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
-      text: A four-day workshop on building websites, which I ran with the college's computer science club.
-      source: LinkedIn profile, computer science club, 2012 to 2015
+      text: A four-day workshop on building websites. I ran it with the college's computer science club.
+      source: LinkedIn profile, computer science club, 2012 to 2015, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
-      text: Articles for a college news site, where I started as a writer and ended up as the editor.
-      source: LinkedIn profile, college news site, 2012 to 2014
+      text: Articles for a college news site. I started as a writer and ended up as the editor.
+      source: LinkedIn profile, college news site, 2012 to 2014, and Aakarsh on 2026-12-30 for the wording
 
 2006:
   title: About 2006
   entries:
     - kind: life
       label: Added
-      text: My first code, in a school computer lab, in a beginners' programming language called LOGO. It was slow, so you could take in each command, and it did exactly what I typed.
-      source: Aakarsh's LinkedIn post, about April 2026, and Aakarsh on 2026-12-27
+      text: My first code, in a school computer lab, in LOGO. It was slow, so you could take in each command, and it did exactly what I typed.
+      source: Aakarsh's LinkedIn post, about April 2026, and Aakarsh on 2026-12-27, and Aakarsh on 2026-12-30 for the wording

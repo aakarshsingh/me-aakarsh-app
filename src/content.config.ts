@@ -381,6 +381,7 @@ const blueprint = defineCollection({
   loader: file('src/content/blueprint.yaml'),
   schema: z.strictObject({
     title: text,
+    label: text,
     description: text,
     wayIn: linkedText,
     opening: told,

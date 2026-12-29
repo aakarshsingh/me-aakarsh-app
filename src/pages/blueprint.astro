@@ -9,7 +9,7 @@ import { inSentence } from '../blueprint/entry';
 import { asks, doorways } from '../blueprint/rules';
 import '../styles/blueprint.css';
 
-const { title, description, opening, drawings, plans, signature } = (await getEntry(
+const { title, label, description, opening, drawings, plans, signature } = (await getEntry(
   'blueprint',
   'blueprint',
 ))!.data;
@@ -45,6 +45,7 @@ const [mistake, whoSigns, slides] = signature.paragraphs;
         <p class="back"><a href="/#how-i-work">{sections.howIWork}</a></p>
         <button type="button" class="switch on-screen" data-drawing={asDrawing}>{asText}</button>
       </div>
+      <div class="experimental">{label}</div>
       <h1>{title}</h1>
       <div class="opening">
         {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
@@ -112,7 +113,7 @@ const [mistake, whoSigns, slides] = signature.paragraphs;
                       <button type="button" class="send">
                         {limits.send}
                       </button>
-                      <div class="now" role="status">
+                      <div class="now" role="status" tabindex="-1">
                         {requests.allClosed}
                       </div>
                       <div class="row">

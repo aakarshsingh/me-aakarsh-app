@@ -33,8 +33,8 @@ changelog:
   - title: December 2026
     entries:
       - label: Fixed
-        text: Private notes, which were showing up in [the public list of changes](https://github.com/aakarshsingh/katari-vanshavali/pull/6).
-        source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it
+        text: Private notes were showing up in [the public list of changes](https://github.com/aakarshsingh/katari-vanshavali/pull/6).
+        source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it, and Aakarsh on 2026-12-30 for the wording
   - title: October 2026
     entries:
       - label: Fixed
@@ -52,8 +52,8 @@ changelog:
         text: A search box, a small map of the tree, and branches that can be folded away.
         source: Vanshavali repo, 2026-06-02
       - label: Fixed
-        text: A crash that stopped any of the names from being drawn, which left the tree blank.
-        source: Vanshavali repo, 2026-06-02
+        text: A crash stopped any of the names from being drawn, so the tree was blank.
+        source: Vanshavali repo, 2026-06-02, and Aakarsh on 2026-12-30 for the wording
       - label: Added
         text: The first version of the app.
         source: Vanshavali commits of 2026-06-01

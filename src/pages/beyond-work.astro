@@ -11,7 +11,10 @@ const { heading, opening, map, games, films, desk, years } = (await getEntry('be
 const [first, ...others] = games;
 ---
 
-<Base title={heading}>
+<Base
+  title={heading}
+  description="The things I make and do outside work, along with the games I play and the films I watch."
+>
   <div class="atlas">
     <div class="plate">
       <div class="sheet">
