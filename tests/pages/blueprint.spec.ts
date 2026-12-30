@@ -283,16 +283,19 @@ test('the lines become the grid when the page arrives in two parts', async ({ pa
   const html = readFileSync('dist/blueprint/index.html', 'utf8');
   const start = html.indexOf('<main');
   expect(start).toBeGreaterThan(0);
-  const server = createServer(async ({ url }, response) => {
+  const types: Record<string, string> = { css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml' };
+  const server = createServer(({ url }, response) => {
     if (url === '/blueprint/') {
       response.writeHead(200, { 'content-type': 'text/html' });
       response.write(html.slice(0, start));
       setTimeout(() => response.end(html.slice(start)), 200);
       return;
     }
-    const file = await page.request.get(url!);
-    response.writeHead(file.status(), { 'content-type': file.headers()['content-type'] ?? '' });
-    response.end(await file.body());
+    // Straight from the build, because pictures can still be loading when the test ends.
+    const name = url === '/' ? '/index.html' : url!;
+    const type = name === '/index.html' ? 'text/html' : types[name.split('.').at(-1)!];
+    response.writeHead(200, type ? { 'content-type': type } : {});
+    response.end(readFileSync(`dist${name}`));
   });
   await new Promise<void>((resolve) => server.listen(0, resolve));
   try {
