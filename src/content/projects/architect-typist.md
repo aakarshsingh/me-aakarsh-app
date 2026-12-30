@@ -4,8 +4,8 @@ description: A set of instructions for AI coding tools, based on the way I work.
 
 intro:
   - Architect-Typist is a set of instructions for AI coding tools, based on the way I work. I'm the architect, who makes the decisions, and the coding agent is the typist, which writes the code. There are separate instructions for each part of a job, such as working out what's needed, designing it, planning it, building it and checking the result. All of them are [on GitHub](https://github.com/aakarshsingh/architect-typist).
-  - It isn't tied to one tool or one model, so you can install it in whichever coding agent you use. There are plugins for Claude Code and Antigravity, and one for Codex is on its way. For anything else, the instructions are plain text files that you can load yourself.
-  - There are also [slides](/talks/architect-typist/) that show how the work goes, with my bill splitter as the example.
+  - It isn't tied to one tool or one model, so you can install it in whichever coding agent you use. There are plugins for Claude Code, Antigravity and Codex. For anything else, the instructions are plain text files that you can load yourself.
+  - There are also [slides](/talks/architect-typist/) that show how the work goes, with my bill splitter as the example. My [floor plans](/blueprint/) show how I think about what an agent may touch.
 
 picture:
   # Drawn by Drawing.astro, on this page, the home page and /projects/.
@@ -47,6 +47,9 @@ summary:
 changelog:
   - title: December 2026
     entries:
+      - label: Added
+        text: A plugin for Codex, next to the ones for Claude Code and Antigravity.
+        source: https://github.com/aakarshsingh/architect-typist/pull/5
       - label: Added
         text: A way to run [several steps in a row](https://github.com/aakarshsingh/architect-typist/pull/3), so that I don't have to start each one myself. It still stops whenever it needs me.
         source: https://github.com/aakarshsingh/architect-typist/pull/3

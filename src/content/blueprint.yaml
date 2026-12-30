@@ -20,6 +20,8 @@ blueprint:
   drawings:
     asText: Read it as text
     asDrawing: See the drawing
+    # To the plan before this one.
+    back: Go back
     # The two ends of every plan.
     entrance: Agent
     exit: Done

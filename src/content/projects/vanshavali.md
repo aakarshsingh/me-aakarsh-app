@@ -9,7 +9,7 @@ intro:
 picture:
   src: ../../assets/projects/vanshavali.png
   alt: A family tree of three generations, titled An Invented Family. A couple is at the top, their two children and their spouses are below, and four grandchildren are at the bottom. Each generation has its own colour.
-  caption: This is a family that I made up, shown in the same app.
+  caption: A family that I made up, shown in the same app.
 
 audience:
   - It's for my family. They can look someone up, add or correct a name, and print the whole tree on a big sheet of paper.

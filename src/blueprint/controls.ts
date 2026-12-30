@@ -291,7 +291,8 @@ function open(canvas: HTMLCanvasElement) {
   return controls && ((): Played => ({ state, name: canvas.dataset.name!, rooms: names }));
 }
 
-/** A signature is one mark or more, each written as a path in the box. */
+/** A signature is one mark or more, each written as a path in the box. Returns a way to bring
+    a signed entry up to date, for a visitor who went back and changed a door. */
 function letSign(part: HTMLElement, played: () => Played[]) {
   const words: EntryWords & { empty: string } = JSON.parse(part.dataset.words!);
   const box = part.querySelector('svg')!;
@@ -384,6 +385,13 @@ function letSign(part: HTMLElement, played: () => Played[]) {
     line = [];
     write();
   });
+
+  return () => {
+    if (!marks.length) return;
+    // Only when it's different, so that a screen reader doesn't say the same entry again.
+    const next = entry();
+    if (next.textContent !== now.textContent) now.replaceChildren(next);
+  };
 }
 
 function show(asDrawing: boolean) {
@@ -391,18 +399,25 @@ function show(asDrawing: boolean) {
   change.textContent = asDrawing ? words.text : words.drawing;
 }
 
-change.addEventListener('click', () => show(!root.classList.contains('drawing')));
+const plans = [...page.querySelectorAll('canvas')].flatMap((canvas) => open(canvas) ?? []);
+const updateEntry = letSign(page.querySelector<HTMLElement>('.sign')!, () => plans.map((played) => played()));
+
+// The entry also shows with the text and on paper, so it's brought up to date for those too.
+change.addEventListener('click', () => {
+  updateEntry();
+  show(!root.classList.contains('drawing'));
+});
+addEventListener('beforeprint', updateEntry);
 
 for (const [at, section] of sections.entries()) {
-  section.querySelector('.next')?.addEventListener('click', () => {
-    const next = sections[at + 1];
+  const goTo = (other: HTMLElement) => {
+    updateEntry();
     section.classList.remove('current');
-    next.classList.add('current');
-    next.scrollIntoView();
-    next.querySelector('h2')!.focus({ preventScroll: true });
-  });
+    other.classList.add('current');
+    other.scrollIntoView();
+    other.querySelector('h2')!.focus({ preventScroll: true });
+  };
+  section.querySelector('.next')?.addEventListener('click', () => goTo(sections[at + 1]));
+  section.querySelector('.earlier')?.addEventListener('click', () => goTo(sections[at - 1]));
 }
-
-const plans = [...page.querySelectorAll('canvas')].flatMap((canvas) => open(canvas) ?? []);
-letSign(page.querySelector<HTMLElement>('.sign')!, () => plans.map((played) => played()));
 page.dataset.ready = '';
