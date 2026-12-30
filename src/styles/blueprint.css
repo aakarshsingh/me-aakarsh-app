@@ -243,10 +243,18 @@
     padding: 0.25rem 0.75rem;
   }
 
-  .drawing .blueprint .next {
-    display: block;
+  .drawing .blueprint .moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-top: 1.25rem;
+  }
+
+  .blueprint .moves button {
     padding: 0.375rem 1.125rem;
+  }
+
+  .blueprint .next {
     color: var(--blue);
     background: var(--ink);
   }
@@ -385,7 +393,7 @@
     }
 
     .drawing .blueprint section h2,
-    .drawing .blueprint section > div > :not(.board, .sign, .after, .next) {
+    .drawing .blueprint section > div > :not(.board, .sign, .after, .moves) {
       grid-column: 1;
       justify-self: start;
       margin-right: 1.5rem;
@@ -397,17 +405,16 @@
     }
 
     /* Below the drawing's own buttons, which is where Tab gets to it. */
-    .drawing .blueprint .next {
+    .drawing .blueprint .moves {
       grid-area: -2 / 2 / -1 / 3;
-      justify-self: start;
     }
 
     .drawing .blueprint .sign {
-      grid-area: 1 / 2 / -2 / 3;
+      grid-area: 1 / 2 / -3 / 3;
     }
 
     .drawing .blueprint .after {
-      grid-area: -2 / 2 / -1 / 3;
+      grid-area: -3 / 2 / -2 / 3;
     }
   }
 }

@@ -388,6 +388,7 @@ const blueprint = defineCollection({
     drawings: z.strictObject({
       asText: text,
       asDrawing: text,
+      back: text,
       entrance: text,
       exit: text,
       limits: z.strictObject({

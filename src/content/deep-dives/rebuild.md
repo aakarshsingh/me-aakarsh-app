@@ -15,6 +15,7 @@ parts:
   - heading: What went wrong
     paragraphs:
       - I gave the agent too little guidance, and the DTOs it made were over-designed. They had too many layers, and they were disconnected from the data models of the business. It didn't make sense for an object like that to go out over the web.
+      - I also drew this project as the first of three [floor plans](/blueprint/), with all of its doors open.
     source: Aakarsh on 2026-12-29, and Aakarsh on 2026-12-30 for the wording
   - heading: What I did differently
     paragraphs:

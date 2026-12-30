@@ -28,6 +28,7 @@ const currentLink = (path: string): string | undefined => {
   const others: Record<string, string> = {
     '/skills/': '/skills/',
     '/beyond-work/': '/beyond-work/',
+    '/blueprint/': '/#how-i-work',
   };
   return others[path];
 };
@@ -310,7 +311,7 @@ test.describe('with JavaScript off', () => {
       );
       const current = currentLink(path);
       // A project's page is under Projects, but it isn't the page that Projects opens. A deep
-      // dive is under Work in the same way.
+      // dive is under Work in the same way, and the blueprint is under How I work.
       expect(marked).toEqual(current ? [[current, current === path ? 'page' : 'true']] : []);
 
       // A line under it, so that colour isn't the only sign.

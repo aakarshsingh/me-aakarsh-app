@@ -14,7 +14,7 @@ const { title, label, description, opening, drawings, plans, signature } = (awai
   'blueprint',
 ))!.data;
 const { sections } = (await getEntry('landing', 'landing'))!.data;
-const { asText, asDrawing, entrance, exit, limits, requests } = drawings;
+const { asText, asDrawing, back, entrance, exit, limits, requests } = drawings;
 const [mistake, whoSigns, slides] = signature.paragraphs;
 ---
 
@@ -137,9 +137,16 @@ const [mistake, whoSigns, slides] = signature.paragraphs;
                 </p>
               ))}
               {drawing && (
-                <button type="button" class="next on-screen">
-                  {drawing.next}
-                </button>
+                <div class="moves on-screen">
+                  <button type="button" class="next">
+                    {drawing.next}
+                  </button>
+                  {at > 0 && (
+                    <button type="button" class="earlier">
+                      {back}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </section>
@@ -165,6 +172,9 @@ const [mistake, whoSigns, slides] = signature.paragraphs;
             <div class="now" role="status">{signature.empty}</div>
           </div>
           <p class="after"><SiteLink text={slides} /></p>
+          <div class="moves on-screen">
+            <button type="button" class="earlier">{back}</button>
+          </div>
         </div>
       </section>
     </div>

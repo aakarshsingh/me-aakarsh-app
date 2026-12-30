@@ -9,7 +9,7 @@ intro:
 picture:
   src: ../../assets/projects/cluesday.png
   alt: A dark scoreboard headed Cluesday 9999, with a green light that says live. Six teams are listed in order, with their scores for three rounds and a total. The team in front is in yellow.
-  caption: This is the scoreboard that the teams see. The teams and scores on it are made up.
+  caption: The scoreboard that the teams see. I made up the teams and the scores.
 
 audience:
   - It's for the quizmasters and teams at Cluesday, a quiz night on Tuesdays.

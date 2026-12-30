@@ -17,7 +17,7 @@ audience:
   - It's built for Indian bills, where food and alcohol are taxed differently, and where there's often tax on the service charge too.
 
 decision:
-  - Claude only reads the bill. I check the dishes, prices and taxes that it found, and then I tap to fill in who had what. Someone who ate more of a dish can take a bigger share of it. The sums are then done by ordinary code.
+  - Claude only reads the bill. I check the dishes, prices and taxes that it found, and then I tap to fill in who had what. Someone who ate more of a dish can take a bigger share of it. The app then does the sums itself, without Claude.
 
 broke:
   - In the first version, Claude also guessed who ate what. The app kept a record of what each person usually eats and drinks, and I could give it instructions in plain English.

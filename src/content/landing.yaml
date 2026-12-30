@@ -46,7 +46,7 @@ landing:
       link: Everything outside work, year by year
       highlights:
         - name: QUI7
-          text: This is a live quiz that I built and host, with scoring that works like a Test match in cricket. I keep improving it after real games, and a friend can now write a quiz of their own or host one in my place.
+          text: QUI7 is a live quiz that I built and host. I keep improving it after real games, and a friend can now write a quiz of their own or host one in my place.
           source: Its page, pull requests 9, 11 and 15 at https://github.com/aakarshsingh/qui7, and Aakarsh on 2026-12-28 for the choice and the wording
 
   # The skills themselves are in skills.yaml. The description also starts their page.

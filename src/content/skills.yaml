@@ -51,7 +51,7 @@ skills:
 
     - name: Sending live updates between systems
       id: live-updates
-      text: Sending updates in real time was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it, and kept improving it into 2022. It sends notifications to the software in patient rooms. I also gave a talk about building real-time apps like that, and wrote an article about a simpler way to do some of the same things.
+      text: Sending updates in real time was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it, and kept improving it into 2022. It sends notifications to the software in patient rooms. I also gave a talk about building real-time apps like that, and wrote an article about server-sent events.
       short: Sending updates in real time was brand new for us, so I built a reusable WebSocket framework for it, with RabbitMQ behind it. It sends notifications to the software in patient rooms.
       tools: [WebSockets, RabbitMQ]
       lastUsed: 2022

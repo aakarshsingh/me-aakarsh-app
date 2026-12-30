@@ -225,11 +225,12 @@ test.describe('with JavaScript off', () => {
     await expect(main(page).getByRole('heading', { level: 1 })).toBeInViewport();
   });
 
-  test('How I work leads to it and back, and no other part of the site does', async ({ page }) => {
+  test('How I work leads to it and back, and two other pages lead to it', async ({ page }) => {
+    const from = ['/', '/projects/architect-typist/', '/work/rebuild/'];
     for (const path of paths) {
       await page.goto(path);
       const links = page.locator('a[href^="/blueprint/"]');
-      await expect(links, path).toHaveCount(path === '/' ? 1 : 0);
+      await expect(links, path).toHaveCount(from.includes(path) ? 1 : 0);
     }
     await page.goto('/');
     await wayIn(page).click();
@@ -498,12 +499,12 @@ test('closing the doorways by keyboard keeps the answers private', async ({ page
 test('Tab reaches every part of the quiz, in order', async ({ page }) => {
   await openQuiz(page);
   const reached: string[] = [];
-  for (let at = 0; at < 11; at++) {
+  for (let at = 0; at < 12; at++) {
     await page.keyboard.press('Tab');
     reached.push(await page.evaluate(() => document.activeElement!.textContent!.trim()));
   }
   const doorways = [1, 2, 3, 4, 5, 6, 7].map((number) => `${say('close')} ${number}`);
-  expect(reached).toEqual(['QUI7', say('send'), say('undo'), ...doorways, values('next')[1]]);
+  expect(reached).toEqual(['QUI7', say('send'), say('undo'), ...doorways, values('next')[1], say('back')]);
 });
 
 test('a visitor who closes nothing can still move on', async ({ page }) => {
@@ -915,6 +916,49 @@ test('the entry leaves out what was undone, and has only the last round of the f
     line('opened', 2, [doorsTo('names', 2)]),
     line('keptClosed', 2, [doorsTo('names', 1)]),
   );
+});
+
+test('a visitor can go back to an earlier plan, change a door, and find the entry up to date', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const goBack = async (plan: number) => {
+    await button(page, 'back').press('Enter');
+    await expectDrawing(page, plan);
+    const heading = main(page).getByRole('heading', { name: headings[plan] });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+  };
+  const signedWith = (...numbers: number[]) => [
+    line('closed', 1, [doorsTo('answers', ...numbers)]),
+    line('opened', 2, 'none'),
+  ];
+  await openQuiz(page);
+  await press(page, 'close', 1);
+  await goBack(0);
+  // There's nothing before the first plan.
+  await expect(button(page, 'back')).toHaveCount(0);
+  await current(page).locator('.next').press('Enter');
+  await expect(now(page)).toHaveText(closed(1));
+  await current(page).locator('.next').press('Enter');
+  await current(page).locator('.next').press('Enter');
+  await cross(page).press('Enter');
+  await expectEntry(page, ...signedWith(1));
+  const signed = await ink(page);
+
+  await goBack(2);
+  await goBack(1);
+  await expect(now(page)).toHaveText(closed(1));
+  await press(page, 'close', 2);
+  // The text shows the entry as well, whichever plan the visitor is on.
+  await button(page, 'asText').press('Enter');
+  await expectEntry(page, ...signedWith(1, 2));
+  await button(page, 'asDrawing').press('Enter');
+  await press(page, 'close', 3);
+  await current(page).locator('.next').press('Enter');
+  await current(page).locator('.next').press('Enter');
+  await expectEntry(page, ...signedWith(1, 2, 3));
+  expect(await ink(page)).toBe(signed);
+  expect(errors).toEqual([]);
 });
 
 test('the signature can be drawn in more than one mark, and a click alone signs nothing', async ({ page }) => {
