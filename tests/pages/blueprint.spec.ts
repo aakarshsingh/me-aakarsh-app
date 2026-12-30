@@ -283,7 +283,15 @@ test('the lines become the grid when the page arrives in two parts', async ({ pa
   const html = readFileSync('dist/blueprint/index.html', 'utf8');
   const start = html.indexOf('<main');
   expect(start).toBeGreaterThan(0);
-  const types: Record<string, string> = { css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml' };
+  const types: Record<string, string> = {
+    html: 'text/html',
+    css: 'text/css',
+    js: 'text/javascript',
+    svg: 'image/svg+xml',
+  };
+  // Straight from the build, because pictures can still be loading when the test ends.
+  const files = new Map([['/', 'dist/index.html']]);
+  for (const name of readdirSync('dist/_astro')) files.set(`/_astro/${name}`, `dist/_astro/${name}`);
   const server = createServer(({ url }, response) => {
     if (url === '/blueprint/') {
       response.writeHead(200, { 'content-type': 'text/html' });
@@ -291,11 +299,11 @@ test('the lines become the grid when the page arrives in two parts', async ({ pa
       setTimeout(() => response.end(html.slice(start)), 200);
       return;
     }
-    // Straight from the build, because pictures can still be loading when the test ends.
-    const name = url === '/' ? '/index.html' : url!;
-    const type = name === '/index.html' ? 'text/html' : types[name.split('.').at(-1)!];
+    const file = files.get(url!);
+    if (!file) return response.writeHead(404).end();
+    const type = types[file.split('.').at(-1)!];
     response.writeHead(200, type ? { 'content-type': type } : {});
-    response.end(readFileSync(`dist${name}`));
+    response.end(readFileSync(file));
   });
   await new Promise<void>((resolve) => server.listen(0, resolve));
   try {
@@ -1081,7 +1089,11 @@ test('all three plans and the signature can be finished with only a keyboard', a
 
 test('Back returns to the same place in the changelog after signing', async ({ page }) => {
   const top = () => page.evaluate(() => Math.round(scrollY));
+  // The page moves by a few pixels when its font arrives, to keep the words where they were.
+  const expectAt = (place: number) =>
+    expect.poll(async () => Math.abs((await top()) - place)).toBeLessThanOrEqual(4);
   await page.goto('/changelog/');
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
   await page.evaluate(() => scrollTo(0, 900));
   const inChangelog = await top();
   expect(inChangelog).toBeGreaterThan(500);
@@ -1103,8 +1115,8 @@ test('Back returns to the same place in the changelog after signing', async ({ p
   // Moving through the plans adds no steps to go back through.
   await page.goBack();
   await expect(page).toHaveURL('/');
-  await expect.poll(top).toBe(onHome);
+  await expectAt(onHome);
   await page.goBack();
   await expect(page).toHaveURL('/changelog/');
-  await expect.poll(top).toBe(inChangelog);
+  await expectAt(inChangelog);
 });
