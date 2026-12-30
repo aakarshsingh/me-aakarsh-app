@@ -4,6 +4,7 @@ description: A set of instructions for AI coding tools, based on the way I work.
 
 intro:
   - Architect-Typist is a set of instructions for AI coding tools, based on the way I work. I'm the architect, who makes the decisions, and the coding agent is the typist, which writes the code. There are separate instructions for each part of a job, such as working out what's needed, designing it, planning it, building it and checking the result. All of them are [on GitHub](https://github.com/aakarshsingh/architect-typist).
+  - It isn't tied to one tool or one model, so you can install it in whichever coding agent you use. There are plugins for Claude Code and Antigravity, and one for Codex is on its way. For anything else, the instructions are plain text files that you can load yourself.
   - There are also [slides](/talks/architect-typist/) that show how the work goes, with my bill splitter as the example.
 
 picture:
@@ -55,6 +56,9 @@ changelog:
       - label: Changed
         text: The wording of the instructions, so that they aren't tied to [one model or one tool](https://github.com/aakarshsingh/architect-typist/pull/1).
         source: https://github.com/aakarshsingh/architect-typist/pull/1
+      - label: Added
+        text: A plugin for Antigravity, next to the one for Claude Code.
+        source: Architect-Typist commit bed5d5d, version 6.0.1, 2026-12-15
   - title: November 2026
     entries:
       - label: Added

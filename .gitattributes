@@ -1,2 +1,3 @@
-# The host reads this file, and a test compares it as it is. Windows would change its line ends.
+# The host reads these files, and tests compare them as they are. Windows would change their line ends.
 public/_redirects text eol=lf
+public/robots.txt text eol=lf
