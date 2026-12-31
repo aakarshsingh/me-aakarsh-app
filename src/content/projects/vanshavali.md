@@ -3,8 +3,8 @@ name: Vanshavali
 description: An app for family trees, in English and Hindi.
 
 intro:
-  - Vanshavali is an app for family trees, in English and Hindi. The trees are drawn like the ones that used to be done by hand. It started as a single tree for my own family, and it now supports multiple family trees, each kept separate from the others. The code is [on GitHub](https://github.com/aakarshsingh/vanshavali).
-  - You can [try a demo family tree](https://vanshavali.aakarsh.app/mock) right in your browser. It uses a made-up family and keeps every change in your browser session, so you can edit the tree or try the admin page and reset it afterwards.
+  - Vanshavali is an app for family trees, in English and Hindi. The trees are drawn like the ones that used to be done by hand. It started as one tree for my family, and now it can hold several, each at its own address. The code is [on GitHub](https://github.com/aakarshsingh/vanshavali).
+  - You can [try a demo](https://vanshavali.aakarsh.app/mock) with a family that I made up. You can edit the tree and look at the admin page too. Your changes stay in your browser, and you can reset them.
 
 picture:
   src: ../../assets/projects/vanshavali.png
@@ -12,10 +12,10 @@ picture:
   caption: A family that I made up, shown in the same app.
 
 audience:
-  - It's for families who want a place to look someone up, add or correct a name, and print the whole tree on a big sheet of paper.
+  - It's for my family. They can look someone up, add or correct a name, and print the whole tree on a big sheet of paper.
 
 decision:
-  - Anyone who opens it can see people's names and how they're related. Birth and death years stay hidden unless I turn them on, and private notes are meant to stay hidden too.
+  - I kept birth and death years hidden to start with, and whoever runs a tree can turn them on. Anyone who opens a tree can see the names and how people are related, unless it has a passcode. Private notes are meant to stay hidden too.
 
 broke:
   - The app also has a public list of what has been changed. When I edited someone's private notes, the edit showed up in that list, with the notes included.
@@ -23,7 +23,7 @@ broke:
 
 # Only for /projects/.
 summary:
-  audience: Families who want to look someone up, add or correct a name, and print their tree.
+  audience: My family. They can look someone up, add or correct a name, and print the whole tree.
   broke: When I edited someone's private notes, the notes showed up in the app's public list of changes. I've fixed that since.
   links:
     - label: Try the demo
@@ -35,10 +35,10 @@ changelog:
   - title: December 2026
     entries:
       - label: Added
-        text: Support for multiple family trees in one app, each with its own address and optional passcode.
+        text: More than one family tree, each at its own address. A tree can have a passcode too.
         source: https://github.com/aakarshsingh/vanshavali, December 2026
       - label: Added
-        text: A [browser-only demo](https://vanshavali.aakarsh.app/mock) with a made-up family, where every edit stays in your browser and can be reset.
+        text: A [demo](https://vanshavali.aakarsh.app/mock) with a made-up family. Your changes stay in your browser.
         source: https://github.com/aakarshsingh/vanshavali, December 2026
       - label: Fixed
         text: Private notes were showing up in the public list of changes.

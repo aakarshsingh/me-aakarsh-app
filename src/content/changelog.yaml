@@ -35,11 +35,7 @@
       source: https://github.com/aakarshsingh/cluesday-scoreboard/commit/cbb9648
     - kind: life
       label: Added
-      text: Support for multiple family trees in Vanshavali, with each tree kept separate at its own address.
-      source: https://github.com/aakarshsingh/vanshavali, December 2026
-    - kind: life
-      label: Added
-      text: A [demo family tree in Vanshavali](https://vanshavali.aakarsh.app/mock) that runs in your browser with a made-up family.
+      text: More than one family can use Vanshavali now, and there's a [demo](https://vanshavali.aakarsh.app/mock).
       source: https://github.com/aakarshsingh/vanshavali, December 2026
     - kind: life
       label: Added
