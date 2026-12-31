@@ -103,7 +103,7 @@ blueprint:
         how: This time the doors are closed and the agent has to ask you. Send it in when you're ready. It'll wait for each answer.
         next: Go to the signature
       paragraphs:
-        - "[Vanshavali](/projects/vanshavali/) is our family tree, with real people in it. Anyone can see the names. Birth years stay hidden unless I turn them on."
+        - "[Vanshavali](/projects/vanshavali/) started as our family tree, with real people in it. Anyone can see the names, unless a tree has a passcode. Birth years stay hidden unless whoever runs the tree turns them on."
         - The doors start closed on this one. The agent keeps asking to be let in, a bit sooner every time, and whoever is playing says yes or no. Then it picks a door they opened and asks why. If they didn't open any, it asks about one they kept closed.
         - While I was testing the app, I found private notes in its public list of changes. The tree had been hiding them all along. Fixed now.
       source: The decision, what broke and the summary in vanshavali.md

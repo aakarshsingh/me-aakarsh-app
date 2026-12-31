@@ -1,10 +1,10 @@
 ---
 name: Vanshavali
-description: An app for our family tree, in English and Hindi.
+description: An app for family trees, in English and Hindi.
 
 intro:
-  - Vanshavali is an app for our family tree, in English and Hindi. The tree is drawn like the ones that used to be done by hand. The code is [on GitHub](https://github.com/aakarshsingh/katari-vanshavali).
-  - I haven't linked the live one, because it has my relatives' names in it.
+  - Vanshavali is an app for family trees, in English and Hindi. The trees are drawn like the ones that used to be done by hand. It started as one tree for my family, and now it can hold several, each at its own address. The code is [on GitHub](https://github.com/aakarshsingh/vanshavali).
+  - You can [try a demo](https://vanshavali.aakarsh.app/mock) with a family that I made up. You can edit the tree and look at the admin page too. Your changes stay in your browser, and you can reset them.
 
 picture:
   src: ../../assets/projects/vanshavali.png
@@ -15,7 +15,7 @@ audience:
   - It's for my family. They can look someone up, add or correct a name, and print the whole tree on a big sheet of paper.
 
 decision:
-  - Anyone who opens it can see people's names and how they're related. Birth and death years stay hidden unless I turn them on, and private notes are meant to stay hidden too.
+  - I kept birth and death years hidden to start with, and whoever runs a tree can turn them on. Anyone who opens a tree can see the names and how people are related, unless it has a passcode. Private notes are meant to stay hidden too.
 
 broke:
   - The app also has a public list of what has been changed. When I edited someone's private notes, the edit showed up in that list, with the notes included.
@@ -26,20 +26,28 @@ summary:
   audience: My family. They can look someone up, add or correct a name, and print the whole tree.
   broke: When I edited someone's private notes, the notes showed up in the app's public list of changes. I've fixed that since.
   links:
+    - label: Try the demo
+      href: https://vanshavali.aakarsh.app/mock
     - label: Code
-      href: https://github.com/aakarshsingh/katari-vanshavali
+      href: https://github.com/aakarshsingh/vanshavali
 
 changelog:
   - title: December 2026
     entries:
+      - label: Added
+        text: More than one family tree, each at its own address. A tree can have a passcode too.
+        source: https://github.com/aakarshsingh/vanshavali, December 2026
+      - label: Added
+        text: A [demo](https://vanshavali.aakarsh.app/mock) with a made-up family. Your changes stay in your browser.
+        source: https://github.com/aakarshsingh/vanshavali, December 2026
       - label: Fixed
-        text: Private notes were showing up in [the public list of changes](https://github.com/aakarshsingh/katari-vanshavali/pull/6).
-        source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it, and Aakarsh on 2026-12-30 for the wording
+        text: Private notes were showing up in the public list of changes.
+        source: Earlier private Vanshavali repo, and Aakarsh on 2026-12-26 for who found it, and Aakarsh on 2026-12-30 for the wording
   - title: October 2026
     entries:
       - label: Fixed
-        text: The Hindi spellings that Claude suggests when you type a name in English. They had [stopped working in June](https://github.com/aakarshsingh/katari-vanshavali/commit/09d3014), and the page only said that they were unavailable.
-        source: https://github.com/aakarshsingh/katari-vanshavali/commit/09d3014
+        text: The Hindi spellings that Claude suggests when you type a name in English. They had stopped working in June, and the page only said that they were unavailable.
+        source: Earlier private Vanshavali repo, October 2026
   - title: June 2026
     entries:
       - label: Added

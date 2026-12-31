@@ -111,15 +111,22 @@ const isProduction = process.env.RAILWAY_ENVIRONMENT_NAME === 'production';
     <footer class="inner">
       <ul role="list">
         {
-          site.links.map(({ label, href }) => (
-            <li>
-              <a href={href} target="_blank" rel="noopener">
-                <Icon href={href} />
-                {label}
-                <span class="new-tab">{' opens in a new tab'}</span>
-              </a>
-            </li>
-          ))
+          site.links.map(({ label, href }) => {
+            const isMail = href.startsWith('mailto:');
+            return (
+              <li>
+                <a
+                  href={href}
+                  target={isMail ? undefined : '_blank'}
+                  rel={isMail ? undefined : 'noopener'}
+                >
+                  <Icon href={href} />
+                  {label}
+                  {!isMail && <span class="new-tab">{' opens in a new tab'}</span>}
+                </a>
+              </li>
+            );
+          })
         }
       </ul>
     </footer>
