@@ -7,7 +7,8 @@ import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
 const elsewhere = z.url({ protocol: /^https$/ });
-const links = z.array(z.strictObject({ label: text, href: elsewhere })).min(1);
+const publicEmail = z.literal('mailto:hello@aakarsh.app');
+const links = z.array(z.strictObject({ label: text, href: elsewhere.or(publicEmail) })).min(1);
 // These can also lead to a page on this site, such as /talks/architect-typist/.
 const projectLinks = z
   .array(z.strictObject({ label: text, href: elsewhere.or(z.string().regex(/^\/(?!\/)[^\s)]*$/)) }))

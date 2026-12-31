@@ -27,6 +27,7 @@ const binaryFile = /\.(avif|gif|ico|jpe?g|mp4|otf|pdf|png|ttf|webm|webp|woff2?)$
 const email = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+([a-z]{2,})/gi;
 // photo@2x.png has the same shape as an email address.
 const fileEnding = /^(avif|css|gif|ico|jpe?g|js|json|mjs|png|svg|webp)$/i;
+const allowedEmails = new Set(['hello@aakarsh.app']);
 
 const gap = String.raw`[\s.\-\u2010-\u2015]?`;
 const phones = [
@@ -70,8 +71,14 @@ function findContactDetails(file: string, content: string): Problem[] {
   // Searched whole, because a phone number can wrap onto the next line.
   const text = decodeEntities(content).replace(/%40/g, '@');
 
-  const emails = [...text.matchAll(email)].filter((match) => !fileEnding.test(match[1]));
-  emails.push(...text.matchAll(/mailto:/gi));
+  const emails = [...text.matchAll(email)].filter(
+    (match) => !fileEnding.test(match[1]) && !allowedEmails.has(match[0].toLowerCase()),
+  );
+  emails.push(
+    ...[...text.matchAll(/mailto:([^\s"'<>?#]*)/gi)].filter(
+      (match) => !allowedEmails.has(match[1].toLowerCase()),
+    ),
+  );
   const numbers = [...phones, /["'=]\s*tel:/gi].flatMap((phone) => [...text.matchAll(phone)]);
 
   // One report per line is enough, however many patterns match there.

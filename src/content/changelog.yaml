@@ -35,12 +35,20 @@
       source: https://github.com/aakarshsingh/cluesday-scoreboard/commit/cbb9648
     - kind: life
       label: Added
+      text: Support for multiple family trees in Vanshavali, with each tree kept separate at its own address.
+      source: https://github.com/aakarshsingh/vanshavali, December 2026
+    - kind: life
+      label: Added
+      text: A [demo family tree in Vanshavali](https://vanshavali.aakarsh.app/mock) that runs in your browser with a made-up family.
+      source: https://github.com/aakarshsingh/vanshavali, December 2026
+    - kind: life
+      label: Added
       text: "[Vanshavali](/projects/vanshavali/), an app for our family tree, which my relatives can read and add to in English or Hindi."
-      source: https://github.com/aakarshsingh/katari-vanshavali
+      source: https://github.com/aakarshsingh/vanshavali
     - kind: life
       label: Fixed
       text: Private notes in Vanshavali were showing up in its public list of changes. I found that one by testing it.
-      source: https://github.com/aakarshsingh/katari-vanshavali/pull/6, and Aakarsh on 2026-12-26 for who found it, and Aakarsh on 2026-12-30 for the wording
+      source: Earlier private Vanshavali repo, and Aakarsh on 2026-12-26 for who found it, and Aakarsh on 2026-12-30 for the wording
     - kind: life
       label: Added
       text: A [bill splitter](/projects/bill-splitter/) for dinners with friends. It reads a photo of the bill, I fill in who had what, and it works out what each person owes.

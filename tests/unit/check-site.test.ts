@@ -108,6 +108,21 @@ describe('email addresses', () => {
     expect(problems.map((problem) => problem.kind)).toEqual(['email address']);
   });
 
+  test('hello@aakarsh.app is allowed as the public forwarding address', async () => {
+    const problems = await check({
+      'index.html': '<a href="mailto:hello@aakarsh.app">Email</a><p>hello@aakarsh.app</p>',
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('other addresses on aakarsh.app are still caught and hidden', async () => {
+    const problems = await check({
+      'index.html': '<a href="mailto:other@aakarsh.app">other@aakarsh.app</a>',
+    });
+    expect(problems.map((problem) => problem.kind)).toEqual(['email address']);
+    expect(JSON.stringify(problems)).not.toContain('other@aakarsh.app');
+  });
+
   test.each(['_astro/page.js', 'robots.txt', '_headers', 'share.svg'])(
     'one inside %s is caught',
     async (name) => {

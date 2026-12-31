@@ -128,8 +128,10 @@ for (const path of paths) {
       const links = await page.locator('a').evaluateAll((all) =>
         (all as HTMLAnchorElement[]).map((link) => {
           const words = link.querySelector('.new-tab')?.getBoundingClientRect();
+          const url = new URL(link.href);
           return {
-            origin: new URL(link.href).origin,
+            origin: url.origin,
+            protocol: url.protocol,
             target: link.getAttribute('target'),
             rel: link.getAttribute('rel'),
             text: link.textContent!.replace(/\s+/g, ' ').trim(),
@@ -139,11 +141,17 @@ for (const path of paths) {
         }),
       );
       const own = links.filter(({ origin }) => origin === baseURL);
-      const others = links.filter(({ origin }) => origin !== baseURL);
+      const mail = links.filter(({ protocol }) => protocol === 'mailto:');
+      const others = links.filter(({ origin, protocol }) => origin !== baseURL && protocol !== 'mailto:');
       expect(own).not.toEqual([]);
+      expect(mail).not.toEqual([]);
       expect(others).not.toEqual([]);
       for (const { target, text } of own) {
         expect(target, text).toBeNull();
+        expect(text).not.toContain(newTab);
+      }
+      for (const { target, rel, text, icons } of mail) {
+        expect({ target, rel, icons }, text).toEqual({ target: null, rel: null, icons: 1 });
         expect(text).not.toContain(newTab);
       }
       for (const { target, rel, text, isHidden, icons } of others) {
@@ -158,6 +166,10 @@ for (const path of paths) {
       // They're part of what a screen reader says for the link.
       const bottom = page.getByRole('contentinfo');
       await expect(bottom.getByRole('link', { name: `LinkedIn ${newTab}`, exact: true })).toBeVisible();
+      await expect(bottom.getByRole('link', { name: 'Email', exact: true })).toHaveAttribute(
+        'href',
+        'mailto:hello@aakarsh.app',
+      );
 
       await page.emulateMedia({ media: 'print' });
       expect(await page.locator('body').innerText()).not.toContain(newTab);

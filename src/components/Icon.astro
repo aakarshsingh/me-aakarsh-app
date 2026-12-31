@@ -17,16 +17,18 @@ const icons = {
     'M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z',
 };
 const arrow = 'M6 2v3.4h10.2L2 19.6 4.4 22 18.6 7.8V18H22V2z';
+const mail = 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z';
 
 const { href } = Astro.props;
-const host = href.startsWith('/') ? undefined : new URL(href).hostname;
+const isMail = href.startsWith('mailto:');
+const host = href.startsWith('/') || isMail ? undefined : new URL(href).hostname;
 const known = Object.entries(icons).find(([site]) => host === site || host?.endsWith(`.${site}`));
 ---
 
 {
-  host && (
+  (isMail || host) && (
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={known?.[1] ?? arrow} />
+      <path d={isMail ? mail : (known?.[1] ?? arrow)} />
     </svg>
   )
 }
