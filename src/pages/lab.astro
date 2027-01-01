@@ -2,7 +2,7 @@
 // A room with a screen for each of five projects. Everything here works without a script:
 // a still picture of the room, and a list where each project has a link to try it and one
 // to read about it. With one, src/lab/window.ts opens the first link in a browser window
-// from 1998 instead.
+// from 1998 instead, and src/lab/start.ts fades the room in over its picture.
 import { getImage, Image } from 'astro:assets';
 import { getEntry } from 'astro:content';
 import Drawing from '../components/Drawing.astro';
@@ -50,16 +50,20 @@ const status = {
 
 <Base title={title} description={description.text} wide>
   <div class="lab">
-    {/* On a phone its sides are cut off, so it's asked for wider than the screen. */}
-    <Image
-      class="room"
-      src={picture.src}
-      alt={picture.alt}
-      widths={[640, 960, 1280, 1920]}
-      sizes="(max-width: 40em) 150vw, 100vw"
-      loading="eager"
-      fetchpriority="high"
-    />
+    <div class="view">
+      {/* On a phone its sides are cut off, so it's asked for wider than the screen. */}
+      <Image
+        class="room"
+        src={picture.src}
+        alt={picture.alt}
+        widths={[640, 960, 1280, 1920]}
+        sizes="(max-width: 40em) 150vw, 100vw"
+        loading="eager"
+        fetchpriority="high"
+      />
+      {/* The same room in 3D, which the picture already describes. */}
+      <canvas class="on-screen" aria-hidden="true"></canvas>
+    </div>
     <div class="inner">
       <div class="experimental">{label}</div>
       <h1>{title}</h1>
@@ -154,4 +158,33 @@ const status = {
 
 <script>
   import '../lab/window';
+  import { start } from '../lab/start';
+
+  start();
 </script>
+
+<style>
+  .view {
+    position: relative;
+  }
+
+  /* Over the picture, and only seen once start.ts says that the room is on. */
+  .view canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .view[data-room='on'] canvas {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .view canvas {
+      transition: opacity 1.2s;
+    }
+  }
+</style>

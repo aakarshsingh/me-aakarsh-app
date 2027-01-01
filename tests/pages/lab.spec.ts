@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -358,6 +358,277 @@ test.describe('the window, as it loads', () => {
     const { violations } = await new AxeBuilder({ page }).include('dialog').analyze();
     expect(violations.map(({ id, nodes }) => ({ id, where: nodes.map(({ target }) => target) }))).toEqual([]);
   });
+});
+
+/** The room's own code, which has the shaders in it. */
+const roomCode = readdirSync('dist/_astro').filter(
+  (file) => file.endsWith('.js') && readFileSync(`dist/_astro/${file}`, 'utf8').includes('gl_Position'),
+);
+
+/** Notes every script that the page asks for. */
+function scripts(page: Page) {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') asked.push(new URL(request.url()).pathname.replace('/_astro/', ''));
+  });
+  return asked;
+}
+
+const view = (page: Page) => page.locator('.lab .view');
+const canvas = (page: Page) => view(page).locator('canvas');
+
+interface Graphics {
+  /** What the browser says draws its graphics. These tests draw in software, which has a
+      rule of its own, so the room only runs here once another name turns that off. */
+  chip?: string;
+  /** How long each picture takes, in milliseconds of the test's clock. */
+  takes?: number;
+  /** Skips the drawing itself, for tests of the time it takes. */
+  empty?: boolean;
+}
+
+/** Changes the page's graphics before its own code runs. */
+const graphics = (page: Page, { chip = 'A graphics chip', takes = 0, empty = false }: Graphics = {}) =>
+  page.addInitScript(
+    ({ chip, takes, empty }) => {
+      const gl = WebGL2RenderingContext.prototype;
+      const { getParameter, fenceSync } = gl;
+      const NAME = 0x9246; // UNMASKED_RENDERER_WEBGL
+      gl.getParameter = function (name) {
+        return name === NAME ? chip : getParameter.call(this, name);
+      };
+      let asked = 0;
+      gl.fenceSync = function (...all) {
+        asked = performance.now();
+        return fenceSync.apply(this, all);
+      };
+      // A picture is ready when the test's clock says so, however fast this computer is.
+      gl.clientWaitSync = function () {
+        if (performance.now() - asked < takes) return this.TIMEOUT_EXPIRED;
+        this.finish();
+        return this.CONDITION_SATISFIED;
+      };
+      if (empty) gl.drawElementsInstanced = gl.drawArrays = gl.generateMipmap = gl.blitFramebuffer = () => {};
+    },
+    { chip, takes, empty },
+  );
+
+/** Opens the lab with a clock that only the test moves. It stands still before the page
+    opens, because moving it later would draw every picture in between. */
+async function enter(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  await page.goto('/lab/');
+}
+
+/** Moves the clock until the room is on, or until the picture stays for a reason. */
+const settled = (page: Page, state: string, step = 50) =>
+  expect
+    .poll(() => page.clock.runFor(step).then(() => view(page).getAttribute('data-room')), { intervals: [20], timeout: 20_000 })
+    .toBe(state);
+
+/** Only the picture is left, and a project still opens. */
+async function expectPicture(page: Page) {
+  await expect(canvas(page)).toHaveCount(0);
+  await expect(room(page)).toBeVisible();
+  await toTry(page, 'qui7').click();
+  await expect(opened(page)).toHaveAccessibleName('QUI7');
+}
+
+test.describe('the picture stays, and the code of the room is not asked for', () => {
+  const reasons: Record<string, (page: Page) => Promise<unknown>> = {
+    'no WebGL2': (page) =>
+      page.addInitScript(() => {
+        const { getContext } = HTMLCanvasElement.prototype;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+          return type === 'webgl2' ? null : Reflect.apply(getContext, this, [type, ...rest]);
+        } as typeof getContext;
+      }),
+    software: (page) => graphics(page, { chip: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)' }),
+    'reduced motion': async (page) => {
+      await graphics(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    },
+  };
+  for (const [reason, prepare] of Object.entries(reasons)) {
+    test(`with ${reason}`, async ({ page }) => {
+      const asked = scripts(page);
+      await prepare(page);
+      await page.goto('/lab/');
+      await expect(view(page)).toHaveAttribute('data-room', reason);
+      await expectPicture(page);
+      await page.waitForLoadState('networkidle');
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.filter((file) => roomCode.includes(file))).toEqual([]);
+    });
+  }
+
+  test('in the browser of these tests, with nothing changed', async ({ page }) => {
+    await page.goto('/lab/');
+    await expect(view(page)).toHaveAttribute('data-room', 'software');
+  });
+});
+
+test.describe('the room', () => {
+  /** How far apart two pictures of the page are, and how many colours the second one has. */
+  const compare = (page: Page, pictures: Buffer[]) =>
+    page.evaluate(
+      async (sources) => {
+        // Small enough that the grain and the pages on the screens don't count.
+        const [before, after] = await Promise.all(
+          sources.map(async (source) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${source}`;
+            await image.decode();
+            const small = new OffscreenCanvas(48, 24).getContext('2d')!;
+            small.imageSmoothingQuality = 'high';
+            small.drawImage(image, 0, 0, 48, 24);
+            return small.getImageData(0, 0, 48, 24).data;
+          }),
+        );
+        const apart = after.reduce((sum, value, i) => sum + Math.abs(value - before[i]), 0) / (48 * 24 * 3);
+        return { apart, colours: new Set(new Uint32Array(after.buffer)).size };
+      },
+      pictures.map((picture) => picture.toString('base64')),
+    );
+
+  test('fades in over the picture, and shows the same place', async ({ page }) => {
+    const problems: string[] = [];
+    page.on('console', (message) => {
+      // Said about reading a picture back in software, which only happens here.
+      if (!message.text().includes('GPU stall due to ReadPixels')) problems.push(message.text());
+    });
+    page.on('pageerror', (error) => problems.push(error.message));
+    const asked = scripts(page);
+    await graphics(page);
+    await enter(page);
+    await room(page).evaluate((img: HTMLImageElement) => img.decode());
+    const clip = (await view(page).boundingBox())!;
+    const before = await page.screenshot({ clip });
+
+    await settled(page, 'on');
+    expect(asked.filter((file) => roomCode.includes(file))).toEqual(roomCode);
+    await expect(canvas(page)).toHaveCSS('opacity', '1');
+    const { apart, colours } = await compare(page, [before, await page.screenshot({ clip })]);
+    expect(colours).toBeGreaterThan(300);
+    expect(apart).toBeGreaterThan(0);
+    // A camera 30 cm further left or right gives about 5 or more.
+    expect(apart).toBeLessThan(4.5);
+
+    // It's only something to look at. What it shows is in the description of the picture.
+    await expect(canvas(page)).toHaveAttribute('aria-hidden', 'true');
+    await expect(room(page)).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test('is drawn smaller when it is slow, and gives way to the picture when that is not enough', async ({ page }) => {
+    await graphics(page, { takes: 100, empty: true });
+    await page.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      const { renderbufferStorageMultisample } = gl;
+      const widths: number[] = [];
+      Object.assign(window, { widths });
+      gl.renderbufferStorageMultisample = function (...all) {
+        widths.push(all[3]);
+        return renderbufferStorageMultisample.apply(this, all);
+      };
+    });
+    await enter(page);
+    await settled(page, 'on');
+    await settled(page, 'slow', 500);
+    const widths = [...new Set(await page.evaluate(() => (window as unknown as { widths: number[] }).widths))];
+    expect(widths.length).toBeGreaterThan(1);
+    expect(widths).toEqual(widths.toSorted((a, b) => b - a));
+    await expectPicture(page);
+  });
+
+  test('is given up when its first picture takes over five seconds', async ({ page }) => {
+    await graphics(page, { takes: 60_000, empty: true });
+    await enter(page);
+    await page.clock.runFor(4000);
+    await expect(canvas(page)).toHaveCount(1);
+    await expect(canvas(page)).toHaveCSS('opacity', '0');
+    await settled(page, 'slow', 500);
+    await expectPicture(page);
+  });
+
+  test('gives way to the picture when the graphics are lost', async ({ page }) => {
+    await graphics(page, { empty: true });
+    await enter(page);
+    await settled(page, 'on');
+    await canvas(page).evaluate((canvas: HTMLCanvasElement) =>
+      canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(),
+    );
+    await settled(page, 'lost');
+    await expectPicture(page);
+  });
+
+  test('gives way to the picture when reduced motion is turned on', async ({ page }) => {
+    await graphics(page, { empty: true });
+    await enter(page);
+    await settled(page, 'on');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(view(page)).toHaveAttribute('data-room', 'reduced motion');
+    await expectPicture(page);
+  });
+
+  test('leaves the picture when its code does not arrive', async ({ page }) => {
+    await graphics(page);
+    await page.route(`**/${roomCode[0]}`, (route) => route.abort());
+    await page.goto('/lab/');
+    await expect(view(page)).toHaveAttribute('data-room', 'failed');
+    await expectPicture(page);
+  });
+
+  test('leaves the picture when a shader does not work', async ({ page }) => {
+    await graphics(page);
+    await page.route(`**/${roomCode[0]}`, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('gl_Position', 'gl_Nowhere') });
+    });
+    await page.goto('/lab/');
+    await expect(view(page)).toHaveAttribute('data-room', 'failed');
+    await expectPicture(page);
+  });
+
+  test('does not hold up the links while it is on its way', async ({ page }) => {
+    await graphics(page);
+    // Never answered.
+    await page.route(`**/${roomCode[0]}`, () => {});
+    await page.goto('/lab/');
+    await toTry(page, 'vanshavali').click();
+    await expect(opened(page)).toHaveAccessibleName('Vanshavali');
+    await expect(view(page)).not.toHaveAttribute('data-room');
+  });
+
+  test("isn't on paper, where the picture is", async ({ page }) => {
+    await graphics(page, { empty: true });
+    await enter(page);
+    await settled(page, 'on');
+    await page.emulateMedia({ media: 'print' });
+    await expect(canvas(page)).toBeHidden();
+    await expect(room(page)).toBeVisible();
+  });
+});
+
+test("no other page loads any of the lab's code", async ({ page }) => {
+  expect(roomCode).toHaveLength(1);
+  const asked = scripts(page);
+  await graphics(page, { empty: true });
+  await enter(page);
+  await settled(page, 'on');
+  const lab = new Set(asked.splice(0));
+  expect([...lab]).toEqual(expect.arrayContaining(roomCode));
+
+  const others = readdirSync('dist', { recursive: true, encoding: 'utf8' })
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => file.endsWith('index.html') && file !== 'lab/index.html');
+  expect(others.length).toBeGreaterThan(10);
+  for (const file of others) {
+    await page.goto(`/${file.replace('index.html', '')}`, { waitUntil: 'networkidle' });
+    const shared = asked.splice(0).filter((script) => lab.has(script));
+    expect(shared, file).toEqual([]);
+  }
 });
 
 test('names no company that made such windows', async ({ page }) => {
