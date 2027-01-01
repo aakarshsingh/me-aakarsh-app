@@ -15,6 +15,10 @@
   entries:
     - kind: life
       label: Added
+      text: More than one family can use Vanshavali now, and there's a [demo](https://vanshavali.aakarsh.app/mock).
+      source: https://github.com/aakarshsingh/vanshavali, December 2026
+    - kind: life
+      label: Added
       text: "[QUI7](/projects/qui7/), a live quiz that I built and host, with scoring that works like a Test match in cricket."
       source: https://github.com/aakarshsingh/qui7
     - kind: life
@@ -33,10 +37,6 @@
       label: Fixed
       text: A bug in Cluesday where an old page, left open on someone's phone, could wipe a score that everyone could already see. It was caught in testing.
       source: https://github.com/aakarshsingh/cluesday-scoreboard/commit/cbb9648
-    - kind: life
-      label: Added
-      text: More than one family can use Vanshavali now, and there's a [demo](https://vanshavali.aakarsh.app/mock).
-      source: https://github.com/aakarshsingh/vanshavali, December 2026
     - kind: life
       label: Added
       text: "[Vanshavali](/projects/vanshavali/), an app for our family tree, which my relatives can read and add to in English or Hindi."
@@ -84,7 +84,7 @@
       source: Aakarsh's LinkedIn post, about November 2026, and Aakarsh on 2026-12-23 and 2026-12-27, on 2026-12-28 for Cline and how it went, and on 2026-12-30 for restarting it and the wording
     - kind: work
       label: Changed
-      text: 100+ of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I worked out a lot of the strategy, and did a lot of the upgrading. The software that runs at the edge still needed Java 8, so we built the frameworks that both sides use with Java 17, and compiled them to run on Java 8. The upgrade also cleared about half of the known security issues. More in [How we upgraded 100+ services to Java 17](/work/java-upgrade/).
+      text: 100+ of our services, from Java 8 to Java 17 and, wherever it could run, to version 3 of Spring Boot. I shaped much of the rollout and handled many of the service upgrades myself. The software that runs at the edge still needed Java 8, so we built the frameworks that both sides use with Java 17, and compiled them to run on Java 8. The upgrade also cleared about half of the known security issues. More in [How we upgraded 100+ services to Java 17](/work/java-upgrade/).
       source: LinkedIn profile, principal engineer role, which also has "about half", Spring Boot 3.0's release notes for needing Java 17, and Aakarsh on 2026-12-28 and 2026-12-29 for the year, the 100+ services, "about half", the software at the edge and their own part in it, and Aakarsh on 2026-12-30 for the wording
     - kind: work
       label: Changed
@@ -167,7 +167,7 @@
       source: LinkedIn profile, software engineer IV role
     - kind: life
       label: Added
-      text: Sixty-six [clips of me playing FIFA 21](https://www.youtube.com/playlist?list=PL8WKkGwaoV8G1Uf3V32NL-4ftM8GArc11), which I put on YouTube between December 2020 and August 2021.
+      text: Sixty-six [clips of me playing FIFA 21](https://www.youtube.com/playlist?list=PL8WKkGwaoV8G1Uf3V32NL-4ftM8GArc11), put on YouTube between December 2020 and August 2021.
       source: YouTube playlist, published 2020-12-20 to 2021-08-02
 
 2018:

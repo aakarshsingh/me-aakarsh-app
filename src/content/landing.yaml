@@ -30,7 +30,7 @@ landing:
   # What I'm doing now. When you change a highlight, change the date as well.
   now:
     heading: Currently working on
-    date: December 2026
+    date: January 2027
     work:
       heading: Work
       link: All my work, year by year
@@ -69,11 +69,17 @@ landing:
   # changelog.yaml, which has to start with its name as a link and a comma.
   projects:
     - project: qui7
+      text:
+        text: A live quiz I host, where seven answers score runs like a Test match in cricket and going too far loses them.
+        source: Its page, qui7.md
     - project: architect-typist
       text:
-        text: A set of instructions for AI coding tools, based on the way I work. I do the thinking and set the direction, and the coding agent writes the code.
-        source: Its page, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27 for the second sentence's idea and on 2026-12-28 and 2026-12-30 for the last sentence, and Aakarsh on 2026-12-30 for the wording
+        text: Plain-text instructions that teach a coding agent how I plan, build and review software. I do the thinking and set the direction, and the coding agent writes the code.
+        source: Its page, architect-typist.md, the 2025 entries in changelog.yaml, and Aakarsh on 2026-12-27, 2026-12-28 and 2026-12-30
     - project: cluesday
+      text:
+        text: A live scoreboard for Tuesday quiz nights, letting every team follow the scores on their own phone after each round.
+        source: Its page, cluesday.md
       picture: ../assets/landing/cluesday.png
     - project: bill-splitter
       text:

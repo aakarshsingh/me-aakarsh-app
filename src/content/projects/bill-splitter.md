@@ -13,7 +13,7 @@ picture:
   caption: Filling in who had which dish, on a made-up bill.
 
 audience:
-  - It's for me, and for whoever I'm out to dinner with. I used to split bills in an Excel sheet, and I wouldn't have bothered to make an app for it without a coding agent.
+  - Me, and whoever I'm out to dinner with. I used to split bills in an Excel sheet, and I wouldn't have bothered to make an app for it without a coding agent.
   - It's built for Indian bills, where food and alcohol are taxed differently, and where there's often tax on the service charge too.
 
 decision:

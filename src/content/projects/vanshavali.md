@@ -12,7 +12,7 @@ picture:
   caption: A family that I made up, shown in the same app.
 
 audience:
-  - It's for families, and mine was the first. They can look someone up, add or correct a name, and print the whole tree on a big sheet of paper.
+  - Families, starting with mine. They can look someone up, add or correct a name, and print the whole tree on a big sheet of paper.
 
 decision:
   - I kept birth and death years hidden to start with, and whoever runs a tree can turn them on. Anyone who opens a tree can see the names and how people are related, unless it has a passcode. Private notes are meant to stay hidden too.

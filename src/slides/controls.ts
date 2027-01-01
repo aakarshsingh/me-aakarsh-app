@@ -9,6 +9,11 @@ const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
 const back = part<HTMLButtonElement>('.back');
 const next = part<HTMLButtonElement>('.next');
 const full = part<HTMLButtonElement>('.full');
+const asText = part<HTMLButtonElement>('.as-text');
+const readingBar = part('.reading-bar');
+const toSlides = part<HTMLButtonElement>('.to-slides');
+const mobileSwitch = document.querySelector<HTMLElement>('.mobile-switch')!;
+const asTextMobile = mobileSwitch.querySelector<HTMLButtonElement>('.as-text-mobile')!;
 const below = part('.below');
 const marks = [...part('.marks').children];
 const headings = slides.map((slide) => slide.querySelector('h1, h2')!);
@@ -72,19 +77,65 @@ function go(at: number, behavior = smooth()) {
 
 /** Opens the slide nearest the middle, once the row comes to rest. */
 function settle() {
-  if (paper.matches || held) return;
+  if (!isDeck() || paper.matches || held) return;
   track.classList.remove('moving', 'dragging');
   const middle = track.scrollLeft + track.clientWidth / 2;
   const away = slides.map((slide) => Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - middle));
   show(away.indexOf(Math.min(...away)));
 }
 
-talk.classList.add('deck');
-// Each slide is a page of its own now, so its heading is the main one.
-for (const heading of headings) {
-  heading.role = 'heading';
-  heading.ariaLevel = '1';
+const isDeck = () => talk.classList.contains('deck');
+
+function setHeadingRoles(deckMode: boolean) {
+  for (const heading of headings) {
+    if (deckMode) {
+      heading.role = 'heading';
+      heading.ariaLevel = '1';
+    } else {
+      heading.removeAttribute('role');
+      heading.removeAttribute('aria-level');
+    }
+  }
 }
+
+function showText() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  talk.classList.remove('deck');
+  readingBar.hidden = false;
+  mobileSwitch.hidden = true;
+  asText.hidden = true;
+  below.hidden = true;
+  setHeadingRoles(false);
+  for (const slide of slides) {
+    slide.inert = false;
+    slide.tabIndex = -1;
+  }
+  const target = current > 0 ? slides[current] : readingBar;
+  target.scrollIntoView({ behavior: 'instant', block: 'start' });
+  (current > 0 ? slides[current] : toSlides).focus({ preventScroll: true });
+}
+
+function showSlides() {
+  const target = Math.max(0, current);
+  talk.classList.add('deck');
+  readingBar.hidden = true;
+  mobileSwitch.hidden = false;
+  asText.hidden = false;
+  setHeadingRoles(true);
+  current = -1;
+  go(target, 'instant');
+  slides[target].focus({ preventScroll: true });
+}
+
+talk.classList.add('deck');
+asText.hidden = false;
+mobileSwitch.hidden = false;
+// Each slide is a page of its own now, so its heading is the main one.
+setHeadingRoles(true);
+
+asText.addEventListener('click', showText);
+asTextMobile.addEventListener('click', showText);
+toSlides.addEventListener('click', showSlides);
 
 back.addEventListener('click', () => go(current - 1));
 next.addEventListener('click', () => go(current + 1));
@@ -93,7 +144,7 @@ marks.forEach((mark, at) => mark.addEventListener('click', () => go(at)));
 // The edge of the sheet beside this one also leads to it. Letting go after a drag isn't a
 // click, and neither is Enter on a link.
 track.addEventListener('click', ({ clientX, target }) => {
-  if (dragged || target !== track) return;
+  if (!isDeck() || dragged || target !== track) return;
   const { left, right } = slides[current].getBoundingClientRect();
   if (clientX > right) go(current + 1);
   else if (clientX < left) go(current - 1);
@@ -111,6 +162,7 @@ track.addEventListener('scrollend', settle);
 let start = 0;
 track.addEventListener('touchstart', () => (start = track.scrollLeft), { passive: true });
 track.addEventListener('touchend', ({ touches }) => {
+  if (!isDeck()) return;
   const moved = track.scrollLeft - start;
   if (!touches.length && Math.abs(moved) > track.clientWidth * 0.1) go(current + Math.sign(moved));
 });
@@ -119,6 +171,7 @@ track.addEventListener('touchend', ({ touches }) => {
 // is noticed outside the window as well.
 track.addEventListener('pointerdown', (event) => {
   dragged = false;
+  if (!isDeck()) return;
   const from = event.target as Element;
   const isScrollbar = from === slides[current] && event.offsetX > from.clientWidth;
   if (event.pointerType !== 'mouse' || event.button !== 0) return;
@@ -156,6 +209,7 @@ for (const slide of slides) slide.addEventListener('scroll', measure);
 
 addEventListener('pointerdown', () => talk.classList.remove('keys'));
 addEventListener('keydown', (event) => {
+  if (!isDeck()) return;
   talk.classList.add('keys');
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -174,12 +228,14 @@ document.addEventListener('fullscreenchange', () => {
   full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
 });
 
-addEventListener('hashchange', () => go(named()));
+addEventListener('hashchange', () => {
+  if (isDeck()) go(named());
+});
 go(Math.max(0, named()), 'instant');
 
 // Also after the fonts load, or when the visitor changes the text size.
 const sizes = new ResizeObserver(() => {
-  if (paper.matches) return;
+  if (!isDeck() || paper.matches) return;
   measure();
   if (!track.classList.contains('moving')) go(current, 'instant');
 });

@@ -29,6 +29,9 @@ const slides = await Promise.all(
 ---
 
 <div class="talk">
+  <div class="reading-bar" hidden>
+    <button type="button" class="to-slides">See the slides</button>
+  </div>
   <div class="track">
     {
       slides.map(({ id, heading, content }, at) => {
@@ -68,7 +71,10 @@ const slides = await Promise.all(
   </div>
   <div class="bar">
     <div class="controls">
-      <div><button type="button" class="back">Back</button></div>
+      <div class="left">
+        <button type="button" class="back">Back</button>
+        <button type="button" class="as-text" hidden>Read it as text</button>
+      </div>
       <div>
         {/* A screen reader also hears the heading of the slide. */}
         <div class="where" aria-live="polite" aria-atomic="true">
@@ -84,6 +90,9 @@ const slides = await Promise.all(
       </div>
     </div>
   </div>
+</div>
+<div class="mobile-switch" hidden>
+  <button type="button" class="as-text-mobile">Read it as text</button>
 </div>
 
 <script>
@@ -116,7 +125,9 @@ const slides = await Promise.all(
 
   /* Only for moving between slides, which needs the script and a screen. */
   .below,
-  .bar {
+  .bar,
+  .reading-bar,
+  .mobile-switch {
     display: none;
   }
 
@@ -485,12 +496,19 @@ const slides = await Promise.all(
       outline-offset: -5px;
     }
 
+    .left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
     .right {
       display: flex;
       justify-content: flex-end;
       gap: 0.75rem;
     }
 
+    .as-text,
     .full {
       display: none;
     }
@@ -499,6 +517,79 @@ const slides = await Promise.all(
     @container (min-width: 33em) {
       .full:not([hidden]) {
         display: block;
+      }
+    }
+
+    @media screen and (min-width: 64em) {
+      .deck .as-text:not([hidden]) {
+        display: block;
+      }
+    }
+
+    .reading-bar:not([hidden]) {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+      max-width: 72rem;
+      margin-inline: auto;
+      padding: min(1rem, 4vw) var(--edge) 0;
+    }
+
+    .reading-bar button {
+      min-width: 0;
+      max-width: 100%;
+      min-height: 2.75rem;
+      padding: 0.375rem min(1.125rem, 4vw);
+      font: inherit;
+      white-space: normal;
+      color: #fff;
+      background: transparent;
+      border: 1px solid #fff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .reading-bar button:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .reading-bar button:focus-visible {
+      outline-color: #fff;
+    }
+
+    .mobile-switch:not([hidden]) {
+      display: flex;
+      justify-content: center;
+      padding: min(1rem, 4vw) min(1.25rem, 4vw) 0;
+    }
+
+    .mobile-switch button {
+      min-width: 0;
+      max-width: 100%;
+      min-height: 2.75rem;
+      padding: 0.375rem min(1.125rem, 4vw);
+      font: inherit;
+      white-space: normal;
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid var(--ink);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mobile-switch button:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .mobile-switch button:focus-visible {
+      outline-color: var(--link);
+    }
+
+    @media screen and (min-width: 64em) {
+      .mobile-switch {
+        display: none !important;
       }
     }
   }
@@ -544,6 +635,11 @@ const slides = await Promise.all(
   @media print {
     @page {
       size: landscape;
+    }
+
+    .reading-bar,
+    .mobile-switch {
+      display: none !important;
     }
 
     .talk {

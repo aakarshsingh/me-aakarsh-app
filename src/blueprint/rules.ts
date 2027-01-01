@@ -130,8 +130,8 @@ function inFrontOf(plan: PlanName, doorway: string): Area {
   const room = roomsOf(plan).find(({ id }) => id === roomOf(doorway))!;
   const side = doorway.slice(room.id.length + 1) as Side;
   const [from, to] = wall(room, side, ...room.doorways[side]!);
-  const away = { left: [-0.06, 0], right: [0.06, 0], top: [0, -0.1], bottom: [0, 0.1] }[side];
-  const [width, height] = side === 'left' || side === 'right' ? [0.07, 0.18] : [0.11, 0.12];
+  const away = { left: [-0.1, 0], right: [0.1, 0], top: [0, -0.11], bottom: [0, 0.11] }[side];
+  const [width, height] = side === 'left' || side === 'right' ? [0.04, 0.14] : [0.09, 0.08];
   return {
     x: (from.x + to.x) / 2 + away[0] - width / 2,
     y: (from.y + to.y) / 2 + away[1] - height / 2,
