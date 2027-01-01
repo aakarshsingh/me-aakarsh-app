@@ -564,11 +564,11 @@ test('prints every slide on a sheet of its own, whichever is open', async ({ pag
   }
 });
 
-test('only the talk and the blueprint load a script', () => {
+test('only the talk, the blueprint and the lab load a script', () => {
   const pages = readdirSync('dist', { recursive: true, encoding: 'utf8' })
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => file.endsWith('.html'));
   expect(pages.length).toBeGreaterThan(10);
   const withScript = pages.filter((file) => /<script|\.m?js\b/i.test(readFileSync(`dist/${file}`, 'utf8')));
-  expect(withScript.toSorted()).toEqual(['blueprint/index.html', 'talks/architect-typist/index.html']);
+  expect(withScript.toSorted()).toEqual(['blueprint/index.html', 'lab/index.html', 'talks/architect-typist/index.html']);
 });

@@ -1,9 +1,11 @@
 ---
 // A room with a screen for each of five projects. Everything here works without a script:
 // a still picture of the room, and a list where each project has a link to try it and one
-// to read about it.
-import { Image } from 'astro:assets';
+// to read about it. With one, src/lab/window.ts opens the first link in a browser window
+// from 1998 instead.
+import { getImage, Image } from 'astro:assets';
 import { getEntry } from 'astro:content';
+import Drawing from '../components/Drawing.astro';
 import SiteLink from '../components/SiteLink.astro';
 import Base from '../layouts/Base.astro';
 import '../styles/lab.css';
@@ -22,9 +24,28 @@ const projects = await Promise.all(
       { label, href },
       { label: lab.read.replace('{name}', data.name), href: `/projects/${id}/` },
     ];
-    return { id, name: data.name, text, links };
+    const own = data.picture;
+    const crop = 'src' in own && own.phone;
+    return {
+      id,
+      name: data.name,
+      text,
+      links,
+      address: printed(href),
+      picture: own,
+      crop: crop && (await getImage({ src: crop, widths: [560, crop.width] })),
+    };
   }),
 );
+
+// What the window says while a page loads.
+const status = {
+  connecting: 'Connecting to {host}...',
+  opening: 'Opening the page...',
+  picture: '1 picture left...',
+  stopped: 'Stopped',
+  done: 'Done',
+};
 ---
 
 <Base title={title} description={description.text} wide>
@@ -66,5 +87,71 @@ const projects = await Promise.all(
         }
       </ul>
     </div>
+    {/* Closed until the script opens it, with the same words and links as the list. */}
+    <dialog class="window on-screen" aria-labelledby="window-name">
+      <div class="title">
+        <div class="name" id="window-name"></div>
+        <button type="button" class="close" aria-label="Close">×</button>
+      </div>
+      <div class="tools">
+        <button type="button" class="back" autofocus>Back</button>
+        <button type="button" class="stop" aria-disabled="true">Stop</button>
+        <button type="button" class="refresh">Refresh</button>
+      </div>
+      <div class="tools">
+        <label for="window-address">Address</label>
+        <select id="window-address">
+          {projects.map(({ id, address }) => <option value={id}>{address}</option>)}
+        </select>
+      </div>
+      <div class="page">
+        {
+          projects.map(({ id, name, text, links, picture, crop }) => (
+            <div data-project={id} hidden>
+              <h2>{name}</h2>
+              <p>
+                <SiteLink text={text} />
+              </p>
+              <div class="links">
+                {links.map(({ label, href }) => (
+                  <SiteLink text={`[${label}](${href})`} />
+                ))}
+              </div>
+              <div class="picture">
+                {'drawing' in picture ? (
+                  <Drawing drawing={picture.drawing} />
+                ) : (
+                  <picture>
+                    {crop && (
+                      <source
+                        media="(max-width: 35em)"
+                        srcset={crop.srcSet.attribute}
+                        sizes="100vw"
+                        width={crop.attributes.width}
+                        height={crop.attributes.height}
+                      />
+                    )}
+                    <Image
+                      src={picture.src}
+                      alt={picture.alt}
+                      widths={[560, 800, 1200, 1600]}
+                      sizes="(max-width: 50em) 100vw, 46rem"
+                    />
+                  </picture>
+                )}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+      <div class="bar">
+        <div role="status" data-words={JSON.stringify(status)}></div>
+        <div class="progress" aria-hidden="true"></div>
+      </div>
+    </dialog>
   </div>
 </Base>
+
+<script>
+  import '../lab/window';
+</script>

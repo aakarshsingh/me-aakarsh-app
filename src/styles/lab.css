@@ -54,6 +54,11 @@
   padding: 0.5rem 0;
 }
 
+/* With the script, this link opens a window here and not another site. */
+.lab .links a[aria-haspopup] .icon {
+  visibility: hidden;
+}
+
 @media screen {
   @container (min-width: 38em) {
     .lab .screens {
@@ -75,9 +80,219 @@
       grid-template-rows: subgrid;
     }
   }
+
+  /* The page behind stays where it is. */
+  html:has(.lab .window[open]) {
+    overflow: hidden;
+  }
+
+  /* A browser window from 1998, on a desktop of its time. */
+  .lab .window {
+    --light: #fff;
+    --face: #c0c0c0;
+    --shade: #808080;
+    --dark: #404040;
+    --raised: var(--light) var(--dark) var(--dark) var(--light);
+    --sunken: var(--shade) var(--light) var(--light) var(--shade);
+
+    width: min(62rem, 100vw - 3rem);
+    max-width: none;
+    height: min(46rem, 100dvh - 3rem);
+    max-height: none;
+    padding: 2px;
+    border: 2px solid;
+    border-color: var(--raised);
+    font: 0.9375rem/1.35 Tahoma, Verdana, sans-serif;
+    color: #000;
+    background: var(--face);
+    overscroll-behavior: contain;
+  }
+
+  .lab .window[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lab .window::backdrop {
+    background: #008080;
+  }
+
+  .lab .window .title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 3px 3px 3px 0.5rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, #000080, #0a5fa8);
+  }
+
+  .lab .window .name {
+    flex: 1;
+  }
+
+  .lab .window .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.375rem;
+    border-bottom: 1px solid var(--shade);
+    box-shadow: 0 1px var(--light);
+  }
+
+  .lab .window :is(button, select) {
+    min-height: 2rem;
+    border: 2px solid;
+    border-radius: 0;
+    font: inherit;
+    color: #000;
+  }
+
+  .lab .window button {
+    padding: 0.125rem 0.75rem;
+    border-color: var(--raised);
+    background: var(--face);
+  }
+
+  .lab .window .close {
+    min-width: 2rem;
+    padding: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .lab .window button:active:not([aria-disabled='true']) {
+    border-color: var(--dark) var(--light) var(--light) var(--dark);
+  }
+
+  .lab .window button[aria-disabled='true'] {
+    color: #6b6b6b;
+    text-shadow: 1px 1px var(--light);
+  }
+
+  .lab .window select {
+    flex: 1 1 8rem;
+    min-width: 0;
+    border-color: var(--sunken);
+    background: #fff;
+  }
+
+  .lab .window :is(button, select):focus-visible {
+    outline: 2px dotted #000;
+    outline-offset: -6px;
+  }
+
+  /* The page in the window has the browser's own look of the time. With very large text
+     it keeps some room, and the whole window moves. */
+  .lab .window .page {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 12rem;
+    margin: 0.25rem 2px;
+    padding: 1rem 1.25rem;
+    border: 2px solid;
+    border-color: var(--sunken);
+    overflow: auto;
+    font: 1.125rem/1.4 'Times New Roman', Times, serif;
+    background: #fff;
+  }
+
+  .lab .window h2 {
+    font-size: 2rem;
+  }
+
+  .lab .window .page a {
+    color: #00e;
+  }
+
+  .lab .window .page a:visited {
+    color: #551a8b;
+  }
+
+  .lab .window .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .lab .window .picture {
+    position: relative;
+    max-width: 46rem;
+    border: 1px solid var(--shade);
+  }
+
+  .lab .window .picture img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* The sheet over a picture that's still coming in. */
+  .lab .window canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  .lab .window .bar {
+    display: flex;
+    gap: 3px;
+    font-size: 0.875rem;
+  }
+
+  .lab .window .bar > * {
+    min-height: 1.625rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid;
+    border-color: var(--sunken);
+  }
+
+  .lab .window [role='status'] {
+    flex: 1;
+  }
+
+  /* Blue blocks, as far as it has come. */
+  .lab .window .progress {
+    width: min(8.5rem, 30%);
+    background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px) 3px 50% / calc((100% - 6px) * var(--done, 0)) 12px no-repeat;
+  }
+
+  /* The whole screen on a phone, with buttons for a finger. */
+  @media (max-width: 40em) {
+    .lab .window {
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    .lab .window :is(button, select) {
+      min-height: 2.75rem;
+    }
+
+    .lab .window .close {
+      min-width: 2.75rem;
+    }
+
+    /* Smaller than this, and a phone zooms in when it's touched. */
+    .lab .window select {
+      font-size: 1rem;
+    }
+
+    .lab .window .page {
+      padding: 0.75rem;
+    }
+  }
 }
 
 @media print {
+  .lab .on-screen {
+    display: none;
+  }
+
   .lab .room {
     height: 32mm;
   }
