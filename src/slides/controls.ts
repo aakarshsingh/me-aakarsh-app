@@ -110,9 +110,9 @@ function showText() {
     slide.inert = false;
     slide.tabIndex = -1;
   }
-  toSlides.focus({ preventScroll: true });
   const target = current > 0 ? slides[current] : readingBar;
   target.scrollIntoView({ behavior: 'instant', block: 'start' });
+  (current > 0 ? slides[current] : toSlides).focus({ preventScroll: true });
 }
 
 function showSlides() {
@@ -228,7 +228,9 @@ document.addEventListener('fullscreenchange', () => {
   full.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
 });
 
-addEventListener('hashchange', () => go(named()));
+addEventListener('hashchange', () => {
+  if (isDeck()) go(named());
+});
 go(Math.max(0, named()), 'instant');
 
 // Also after the fonts load, or when the visitor changes the text size.

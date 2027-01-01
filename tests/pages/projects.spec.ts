@@ -99,12 +99,31 @@ test.describe('/projects/ with JavaScript off', () => {
       await expect(shown).toHaveText(
         links.map(({ label, href }) => (staysHere(href) ? label : `${label} opens in a new tab`)),
       );
-      for (const [at, { href }] of links.entries()) {
+      for (const [at, { label, href }] of links.entries()) {
         const link = shown.nth(at);
         await expect(link).toHaveAttribute('href', href);
         await link.scrollIntoViewIfNeeded();
         const box = (await link.boundingBox())!;
-        expect(box.height).toBeGreaterThanOrEqual(40);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        if (label.includes(' ')) {
+          const gap = await link.evaluate((element) => {
+            const span = element.querySelector('span');
+            const text = element.firstChild;
+            if (!span || text?.nodeType !== Node.TEXT_NODE) return 0;
+            const trimmed = (text.textContent ?? '').trimEnd();
+            if (!trimmed.length) return 0;
+            const range = document.createRange();
+            range.setStart(text, 0);
+            range.setEnd(text, trimmed.length);
+            const prefix = [...range.getClientRects()].at(-1);
+            const suffix = span.getBoundingClientRect();
+            if (!prefix) return 0;
+            return Math.abs(prefix.top - suffix.top) < prefix.height / 2
+              ? suffix.left - prefix.right
+              : 4;
+          });
+          expect(gap, `${label} lost its space before the last word`).toBeGreaterThan(1);
+        }
         // The rest of a project leads to its page, but a tap here has to reach this link.
         const reached = await link.evaluate((element) => {
           const { left, top, width, height } = element.getBoundingClientRect();

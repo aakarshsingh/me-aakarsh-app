@@ -495,6 +495,31 @@ test('defaults to slides and switches cleanly to a readable text view and back',
   await expectOpen(page, all[0]);
 });
 
+test('keeps focus on screen from a later slide and ignores hashchange in text view', async ({
+  page,
+}) => {
+  await page.goto(talk);
+  const all = await ids(page);
+  await page.goto(`${talk}#${all[4]}`);
+  await expectOpen(page, all[4]);
+
+  await page.getByRole('button', { name: 'Read it as text' }).click();
+  await expect(page.locator('.talk')).not.toHaveClass(/\bdeck\b/);
+  await expect(slides(page).nth(4)).toBeFocused();
+  await expect(slides(page).nth(4)).toBeInViewport();
+
+  await page.evaluate((id) => {
+    location.hash = `#${id}`;
+  }, all[1]);
+  await expect(page.locator('.slide[inert]')).toHaveCount(0);
+  await expect(slides(page).nth(4).locator('.sheet')).toBeVisible();
+  await expect(slides(page).nth(1).locator('.sheet')).toBeVisible();
+
+  await page.getByRole('button', { name: 'See the slides' }).click();
+  await expect(page.locator('.talk')).toHaveClass(/\bdeck\b/);
+  await expectOpen(page, all[4]);
+});
+
 test('shows every slide in order with JavaScript off, and no controls', async ({
   browser,
   baseURL,
