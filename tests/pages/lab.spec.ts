@@ -471,25 +471,25 @@ test.describe('the picture stays, and the code of the room is not asked for', ()
 
 test.describe('the room', () => {
   /** How far apart two pictures of the page are, and how many colours the second one has. */
-  const compare = (page: Page, pictures: Buffer[]) =>
+  const compare = (page: Page, pictures: Buffer[], [width, height] = [48, 24]) =>
     page.evaluate(
-      async (sources) => {
+      async ({ sources, width, height }) => {
         // Small enough that the grain and the pages on the screens don't count.
         const [before, after] = await Promise.all(
           sources.map(async (source) => {
             const image = new Image();
             image.src = `data:image/png;base64,${source}`;
             await image.decode();
-            const small = new OffscreenCanvas(48, 24).getContext('2d')!;
+            const small = new OffscreenCanvas(width, height).getContext('2d')!;
             small.imageSmoothingQuality = 'high';
-            small.drawImage(image, 0, 0, 48, 24);
-            return small.getImageData(0, 0, 48, 24).data;
+            small.drawImage(image, 0, 0, width, height);
+            return small.getImageData(0, 0, width, height).data;
           }),
         );
-        const apart = after.reduce((sum, value, i) => sum + Math.abs(value - before[i]), 0) / (48 * 24 * 3);
+        const apart = after.reduce((sum, value, i) => sum + Math.abs(value - before[i]), 0) / (width * height * 3);
         return { apart, colours: new Set(new Uint32Array(after.buffer)).size };
       },
-      pictures.map((picture) => picture.toString('base64')),
+      { sources: pictures.map((picture) => picture.toString('base64')), width, height },
     );
 
   test('fades in over the picture, and shows the same place', async ({ page }) => {
@@ -519,6 +519,35 @@ test.describe('the room', () => {
     await expect(canvas(page)).toHaveAttribute('aria-hidden', 'true');
     await expect(room(page)).toBeVisible();
     expect(problems).toEqual([]);
+  });
+
+  test('stands where the tall picture was taken once that one is showing', async ({ page }) => {
+    await page.route('**/room-tall.jpg', (route) => route.fulfill({ path: 'src/assets/lab/room-tall.jpg' }));
+    await graphics(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enter(page);
+    await page.addStyleTag({ content: 'body > header { display: none } .lab .room { height: 100vh !important }' });
+    // It starts at the wide one, and follows when the picture changes.
+    await settled(page, 'on');
+    const clip = (await view(page).boundingBox())!;
+    const wide = await page.screenshot({ clip });
+    await room(page).evaluate(async (img: HTMLImageElement) => {
+      img.removeAttribute('srcset');
+      img.src = '/room-tall.jpg';
+      await img.decode();
+    });
+    await canvas(page).evaluate((canvas) => (canvas.style.visibility = 'hidden'));
+    const tall = await page.screenshot({ clip });
+    await canvas(page).evaluate((canvas) => (canvas.style.visibility = ''));
+    await page.clock.runFor(200);
+
+    const { apart, colours } = await compare(page, [tall, await page.screenshot({ clip })], [24, 52]);
+    expect(colours).toBeGreaterThan(300);
+    expect(apart).toBeGreaterThan(0);
+    // A camera 30 cm further left or right gives about 5.
+    expect(apart).toBeLessThan(3);
+    // From the wide place it would look like this.
+    expect((await compare(page, [tall, wide], [24, 52])).apart).toBeGreaterThan(10);
   });
 
   test('is drawn smaller when it is slow, and gives way to the picture when that is not enough', async ({ page }) => {

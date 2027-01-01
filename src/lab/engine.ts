@@ -1,9 +1,8 @@
 // Draws the room from shapes.ts with the shaders in shaders.ts, over the still picture and
 // from the same place. start.ts decides whether it runs, and asks for this file only then.
+import { cropOf, dot, facing, minus, placeFor, PLACES, unitOf, type Vector } from './camera';
 import { depth, everywhere, haze, photo, placing, room } from './shaders';
 import { boxes, NUMBERS, unit } from './shapes';
-
-type Vector = [number, number, number];
 
 interface Options {
   /** The still picture under the room, which shows which part of it is in view. */
@@ -18,8 +17,6 @@ interface Options {
   slow: () => void;
 }
 
-/** Where the camera stands, what it looks at, and how far it's zoomed in. */
-const FRONT = { from: [-0.9, 1.95, -3.5] as Vector, to: [0.12, 1.02, 1.9] as Vector, zoom: 1.5 };
 /** The least time between two pictures, in milliseconds. More would only use the battery. */
 const BETWEEN = 26;
 /** The most dots that are drawn. */
@@ -34,15 +31,7 @@ const SHADOWS = [2048, 1024] as const;
 const SCREEN = [640, 512] as const;
 const SCREENS = 5;
 
-// Vectors, and matrices by column.
-const minus = (a: Vector, b: Vector) => a.map((value, i) => value - b[i]) as Vector;
-const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unitOf = (a: Vector) => a.map((value) => value / Math.hypot(...a)) as Vector;
-const cross = (a: Vector, b: Vector): Vector => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
+/** Multiplies two matrices, which are by column. */
 function times(a: ArrayLike<number>, b: ArrayLike<number>) {
   const product = new Float32Array(16);
   for (let column = 0; column < 4; column++) {
@@ -55,8 +44,7 @@ function times(a: ArrayLike<number>, b: ArrayLike<number>) {
 
 /** What it looks like from a point in a direction. */
 function look(eye: Vector, ahead: Vector) {
-  const right = unitOf(cross([0, 1, 0], ahead));
-  const up = cross(ahead, right);
+  const { right, up } = facing(ahead);
   const [r, u, a] = [right, up, ahead];
   const matrix = [r[0], u[0], a[0], 0, r[1], u[1], a[1], 0, r[2], u[2], a[2], 0, -dot(r, eye), -dot(u, eye), -dot(a, eye), 1];
   return { right, up, ahead, matrix };
@@ -70,15 +58,15 @@ const FROM_SUN = times(
   look([-0.3, 0.7, 4], [0.8165, -0.5062, 0.2776]).matrix,
 );
 
-/** The part of the still picture that's in view, as `object-fit: cover` and
-    `object-position` leave it. Measured from the bottom left. */
-function cropOf(picture: HTMLImageElement) {
-  const whole = Number(picture.getAttribute('width')) / Number(picture.getAttribute('height'));
-  const shown = picture.clientWidth / picture.clientHeight;
+/** The place that the picture that's showing was taken from, and the part of it in view. */
+function viewOf(picture: HTMLImageElement) {
+  const { naturalWidth, naturalHeight, clientWidth, clientHeight } = picture;
+  // One that hasn't arrived has no size yet.
+  const place = naturalWidth
+    ? PLACES[naturalWidth < naturalHeight ? 'tall' : 'wide']
+    : placeFor(clientWidth, clientHeight);
   const [x, y] = getComputedStyle(picture).objectPosition.split(' ').map((part) => parseFloat(part) / 100);
-  const width = Math.min(1, shown / whole);
-  const height = Math.min(1, whole / shown);
-  return { whole, crop: [x * (1 - width), (1 - y) * (1 - height), width, height] };
+  return { place, crop: cropOf(place, clientWidth, clientHeight, [x, y]) };
 }
 
 /** An empty page in a browser window of the time. */
@@ -297,7 +285,7 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
       for (const made of Object.values(framebuffers)) gl.deleteFramebuffer(made);
       for (const made of buffers) gl.deleteRenderbuffer(made);
     };
-    return { full, small, soft, textures, framebuffers, free, scale, ...cropOf(picture) };
+    return { full, small, soft, textures, framebuffers, free, scale, ...viewOf(picture) };
   }
   let sizes: ReturnType<typeof makeSizes> | undefined;
   /** Whether the canvas has another size than before. */
@@ -309,8 +297,8 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
   const mouse = [0, 0];
   const followed = [0, 0];
 
-  function drawRoom({ full, small, soft, textures, framebuffers, whole, crop }: ReturnType<typeof makeSizes>) {
-    const { from, to, zoom } = FRONT;
+  function drawRoom({ full, small, soft, textures, framebuffers, place, crop }: ReturnType<typeof makeSizes>) {
+    const { shape, from, to, zoom } = place;
     const eye: Vector = [
       from[0] + followed[0] * 0.2 + Math.sin(time * 0.31) * 0.048,
       from[1] + followed[1] * 0.12 + Math.sin(time * 0.43) * 0.032,
@@ -318,9 +306,12 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
     ];
     const { right, up, ahead, matrix } = look(eye, unitOf(minus(to, eye)));
     // Only the part in view is drawn, so it's the same as in the still picture.
-    const [x, y, width, height] = crop;
+    const { x, width, height } = crop;
+    // The shaders measure it from the bottom.
+    const y = 1 - crop.y - height;
+    const part = [x, y, width, height];
     const lens = [
-      zoom / whole / width, 0, 0, 0,
+      zoom / shape / width, 0, 0, 0,
       0, zoom / height, 0, 0,
       (1 - 2 * x) / width - 1, (1 - 2 * y) / height - 1, (FAR + NEAR) / (FAR - NEAR), 1,
       0, 0, (-2 * FAR * NEAR) / (FAR - NEAR), 0,
@@ -367,7 +358,7 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
     gl.useProgram(haze.program);
     haze.texture('picture', 0, textures.picture);
     gl.generateMipmap(gl.TEXTURE_2D);
-    haze.set({ size: soft, time, crop, eye, right, up, ahead, lens: [whole / zoom, 1 / zoom] });
+    haze.set({ size: soft, time, crop: part, eye, right, up, ahead, lens: [shape / zoom, 1 / zoom] });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -375,7 +366,7 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
     gl.useProgram(photo.program);
     photo.texture('picture', 0, textures.picture);
     photo.texture('light', 1, textures.haze);
-    photo.set({ size: [canvas.width, canvas.height], time, crop });
+    photo.set({ size: [canvas.width, canvas.height], time, crop: part });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -433,6 +424,8 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
 
     const size = new ResizeObserver(() => (resized = true));
     size.observe(canvas);
+    // Another picture can come later than the change that it's for, such as a turned phone.
+    picture.addEventListener('load', () => (resized = true), { signal });
     const view = new IntersectionObserver(([{ isIntersecting }]) => {
       inView = isIntersecting;
       forget();
