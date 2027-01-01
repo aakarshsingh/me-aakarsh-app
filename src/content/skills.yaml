@@ -20,8 +20,8 @@
 
 skills:
   overview:
-    text: I've built [healthcare software](/work/) since 2016, mostly in [Java](/skills/#java). I've sent live updates through [WebSockets](/skills/#live-updates) and [RabbitMQ](/skills/#live-updates), upgraded older services to [Java 17](/skills/#java) and [Spring Boot 3](/skills/#java), and set up [Oracle Cloud](/skills/#cloud) with [Terraform](/skills/#cloud). A coding agent types most of the code now. I still do the [system design](/skills/#planning), and I wrote a [Claude Code plugin](/projects/architect-typist/) that teaches it to work the way I do.
-    source: The skills below, the opening in site.yaml for 2016 and Java, and Aakarsh on 2026-12-28 for the wording
+    text: I've built [healthcare software](/work/) since 2016, mostly in [Java](/skills/#java). I've sent live updates through [WebSockets](/skills/#live-updates) and [RabbitMQ](/skills/#live-updates), upgraded older services to [Java 17](/skills/#java) and [Spring Boot 3](/skills/#java), and set up [Oracle Cloud](/skills/#cloud) with [Terraform](/skills/#cloud). A coding agent types most of the code now. I still do the [system design](/skills/#planning), and I wrote a [plugin for Claude Code, Codex and Antigravity](/projects/architect-typist/) that teaches them to work the way I do.
+    source: The skills below, the opening in site.yaml for 2016 and Java, Architect-Typist's page for the three tools, and Aakarsh on 2026-12-28 and 2027-01-01 for the wording
 
   skills:
     - name: Upgrading older Java services

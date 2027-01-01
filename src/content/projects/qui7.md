@@ -15,7 +15,7 @@ picture:
   caption: The shared screen, while the answers are being turned over. I made up the stations and the teams.
 
 audience:
-  - It's for me, when I'm running a quiz, and for up to five teams. It works over a video call or with everyone in the same room.
+  - It's for me, or a friend who's hosting in my place, and for up to five teams. It works over a video call or with everyone in the same room.
 
 decision:
   - There are two screens. My own screen has the answers on it. The other is the one that I share with the teams, and the server doesn't send it an answer until it's time to show it.
@@ -27,7 +27,7 @@ broke:
 
 # Only for /projects/.
 summary:
-  audience: Me, when I'm running a quiz, and up to five teams.
+  audience: Me, or a friend who's hosting in my place, and up to five teams.
   broke: The answer box was auto-completing what I typed into a similar answer that I didn't want. I found out in the middle of a quiz.
   links:
     - label: Play a sample question

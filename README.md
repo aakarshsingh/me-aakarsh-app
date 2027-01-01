@@ -23,7 +23,7 @@ The second command downloads the browser that the page tests use.
 | `npm run check` | Checks types |
 | `npm test` | Runs the unit tests |
 | `npm run build` | Builds the site into `dist/` |
-| `npm run check:site` | Checks `dist/` for broken internal links, phone numbers and email addresses |
+| `npm run check:site` | Checks `dist/` for broken internal links, phone numbers and email addresses other than `hello@aakarsh.app` |
 | `npm run share-images` | Makes the pictures shown with shared links, from `dist/` |
 | `npm run test:pages` | Opens the built site in a browser at 390px and 1280px |
 | `npm run verify` | Runs all the checks in order, including the build |
