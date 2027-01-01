@@ -1,0 +1,70 @@
+---
+// A room with a screen for each of five projects. Everything here works without a script:
+// a still picture of the room, and a list where each project has a link to try it and one
+// to read about it.
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import SiteLink from '../components/SiteLink.astro';
+import Base from '../layouts/Base.astro';
+import '../styles/lab.css';
+
+const lab = (await getEntry('lab', 'lab'))!.data;
+const { title, label, description, picture, opening } = lab;
+
+/** How paper shows where a link goes. */
+const printed = (href: string) =>
+  href.startsWith('/') ? Astro.site!.host + href : href.replace('https://', '');
+
+const projects = await Promise.all(
+  lab.projects.map(async ({ project, text, try: { label, href } }) => {
+    const { id, data } = (await getEntry(project))!;
+    const links = [
+      { label, href },
+      { label: lab.read.replace('{name}', data.name), href: `/projects/${id}/` },
+    ];
+    return { id, name: data.name, text, links };
+  }),
+);
+---
+
+<Base title={title} description={description.text} wide>
+  <div class="lab">
+    {/* On a phone its sides are cut off, so it's asked for wider than the screen. */}
+    <Image
+      class="room"
+      src={picture.src}
+      alt={picture.alt}
+      widths={[640, 960, 1280, 1920]}
+      sizes="(max-width: 40em) 150vw, 100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div class="inner">
+      <div class="experimental">{label}</div>
+      <h1>{title}</h1>
+      <div class="opening">
+        {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+      </div>
+      {/* Each one has its own address, such as /lab/#vanshavali. */}
+      <ul class="screens" role="list">
+        {
+          projects.map(({ id, name, text, links }) => (
+            <li id={id}>
+              <h2>{name}</h2>
+              <p>
+                <SiteLink text={text} />
+              </p>
+              <div class="links">
+                {links.map(({ label, href }) => (
+                  <div data-address={printed(href)}>
+                    <SiteLink text={`[${label}](${href})`} />
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</Base>

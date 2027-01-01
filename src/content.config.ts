@@ -441,6 +441,35 @@ const blueprint = defineCollection({
   }),
 });
 
+// The room on /lab/, and the link to it on the home page.
+const lab = defineCollection({
+  loader: file('src/content/lab.yaml'),
+  schema: ({ image }) =>
+    z.strictObject({
+      title: text,
+      label: text,
+      description: sourced,
+      picture: z.strictObject({ src: image(), alt: text, source: text }),
+      opening: told,
+      // The second link of each project, which goes to its own page.
+      read: withPlaces('name'),
+      // One for each screen, in order.
+      projects: z
+        .array(
+          sourced.extend({
+            project: reference('projects'),
+            // Its demo, which is on another site, or a page here when it has none.
+            try: projectLinks.element,
+          }),
+        )
+        .length(5)
+        .refine((all) => new Set(all.map(({ project }) => project.id)).size === all.length, {
+          error: 'A project is here twice',
+        }),
+      waysIn: z.strictObject({ home: sourced }),
+    }),
+});
+
 export const collections = {
   changelog,
   site,
@@ -451,4 +480,5 @@ export const collections = {
   skills,
   slides,
   blueprint,
+  lab,
 };

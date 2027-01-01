@@ -1,0 +1,66 @@
+# The words on /lab/, and the link to it on the home page. Links are written as
+# [words](address). `source` says where a fact comes from. It isn't shown on the page,
+# but this file is public.
+
+lab:
+  title: Computer lab
+  # Above the title.
+  label: Experimental
+  description:
+    text: Five of my projects to play with, in a room like the computer lab at my school.
+    source: Aakarsh on 2027-01-01
+
+  # The still picture, which is there before anything else.
+  picture:
+    src: ../assets/lab/room.jpg
+    alt: A school computer lab in warm sunlight, with long rows of old white monitors on wooden desks. Five screens in the front row are on.
+    source: Drawn for this page, and Aakarsh on 2027-01-01 for what the lab looked like
+
+  opening:
+    paragraphs:
+      - The computer lab at my school had rows of old white monitors, with white keyboards and the kind of mouse that has a ball inside. We had to leave our shoes outside, because of the dust. I usually shared a computer with someone, and in the higher classes we each got our own.
+      - This page is an experiment. It has the same five projects as my [projects page](/projects/), but here you can play with them and see them working.
+    source: Aakarsh on 2027-01-01
+
+  # The second link of each project. The script isn't needed for it.
+  read: Read about {name}
+
+  # In this order, on the page and on the screens. `try` is the demo's own address, or the
+  # slides for Architect-Typist, which has no app to try.
+  projects:
+    - project: bill-splitter
+      text: Three people went out for dinner, and you get to work out who had what. This is the easiest one to start with.
+      try:
+        label: Split the bill
+        href: https://split.aakarsh.app/demo
+      source: Aakarsh on 2027-01-01
+    - project: qui7
+      text: Name a country, and watch the list of answers turn over to see how many runs yours is worth.
+      try:
+        label: Play a sample question
+        href: https://qui7.aakarsh.app/rules/
+      source: https://github.com/aakarshsingh/qui7, src/ui/SampleGame.tsx
+    - project: vanshavali
+      text: Add a cousin or rename a grandparent. Nobody in this family is real, and you can always reset the tree.
+      try:
+        label: Change the family tree
+        href: https://vanshavali.aakarsh.app/mock
+      source: Its page, vanshavali.md
+    - project: cluesday
+      text: You're the quizmaster. Type in the points for each table, mark the round as done, and the scoreboard changes. It can take 20 seconds to wake up first.
+      try:
+        label: Run a round
+        href: https://cluesday.aakarsh.app/demo
+      source: Aakarsh on 2027-01-01, and its page, cluesday.md, for the 20 seconds
+    - project: architect-typist
+      text: Follow one evening of work on the bill splitter, from my first answer to the coding agent to the problems I found at the end.
+      try:
+        label: Go through the slides
+        href: /talks/architect-typist/
+      source: slides.yaml
+
+  # Links to this page from others. An entry in the changelog has its own words there.
+  waysIn:
+    home:
+      text: You can also play with all five in the [computer lab](/lab/).
+      source: Aakarsh on 2027-01-01
