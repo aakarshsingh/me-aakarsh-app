@@ -15,10 +15,10 @@ picture:
   caption: The shared screen, while the answers are being turned over. I made up the stations and the teams.
 
 audience:
-  - It's for me, or a friend who's hosting in my place, and for up to five teams. It works over a video call or with everyone in the same room.
+  - I built it for hosting quizzes, for myself or a friend hosting in my place, and for up to five teams. It works over a video call or with everyone in the same room.
 
 decision:
-  - There are two screens. My own screen has the answers on it. The other is the one that I share with the teams, and the server doesn't send it an answer until it's time to show it.
+  - There are two screens. My own screen has the answers on it. The other is the one I share with the teams, and the server doesn't send it an answer until it's time to show it.
   - My own screen also opens locked, in case I share the wrong window by mistake.
 
 broke:

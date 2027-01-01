@@ -83,7 +83,7 @@ export const plans = {
   family: {
     rooms: [
       {
-        id: 'names',
+        id: 'demo',
         x: 0.19,
         y: 0.08,
         width: 0.2,
@@ -91,7 +91,7 @@ export const plans = {
         doorways: { left: [0.35, 0.85], right: [0.35, 0.85] },
       },
       {
-        id: 'years',
+        id: 'one',
         x: 0.33,
         y: 0.58,
         width: 0.2,
@@ -99,7 +99,7 @@ export const plans = {
         doorways: { left: [0.2, 0.75], right: [0.2, 0.75] },
       },
       {
-        id: 'notes',
+        id: 'another',
         x: 0.62,
         y: 0.14,
         width: 0.2,
@@ -107,7 +107,7 @@ export const plans = {
         doorways: { left: [0.3, 0.75], bottom: [0.3, 0.7] },
       },
     ],
-    asks: ['names-left', 'names-right', 'years-left', 'years-right', 'notes-left', 'notes-bottom'],
+    asks: ['demo-left', 'demo-right', 'one-left', 'one-right', 'another-left', 'another-bottom'],
   },
 } satisfies Record<string, Plan>;
 

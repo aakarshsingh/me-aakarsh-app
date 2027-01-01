@@ -467,6 +467,34 @@ test('a slide that cannot fit scrolls above the bar, and says so', async ({ page
   }
 });
 
+test('defaults to slides and switches cleanly to a readable text view and back', async ({ page }) => {
+  await page.goto(talk);
+  const all = await ids(page);
+  await expectOpen(page, all[0]);
+  await expect(page.locator('.talk')).toHaveClass(/\bdeck\b/);
+
+  const toText = page.getByRole('button', { name: 'Read it as text' });
+  await expect(toText).toBeVisible();
+  await toText.click();
+
+  await expect(page.locator('.talk')).not.toHaveClass(/\bdeck\b/);
+  let above = 0;
+  for (const slide of await slides(page).all()) {
+    await expect(slide.locator('.sheet')).toBeVisible();
+    const { y, height } = (await slide.boundingBox())!;
+    expect(y).toBeGreaterThanOrEqual(above - 1);
+    above = y + height;
+  }
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+
+  const toSlides = page.getByRole('button', { name: 'See the slides' });
+  await expect(toSlides).toBeFocused();
+  await toSlides.click();
+  await expect(page.locator('.talk')).toHaveClass(/\bdeck\b/);
+  await expectOpen(page, all[0]);
+});
+
 test('shows every slide in order with JavaScript off, and no controls', async ({
   browser,
   baseURL,

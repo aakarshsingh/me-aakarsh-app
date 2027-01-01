@@ -116,7 +116,9 @@ const phonePicture = phone && (await getImage({ src: phone, widths: [560, phone.
   }
 
   .back a {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     padding: 0.5rem 0;
   }
 

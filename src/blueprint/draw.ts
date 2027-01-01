@@ -136,11 +136,19 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
     for (const [at, { id, from, to }] of doors().entries()) {
       if (drawn.includes(id)) rule(context, from, to, 5, randomFrom(77 + at));
     }
+  }
 
-    context.fillStyle = ink;
+  /** Drawn after moving code so tokens never obscure Agent or Done. */
+  function drawEnds(context: CanvasRenderingContext2D) {
+    context.save();
     context.font = font;
+    context.strokeStyle = ink;
     for (const [end, name] of [[entrance, words.entrance], [exit, words.exit]] as const) {
       const { x, y } = place(end);
+      context.beginPath();
+      context.arc(x, y, RING + 2, 0, 2 * Math.PI);
+      context.fillStyle = blue;
+      context.fill();
       for (const radius of [RING, RING - 4]) {
         context.lineWidth = 1.6;
         context.beginPath();
@@ -150,9 +158,23 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
       const half = context.measureText(name).width / 2;
       context.textBaseline = isTurned() ? 'middle' : 'top';
       context.textAlign = isTurned() ? 'left' : 'center';
-      if (isTurned()) context.fillText(name, x + RING + 9, y);
-      else context.fillText(name, Math.min(width - half - 6, Math.max(half + 6, x)), y + RING + 7);
+      context.fillStyle = ink;
+      if (isTurned()) {
+        const metrics = context.measureText(name);
+        const labelX = x + RING + 9;
+        context.fillStyle = blue;
+        context.fillRect(labelX - 3, y - size * 0.65, metrics.width + 6, size * 1.3);
+        context.fillStyle = ink;
+        context.fillText(name, labelX, y);
+      } else {
+        const labelX = Math.min(width - half - 6, Math.max(half + 6, x));
+        context.fillStyle = blue;
+        context.fillRect(labelX - half - 3, y + RING + 5, half * 2 + 6, size * 1.25);
+        context.fillStyle = ink;
+        context.fillText(name, labelX, y + RING + 7);
+      }
     }
+    context.restore();
   }
 
   /** An open door, with the quarter circle it swings through, outside its room. */
@@ -201,8 +223,12 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
 
   /** The number of a doorway that the code is asking for is the other way round. */
   function drawNumbers(context: CanvasRenderingContext2D, asked?: string) {
+    context.save();
     context.font = `600 ${0.875 * size}px ${family}`;
     context.lineWidth = 1.4;
+    context.strokeStyle = ink;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
     for (const [at, { id, number }] of doors().entries()) {
       context.beginPath();
       context.arc(number.x, number.y, (id === asked ? 0.85 : 0.66) * size, 0, 2 * Math.PI);
@@ -212,6 +238,7 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
       context.fillStyle = id === asked ? blue : ink;
       context.fillText(String(at + 1), number.x, number.y + 1);
     }
+    context.restore();
   }
 
   return {
@@ -289,6 +316,7 @@ export function drawingOn(canvas: HTMLCanvasElement, plan: PlanName, words: Word
         context.fillText(piece.text, x, y);
       }
       for (const room of rooms) drawName(context, room);
+      drawEnds(context);
       if (hasNumbers) drawNumbers(context, asked);
 
       context.lineWidth = 4;

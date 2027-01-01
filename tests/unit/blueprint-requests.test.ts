@@ -73,8 +73,8 @@ describe('the requests', () => {
   });
 
   test('are remembered with their answers, in order', () => {
-    expect(play(['names-left', 'notes-bottom']).requests).toEqual(
-      all.map((doorway) => ({ doorway, opened: ['names-left', 'notes-bottom'].includes(doorway) })),
+    expect(play(['demo-left', 'another-bottom']).requests).toEqual(
+      all.map((doorway) => ({ doorway, opened: ['demo-left', 'another-bottom'].includes(doorway) })),
     );
   });
 });
@@ -109,7 +109,7 @@ describe('the closing question', () => {
 
 describe('the code', () => {
   test('only gets into a room through a doorway that was opened, and all of it comes out', () => {
-    for (const open of [[], all, ['names-right'], ['years-left', 'notes-bottom'], ['notes-left']]) {
+    for (const open of [[], all, ['demo-right'], ['one-left', 'another-bottom'], ['another-left']]) {
       for (let seed = 1; seed <= 4; seed++) {
         const end = play(open, seed);
         expect(end.reached.toSorted()).toEqual([...new Set(open.map(roomOf))].toSorted());

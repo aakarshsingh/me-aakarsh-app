@@ -8,7 +8,13 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const words = readFileSync('src/content/blueprint.yaml', 'utf8');
 const values = (field: string) =>
   [...words.matchAll(new RegExp(`^[ -]+${field}: (.+?)\\s*$`, 'gm'))].map((match) => match[1].replace(/^"(.*)"$/, '$1'));
-const plain = (text: string) => text.replace(/^"|"$/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+const plain = (text: string) =>
+  text
+    .replace(/^"|"$/g, '')
+    .replace(/\[([^\]]+)\]\(https:\/\/[^)]+\)/g, '$1 opens in a new tab')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+const roomName = (room: string) =>
+  words.match(new RegExp(`^ {10}${room}: (.+?)\\s*$`, 'm'))![1].replace(/^"(.*)"$/, '$1');
 const [title] = values('title');
 const headings = values('heading');
 const paragraphs = [...words.matchAll(/^ +- (?!heading:)(.+?)\s*$/gm)].map((match) => plain(match[1]));
@@ -78,8 +84,8 @@ const openSignature = async (page: Page) => {
 const allow = (page: Page) => button(page, 'allow');
 const refuse = (page: Page) => button(page, 'refuse');
 /** The room that each door of the family tree leads to, as it's called on the page. */
-const behind = ['names', 'names', 'years', 'years', 'notes', 'notes'].map((room) => {
-  const name = values(room)[0];
+const behind = ['demo', 'demo', 'one', 'one', 'another', 'another'].map((room) => {
+  const name = roomName(room);
   return name[0].toLowerCase() + name.slice(1);
 });
 /** What the page says about one of those doors. */
@@ -144,10 +150,13 @@ const swipe = async (page: Page, place: number[], [across, down]: number[]) => {
 const cross = (page: Page) => button(page, 'cross');
 const entry = (page: Page) => page.locator('.entry');
 /** The numbers of some doors and the room that they lead to, as the entry has them. */
+const entryWords = words.split(/^    entry:\r?\n/m)[1];
+const entrySay = (field: string) =>
+  entryWords.match(new RegExp(`^      ${field}: (.+?)\\s*$`, 'm'))![1].replace(/^"(.*)"$/, '$1');
 const doorsTo = (room: string, ...numbers: number[]) =>
-  say(numbers.length > 1 ? 'many' : 'one')
+  entrySay(numbers.length > 1 ? 'many' : 'one')
     .replace('{doorways}', list(numbers))
-    .replace('{room}', say(room)[0].toLowerCase() + say(room).slice(1));
+    .replace('{room}', roomName(room)[0].toLowerCase() + roomName(room).slice(1));
 /** A line of the entry, as its label and its text. */
 const line = (label: string, plan: number, doors: string[] | 'all' | 'none') => {
   const name = headings[plan][0].toLowerCase() + headings[plan].slice(1);
@@ -673,7 +682,8 @@ for (const [ending, answer, said, question] of [
     await expect(now(page)).toHaveText(say('allClosed'));
     const heard = await listen(page);
 
-    // Vanshavali's link, the button that starts it, and then the two that answer.
+    // Vanshavali's link, the demo link, the button that starts it, and then the two that answer.
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(send(page)).toBeFocused();
@@ -913,8 +923,8 @@ test('the entry leaves out what was undone, and has only the last round of the f
   await expectEntry(
     page,
     line('closed', 1, [doorsTo('answers', 1), doorsTo('questions', 4)]),
-    line('opened', 2, [doorsTo('names', 2)]),
-    line('keptClosed', 2, [doorsTo('names', 1)]),
+    line('opened', 2, [doorsTo('demo', 2)]),
+    line('keptClosed', 2, [doorsTo('demo', 1)]),
   );
 });
 
@@ -1121,8 +1131,8 @@ test('all three plans and the signature can be finished with only a keyboard', a
   await expectEntry(
     page,
     line('closed', 1, [doorsTo('answers', 1, 2, 3)]),
-    line('opened', 2, [doorsTo('names', 1, 2), doorsTo('years', 4)]),
-    line('keptClosed', 2, [doorsTo('years', 3), doorsTo('notes', 5, 6)]),
+    line('opened', 2, [doorsTo('demo', 1, 2), doorsTo('one', 4)]),
+    line('keptClosed', 2, [doorsTo('one', 3), doorsTo('another', 5, 6)]),
   );
   await check(3);
   // Before leaving, because Chrome reports that the next page has no transition.

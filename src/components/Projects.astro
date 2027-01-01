@@ -223,7 +223,9 @@ const projects = await Promise.all(
   /* Above the link that covers the whole project. */
   .links :global(a) {
     position: relative;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     padding: 0.5rem 0;
   }
 
@@ -274,6 +276,7 @@ const projects = await Promise.all(
     }
 
     .links :global(a) {
+      min-height: 0;
       padding: 0;
     }
 

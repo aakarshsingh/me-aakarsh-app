@@ -27,7 +27,7 @@ skills:
     - name: Upgrading older Java services
       id: java
       text: 100+ of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17 and Spring Boot 3, and I did a lot of the upgrading too. Some of our software runs at the edge, closer to our clients, where the machines still had Java 8. Spring Boot 3 can't run there, so we built the frameworks that both sides use with Java 17, but compiled them to still run on Java 8. The upgrade also cleared about half of the known security issues.
-      short: 100+ of our services were still on Java 8. I worked out a lot of the strategy for moving them to Java 17, and I did a lot of the upgrading too.
+      short: 100+ of our services were still on Java 8. I helped plan the move to Java 17 and Spring Boot 3, and upgraded many of them myself.
       tools: [Java 17, Spring Boot 3, Jakarta EE 9]
       lastUsed: 2025
       deepDive: java-upgrade
@@ -67,7 +67,7 @@ skills:
       id: planning
       text: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time. I would have worked the same way without one. In 2025 I skipped those steps on a project and it went wrong, so I wrote them down as a set of instructions called Architect-Typist. At home I use it as a plugin in Claude Code, and at work I use a version in Codex that's adapted to our work there. I've shared some parts of it with people on my team.
       short: Before a coding agent writes any code, I decide what's needed and how it should be designed, and I break the work into small steps that it can build one at a time.
-      tools: [Claude Code, Codex]
+      tools: [Claude Code, Codex, Antigravity]
       lastUsed: 2026
       deepDive: rebuild
       themes:
@@ -110,7 +110,7 @@ skills:
 
   learning:
     - name: Harness engineering at scale
-      text: Architect-Typist fits the way that I work. Other people have their own ways of doing things, and I'm still learning how to make a harness that suits many of them.
+      text: Architect-Typist fits the way I work. Other people have their own ways of doing things, and I'm still learning how to make a harness that suits many of them.
       source: Aakarsh on 2026-12-28, and Thoughtworks Technology Radar, volume 35, November 2026, for the name
 
     - name: Google Antigravity

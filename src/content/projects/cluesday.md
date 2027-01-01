@@ -12,7 +12,7 @@ picture:
   caption: The scoreboard that the teams see. I made up the teams and the scores.
 
 audience:
-  - It's for the quizmasters and teams at Cluesday, a quiz night on Tuesdays.
+  - Quizmasters and teams at Cluesday, a weekly quiz night on Tuesdays.
 
 decision:
   - The teams don't see the scores for a round until the quizmaster marks that round as done. Until then, the scores can be typed in and corrected as often as needed, and the public scoreboard doesn't change.

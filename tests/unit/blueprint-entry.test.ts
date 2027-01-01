@@ -22,7 +22,7 @@ const quiz = (state: State): Played => ({
 const family = (state: State): Played => ({
   state,
   name: 'The tree',
-  rooms: { names: 'The names', years: 'The years', notes: 'The notes' },
+  rooms: { demo: 'The demo', one: 'One family', another: 'Another family' },
 });
 const close = (state: State, ...ids: string[]) => ids.reduce((state, id) => setDoorways(state, [id], true), state);
 /** Answers the requests in order, for as many answers as there are. */
@@ -85,8 +85,8 @@ describe('the family tree in the entry', () => {
 
   test('has a line for the doors that were opened, and one for those that were refused', () => {
     expect(entryOf([family(reply(true, false, true, true, false, false))], words)).toEqual([
-      { label: 'Open', text: 'Door 1 of the names and doors 3 and 4 of the years on the tree.' },
-      { label: 'Refused', text: 'Door 2 of the names and doors 5 and 6 of the notes on the tree.' },
+      { label: 'Open', text: 'Door 1 of the demo and doors 3 and 4 of one family on the tree.' },
+      { label: 'Refused', text: 'Door 2 of the demo and doors 5 and 6 of another family on the tree.' },
     ]);
     const every = Array.from({ length: 6 }, () => true);
     expect(entryOf([family(reply(...every))], words)).toEqual([{ label: 'Open', text: 'Every door on the tree.' }]);
@@ -97,13 +97,13 @@ describe('the family tree in the entry', () => {
 
   test('leaves out the doors that nobody answered for', () => {
     expect(entryOf([family(reply(true, false))], words)).toEqual([
-      { label: 'Open', text: 'Door 1 of the names on the tree.' },
-      { label: 'Refused', text: 'Door 2 of the names on the tree.' },
+      { label: 'Open', text: 'Door 1 of the demo on the tree.' },
+      { label: 'Refused', text: 'Door 2 of the demo on the tree.' },
     ]);
   });
 });
 
 test('the plans come in the order they were played', () => {
   const lines = entryOf([quiz(start('quiz')), family(reply(true))], words);
-  expect(lines.map(({ text }) => text)).toEqual(['No door on the quiz.', 'Door 1 of the names on the tree.']);
+  expect(lines.map(({ text }) => text)).toEqual(['No door on the quiz.', 'Door 1 of the demo on the tree.']);
 });

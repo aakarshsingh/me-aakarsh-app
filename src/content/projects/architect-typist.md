@@ -25,7 +25,7 @@ picture:
   caption: This is the order I work in. The coding agent asks questions and makes suggestions in the first three steps, and I decide what we build.
 
 audience:
-  - It's for me, first of all. It follows the way I would have worked without a coding agent. I'd work out what's needed, design it, break it into steps and then build it.
+  - I wrote it for myself first, following the way I already worked without a coding agent. I'd work out what's needed, design it, break it into steps and then build it.
   - Anyone else who likes to work that way can use it too.
 
 decision:
@@ -48,7 +48,7 @@ changelog:
   - title: December 2026
     entries:
       - label: Added
-        text: A plugin for Codex, next to the ones for Claude Code and Antigravity.
+        text: A plugin for Codex, alongside the ones for Claude Code and Antigravity.
         source: https://github.com/aakarshsingh/architect-typist/pull/5
       - label: Added
         text: A way to run [several steps in a row](https://github.com/aakarshsingh/architect-typist/pull/3), so that I don't have to start each one myself. It still stops whenever it needs me.
@@ -60,7 +60,7 @@ changelog:
         text: The wording of the instructions, so that they aren't tied to [one model or one tool](https://github.com/aakarshsingh/architect-typist/pull/1).
         source: https://github.com/aakarshsingh/architect-typist/pull/1
       - label: Added
-        text: A plugin for Antigravity, next to the one for Claude Code.
+        text: A plugin for Antigravity, so it works outside Claude Code too.
         source: Architect-Typist commit bed5d5d, version 6.0.1, 2026-12-15
   - title: November 2026
     entries:
