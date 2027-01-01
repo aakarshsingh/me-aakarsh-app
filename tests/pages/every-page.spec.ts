@@ -341,7 +341,8 @@ for (const path of paths) {
       // Paper can't be clicked, so the links at the bottom show their addresses.
       for (const link of await page.getByRole('contentinfo').getByRole('link').all()) {
         const address = await link.evaluate((a) => getComputedStyle(a, '::after').content);
-        expect(address).toContain((await link.getAttribute('href'))!);
+        // The email address is shown without what a browser needs in front of it.
+        expect(address).toBe(JSON.stringify((await link.getAttribute('href'))!.replace('mailto:', '')));
       }
     });
   });

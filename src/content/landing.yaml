@@ -81,6 +81,9 @@ landing:
         source: Its entry in changelog.yaml, and its page
       picture: ../assets/landing/bill-splitter.png
     - project: vanshavali
+      text:
+        text: An app for family trees. Relatives can read them and add to them in English or Hindi.
+        source: Its page, and Aakarsh on 2027-01-01 for the wording
       picture: ../assets/landing/vanshavali.png
 
   # Entries are found by how they start, so their words stay in changelog.yaml.

@@ -76,8 +76,11 @@
     break-before: avoid;
   }
 
+  /* Two columns, because one more line gives a deep dive a second sheet. */
   :root footer ul {
-    display: block;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 2rem;
   }
 
   :root footer a {
@@ -86,7 +89,7 @@
   }
 
   :root footer a::after {
-    content: attr(href);
+    content: attr(data-address);
     color: var(--quiet);
   }
 }
