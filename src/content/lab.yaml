@@ -10,16 +10,20 @@ lab:
     text: Five of my projects to play with, in a room like the computer lab at my school.
     source: Aakarsh on 2027-01-01
 
-  # The still picture, which is there before anything else.
+  # The still picture, which is there before anything else. `tall` is for a screen that's
+  # taller than it's wide, or nearly. The description has to be true of both.
   picture:
     src: ../assets/lab/room.jpg
+    tall: ../assets/lab/room-tall.jpg
     alt: A school computer lab in warm sunlight, with long rows of old white monitors on wooden desks. Five screens in the front row are on.
     source: Drawn for this page, and Aakarsh on 2027-01-01 for what the lab looked like
 
+  # The first part lies over the room, and `about` opens the rest. On a phone on its side,
+  # all of it is in there.
   opening:
-    paragraphs:
-      - The computer lab at my school had rows of old white monitors, with white keyboards and the kind of mouse that has a ball inside. We had to leave our shoes outside, because of the dust. I usually shared a computer with someone, and in the higher classes we each got our own.
-      - This page is an experiment. It has the same five projects as my [projects page](/projects/), but here you can play with them and see them working.
+    first: This page is an experiment. It has the same five projects as my [projects page](/projects/), but here you can play with them and see them working.
+    about: About this room
+    rest: The computer lab at my school had rows of old white monitors, with white keyboards and the kind of mouse that has a ball inside. We had to leave our shoes outside, because of the dust. I usually shared a computer with someone, and in the higher classes we each got our own.
     source: Aakarsh on 2027-01-01
 
   # The second link of each project. The script isn't needed for it.

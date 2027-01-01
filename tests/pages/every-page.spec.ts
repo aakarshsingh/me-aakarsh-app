@@ -125,7 +125,8 @@ for (const path of paths) {
       baseURL,
     }) => {
       await page.goto(path);
-      const links = await page.locator('a').evaluateAll((all) =>
+      // A hidden one is a second way to the link beside it. lab.spec.ts checks those.
+      const links = await page.locator('a:not([aria-hidden=true])').evaluateAll((all) =>
         (all as HTMLAnchorElement[]).map((link) => {
           const words = link.querySelector('.new-tab')?.getBoundingClientRect();
           const url = new URL(link.href);
@@ -226,7 +227,7 @@ for (const path of paths) {
     test('can be read in order with the Tab key, and shows where you are', async ({ page }) => {
       await page.goto(path);
       const expected = await page
-        .locator('a[href], button, input, select, textarea, summary')
+        .locator('a[href]:not([tabindex="-1"]), button, input, select, textarea, summary')
         // Tab skips what's folded, and a row that can't be pressed. changelog.spec.ts opens them.
         .evaluateAll((elements) =>
           elements
@@ -286,7 +287,9 @@ for (const path of paths) {
       const isTalk = path.startsWith('/talks/');
       // The blueprint shows one plan and its drawing in place of the rest of its story.
       const isBlueprint = path === '/blueprint/';
-      const parts = isTalk ? '.slide' : isBlueprint ? 'main :is(h1, h2, p)' : undefined;
+      // The lab has its list of projects in a window, and below the room without one.
+      const isLab = path === '/lab/';
+      const parts = isTalk ? '.slide' : isBlueprint || isLab ? 'main :is(h1, h2, p)' : undefined;
       const read = async (from: Page) => {
         await from.goto(`${baseURL}${path}`);
         return {
@@ -307,6 +310,11 @@ for (const path of paths) {
         const story = await plain.locator(parts!).all();
         expect(story.length).toBeGreaterThan(10);
         for (const part of story) await expect(part).toBeVisible();
+      }
+      if (isLab) {
+        const projects = await plain.locator('.about :is(h2, p)').all();
+        expect(projects).toHaveLength(10);
+        for (const part of projects) await expect(part).toBeVisible();
       }
       await context.close();
 

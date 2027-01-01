@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { cropOf, monitors, placeFor, PLACES } from '../../src/lab/camera';
 
-// In the order on the page. Without a script, each link to try one goes straight to its
-// demo, and Architect-Typist's goes to its slides.
+// In the order on the page. Without a script, each label, monitor and link to try one goes
+// straight to its demo, and Architect-Typist's goes to its slides.
 const projects = [
   { id: 'bill-splitter', demo: 'https://split.aakarsh.app/demo' },
   { id: 'qui7', demo: 'https://qui7.aakarsh.app/rules/' },
@@ -18,6 +19,101 @@ const projects = [
 const main = (page: Page) => page.getByRole('main');
 const list = (page: Page) => main(page).getByRole('list');
 const room = (page: Page) => main(page).getByRole('img', { name: /computer lab/ });
+const label = (page: Page, id: string) => page.locator(`#${id} .label`);
+const monitor = (page: Page, id: string) => page.locator(`#${id} .monitor`);
+
+/** Phones upright and on their side, tablets, laptops and wide screens, as in lab-camera.test.ts. */
+const SIZES = [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [430, 932],
+  [844, 390],
+  [768, 1024],
+  [1024, 768],
+  [1280, 720],
+  [1920, 1080],
+  [2560, 1440],
+  [3440, 1440],
+] as const;
+
+/** The room fills the window, with the picture that's for its shape. */
+async function expectFilled(page: Page, width: number, height: number) {
+  const size = `${width}x${height}`;
+  const place = placeFor(width, height);
+  // Another picture can arrive later than the change that it's for.
+  await expect(room(page), size).toHaveJSProperty('complete', true);
+  await expect
+    .poll(() => room(page).evaluate((img: HTMLImageElement) => img.naturalWidth < img.naturalHeight), { message: size })
+    .toBe(place === PLACES.tall);
+  await expect(room(page)).toHaveCSS('object-fit', 'cover');
+  for (const part of [view(page), room(page), ...(await canvas(page).all())]) {
+    const { x, y, width: across, height: down } = (await part.boundingBox())!;
+    for (const [value, whole] of [[x, 0], [y, 0], [across, width], [down, height]]) expect(value, size).toBeCloseTo(whole, 1);
+  }
+
+  // Each monitor's link is over its monitor.
+  const crop = cropOf(place, width, height);
+  for (const [at, { x, y, ...part }] of monitors(place).entries()) {
+    const box = (await monitor(page, projects[at].id).boundingBox())!;
+    const expected = [
+      ((x - crop.x) / crop.width) * width,
+      ((y - crop.y) / crop.height) * height,
+      (part.width / crop.width) * width,
+      (part.height / crop.height) * height,
+    ];
+    for (const [i, value] of [box.x, box.y, box.width, box.height].entries()) {
+      expect(Math.abs(value - expected[i]), `monitor ${at + 1} at ${size}`).toBeLessThan(1);
+    }
+  }
+}
+
+/** Which of the words, links and monitors over the room are on top of each other, or not
+    whole on the page. With larger text, only the monitors may be behind something. */
+const crowded = (page: Page, monitors = true) =>
+  page.evaluate((monitors) => {
+    const words = '.home span, nav li a, h1, .experimental, .first, summary, .label, body > footer a';
+    const all = [...document.querySelectorAll(monitors ? `${words}, .monitor` : words)]
+      .filter((element) => element.checkVisibility())
+      .map((element) => ({
+        name: `${element.className || element.tagName} ${element.textContent!.trim().slice(0, 12)}`,
+        box: element.getBoundingClientRect(),
+      }));
+    const { scrollHeight, clientWidth } = document.documentElement;
+    const problems = all
+      // A page's height is a whole number of pixels, and a link's isn't.
+      .filter(({ box }) => box.left < 0 || box.top < 0 || box.right > clientWidth || box.bottom > scrollHeight + 1)
+      .map(({ name }) => `${name} is cut off`);
+    for (const [i, { name, box }] of all.entries()) {
+      for (const other of all.slice(i + 1)) {
+        const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+        const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+        if (across > 0.5 && down > 0.5) problems.push(`${name} is over ${other.name}`);
+      }
+    }
+    return { count: all.length, problems };
+  }, monitors);
+
+/** How much further the page goes than the window. */
+const scrolls = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    return [scrollWidth - innerWidth, scrollHeight - innerHeight];
+  });
+
+/** Everything fits over the room at once. */
+async function expectFits(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await expectFilled(page, width, height);
+  const size = `${width}x${height}`;
+  expect(await scrolls(page), size).toEqual([0, 0]);
+  const { count, problems } = await crowded(page);
+  expect(problems, size).toEqual([]);
+  // The tile, five links at the top, the title, Experimental, About this room, five labels,
+  // five monitors and five links at the bottom, and the opening where there's height for it.
+  const low = height <= 480 || (width <= 560 && height <= 592);
+  expect(count, size).toBe(low ? 24 : 25);
+}
 
 test.describe('with JavaScript off', () => {
   test.use({ javaScriptEnabled: false });
@@ -46,11 +142,14 @@ test.describe('with JavaScript off', () => {
       await expect(item).toHaveAttribute('id', id);
       await expect(item.getByRole('heading', { level: 2 })).toHaveText(name);
 
+      // Its label over the room, and the two links of the list.
       const links = item.getByRole('link');
-      await expect(links).toHaveCount(2);
+      await expect(links).toHaveCount(3);
+      await expect(links.nth(0)).toHaveText(new RegExp(`^${name}`));
       await expect(links.nth(0)).toHaveAttribute('href', demo);
-      await expect(links.nth(1)).toHaveAttribute('href', `/projects/${id}/`);
-      await expect(links.nth(1)).toHaveText(new RegExp(`${name}$`));
+      await expect(links.nth(1)).toHaveAttribute('href', demo);
+      await expect(links.nth(2)).toHaveAttribute('href', `/projects/${id}/`);
+      await expect(links.nth(2)).toHaveText(new RegExp(`${name}$`));
       for (const link of await links.all()) {
         await expect(link).toBeVisible();
         // Easy to hit with a finger.
@@ -59,7 +158,7 @@ test.describe('with JavaScript off', () => {
     }
     // Heard on their own, no two links sound the same.
     const names = await list(page).getByRole('link').allInnerTexts();
-    expect(new Set(names).size).toBe(projects.length * 2);
+    expect(new Set(names).size).toBe(projects.length * 3);
     expect(elsewhere).toEqual([]);
   });
 
@@ -70,11 +169,30 @@ test.describe('with JavaScript off', () => {
     await expect(main(page).getByRole('heading', { level: 1 })).toBeInViewport();
     await expect(main(page).getByText('Experimental', { exact: true })).toBeInViewport();
 
-    const bottom = async (of: ReturnType<typeof room>) => {
-      const { y, height } = (await of.boundingBox())!;
-      return y + height;
-    };
-    expect(await bottom(room(page))).toBeLessThanOrEqual((await list(page).boundingBox())!.y);
+    // It fills the window, and the list is below it.
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      const headings = await main(page).getByRole('heading', { level: 2 }).all();
+      for (const heading of headings) expect((await heading.boundingBox())!.y).toBeGreaterThan(height);
+    }
+  });
+
+  test("a project's label and its monitor both go to its demo", async ({ page, context }) => {
+    await context.route('https://**', (route) => route.fulfill({ body: 'A demo' }));
+    for (const { id, demo } of projects) {
+      for (const link of [label(page, id), monitor(page, id)]) {
+        await page.goto('/lab/');
+        if (demo.startsWith('/')) {
+          await link.click();
+          await expect(page).toHaveURL(demo);
+          continue;
+        }
+        const tab = context.waitForEvent('page');
+        await link.click();
+        await expect(await tab).toHaveURL(demo);
+      }
+    }
   });
 
   test("goes to one project at that project's address", async ({ page }) => {
@@ -101,6 +219,402 @@ test('paper shows where each link goes', async ({ page }) => {
     const shown = demo.startsWith('/') ? `me.aakarsh.app${demo}` : demo.replace('https://', '');
     expect(addresses).toEqual([`" ${shown}"`, `" me.aakarsh.app/projects/${id}/"`]);
   }
+});
+
+test.describe('the layout', () => {
+  test('fits every screen with the still picture, and after a turn', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    for (const [width, height] of SIZES) await expectFits(page, width, height);
+    for (const [width, height] of [[390, 844], [844, 390], [390, 844]]) await expectFits(page, width, height);
+  });
+
+  test('fits every screen with the room, and after a turn', async ({ page }) => {
+    await graphics(page, { empty: true });
+    await enter(page);
+    await settled(page, 'on');
+    for (const [width, height] of [...SIZES, [390, 844], [844, 390], [390, 844]] as const) {
+      await expectFits(page, width, height);
+      // What's drawn has the same shape as the window.
+      await page.clock.runFor(200);
+      const shape = await canvas(page).evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
+      expect(Math.abs(shape / (width / height) - 1), `${width}x${height}`).toBeLessThan(0.01);
+    }
+    await expect(view(page)).toHaveAttribute('data-room', 'on');
+  });
+
+  test('with larger text the room grows, and nothing is on top of anything else', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    for (const size of ['150%', '200%', '250%']) {
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        const at = `${width}x${height}, ${size}`;
+        expect((await crowded(page, false)).problems, at).toEqual([]);
+        const [across, down] = await scrolls(page);
+        expect(across, at).toBeLessThanOrEqual(0);
+        const box = (await view(page).boundingBox())!;
+        expect(Math.abs(box.height - height - down), at).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  test('About this room opens the rest of the opening, and all of it where there is little height', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    const experiment = main(page).getByText('This page is an experiment.').filter({ visible: true });
+    const school = main(page).getByText('The computer lab at my school');
+    const about = main(page).getByText('About this room');
+    for (const [width, height, low] of [[390, 844, false], [1280, 720, false], [844, 390, true]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(experiment).toHaveCount(low ? 0 : 1);
+      await expect(school).toBeHidden();
+      await about.click();
+      await expect(experiment).toHaveCount(1);
+      await expect(school).toBeVisible();
+      // Nothing lies over it.
+      for (const text of [experiment, school]) {
+        await text.scrollIntoViewIfNeeded();
+        const isOnTop = await text.evaluate((p) => {
+          const { left, right, top, bottom } = p.getBoundingClientRect();
+          return [top + 4, (top + bottom) / 2, bottom - 4].every((y) =>
+            p.contains(document.elementFromPoint((left + right) / 2, y)),
+          );
+        });
+        expect(isOnTop, `${width}x${height}`).toBe(true);
+      }
+      await about.click();
+    }
+  });
+
+  /** The lowest contrast of each piece of text over the room with the lightest spot behind it. */
+  async function contrasts(page: Page) {
+    const texts = await page.evaluate(() => {
+      const all: { text: string; colour: string; boxes: number[][] }[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const element = walker.currentNode.parentElement!;
+        const text = walker.currentNode.textContent!.trim();
+        if (!text || !element.checkVisibility() || element.closest('.skip, .new-tab, script, style, noscript')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        const boxes = [...range.getClientRects()].map(({ x, y, width, height }) => [x, y, width, height]);
+        all.push({ text, colour: getComputedStyle(element).color, boxes });
+      }
+      return all;
+    });
+    // The same page without its words.
+    const hide = await page.addStyleTag({ content: 'body * { color: transparent !important }' });
+    const behind = (await page.screenshot({ scale: 'css' })).toString('base64');
+    await hide.evaluate((style) => style.parentNode!.removeChild(style));
+    return page.evaluate(
+      async ({ texts, behind }) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${behind}`;
+        await image.decode();
+        const sheet = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!;
+        sheet.drawImage(image, 0, 0);
+        const light = (rgb: ArrayLike<number>) =>
+          [0.2126, 0.7152, 0.0722].reduce((sum, share, i) => {
+            const part = rgb[i] / 255;
+            return sum + share * (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
+          }, 0);
+        return texts.map(({ text, colour, boxes }) => {
+          let lightest = 0;
+          for (const [x, y, width, height] of boxes) {
+            const { data } = sheet.getImageData(x, y, Math.ceil(width), Math.ceil(height));
+            for (let i = 0; i < data.length; i += 4) lightest = Math.max(lightest, light(data.subarray(i, i + 3)));
+          }
+          return { text: text.slice(0, 30), ratio: (light(colour.match(/[\d.]+/g)!.map(Number)) + 0.05) / (lightest + 0.05) };
+        });
+      },
+      { texts, behind },
+    );
+  }
+
+  async function expectContrast(page: Page, at: string) {
+    const all = await contrasts(page);
+    expect(all.length).toBeGreaterThan(17);
+    expect(all.filter(({ ratio }) => ratio < 4.5), at).toEqual([]);
+  }
+
+  test('its words have enough contrast with the lightest spot of the picture behind them', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      await room(page).evaluate((img: HTMLImageElement) => img.decode());
+      await expectContrast(page, `${width}x${height}`);
+      await main(page).getByText('About this room').click();
+      await expectContrast(page, `${width}x${height}, with the rest of the opening`);
+      await main(page).getByText('About this room').click();
+    }
+  });
+
+  for (const [width, height] of [[390, 844], [844, 390], [1280, 720]]) {
+    test(`its words have enough contrast with the lightest spot of the room, at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await graphics(page);
+      await enter(page);
+      await settled(page, 'on');
+      await expect(canvas(page)).toHaveCSS('opacity', '1');
+      await expectContrast(page, `${width}x${height}`);
+    });
+  }
+});
+
+test('a monitor is a second way to its label, for a mouse or a finger only', async ({ page }) => {
+  await page.goto('/lab/');
+  await expect(list(page).getByRole('link')).toHaveCount(projects.length);
+  for (const { id, demo } of projects) {
+    const attributes = (link: ReturnType<typeof label>) =>
+      link.evaluate((a) => ['href', 'target', 'rel'].map((name) => a.getAttribute(name)));
+    expect(await attributes(monitor(page, id))).toEqual(await attributes(label(page, id)));
+    await expect(monitor(page, id)).toHaveAttribute('href', demo);
+    await expect(monitor(page, id)).toHaveAttribute('aria-hidden', 'true');
+    await expect(monitor(page, id)).toHaveAttribute('tabindex', '-1');
+  }
+});
+
+test('pointing at a label or its monitor lights up the label, and no other', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A finger points at nothing');
+  await page.goto('/lab/');
+  const lit = () =>
+    page
+      .locator('.label')
+      .evaluateAll((all) =>
+        all
+          .filter((element) => getComputedStyle(element).backgroundColor === 'rgb(255, 243, 214)')
+          .map((element) => element.closest('li')!.id),
+      );
+  for (const [width, height] of [[1280, 720], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.mouse.move(2, height / 2);
+    expect(await lit()).toEqual([]);
+    for (const { id } of projects) {
+      await label(page, id).hover();
+      expect(await lit()).toEqual([id]);
+      await monitor(page, id).hover();
+      expect(await lit()).toEqual([id]);
+      await expect(monitor(page, id)).toHaveCSS('cursor', 'pointer');
+    }
+  }
+});
+
+/** The most that any part of a colour differs between two pictures, out of 255. */
+function difference(page: Page, pictures: Buffer[]) {
+  return page.evaluate(
+    async (pictures) => {
+      const [one, other] = await Promise.all(
+        pictures.map(async (picture) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${picture}`;
+          await image.decode();
+          const sheet = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+          sheet.drawImage(image, 0, 0);
+          return sheet.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      return one.reduce((most, part, i) => Math.max(most, Math.abs(part - other[i])), 0);
+    },
+    pictures.map((picture) => picture.toString('base64')),
+  );
+}
+
+test('nothing is drawn around a monitor, whether it or its label is pointed at, has focus or is pressed', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/lab/');
+  for (const [width, height] of [[1280, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expectFilled(page, width, height);
+    await room(page).evaluate((img: HTMLImageElement) => img.decode());
+    for (const { id } of projects) {
+      const { x, y, width: across, height: down } = (await monitor(page, id).boundingBox())!;
+      // The label's own outline comes to 3 pixels above it.
+      const clip = { x: x - 6, y: y - 2, width: across + 12, height: down + 8 };
+      await page.mouse.move(2, height / 2);
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      const before = await page.screenshot({ clip });
+      // The browser can round a colour differently when it draws the same thing again.
+      const same = async (when: string) =>
+        expect(
+          await difference(page, [before, await page.screenshot({ clip })]),
+          `${id}, ${when}, at ${width}x${height}`,
+        ).toBeLessThanOrEqual(2);
+
+      await label(page, id).hover();
+      await same('with its label pointed at');
+      await monitor(page, id).hover();
+      await same('pointed at');
+      await page.mouse.down();
+      await same('pressed');
+      // Let go somewhere else, so that it isn't opened.
+      await page.mouse.move(2, height / 2);
+      await page.mouse.up();
+      // A key before it, so that the browser shows where the focus is.
+      await page.keyboard.press('Shift');
+      await monitor(page, id).focus();
+      await same('with focus');
+      await label(page, id).focus();
+      await expect(label(page, id)).toHaveCSS('outline-style', 'solid');
+      await expect(label(page, id)).toHaveCSS('outline-width', '2px');
+      await same('with focus on its label');
+    }
+  }
+});
+
+test.describe('the mouse', () => {
+  type Point = [number, number];
+
+  const middle = async (part: Locator): Promise<Point> => {
+    const { x, y, width, height } = (await part.boundingBox())!;
+    return [x + width / 2, y + height / 2];
+  };
+  const selected = (page: Page) => page.evaluate(() => getSelection()!.toString());
+
+  /** The words that lie over the room, in the opening. */
+  const overRoom = ['h1', '.experimental', '.intro .first', 'summary'];
+
+  /** Drags with few steps, and gives what's selected before the button is let go. */
+  async function drag(page: Page, from: Point, to: Point) {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+    await page.mouse.move(...to);
+    const words = await selected(page);
+    await page.mouse.up();
+    return words;
+  }
+
+  /** Counts what the browser picks up. */
+  const count = (page: Page) =>
+    page.addInitScript(() => {
+      const all: string[] = [];
+      addEventListener('dragstart', ({ target }) => all.push((target as Element).outerHTML.slice(0, 80)), true);
+      Object.assign(window, { pickedUp: all });
+    });
+  const pickedUp = (page: Page) => page.evaluate(() => (window as unknown as { pickedUp: string[] }).pickedUp);
+
+  for (const script of [true, false]) {
+    test(`selects nothing and picks nothing up in a fast drag over the room, ${script ? 'with' : 'without'} its script`, async ({
+      page,
+    }) => {
+      if (!script) await page.route('**/*.js', (route) => route.abort());
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await count(page);
+      await page.goto('/lab/');
+      for (const [width, height] of [[1280, 720], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        await expectFilled(page, width, height);
+        const starts: [string, Point][] = [
+          ['the room', [width * 0.3, height * 0.62]],
+          ['the room beside the links at the top', [width * 0.25, 4]],
+          ['a link at the top', await middle(page.getByRole('banner').getByRole('link').last())],
+          ['a link at the bottom', await middle(page.getByRole('contentinfo').getByRole('link').first())],
+          ['a link in the opening', await middle(page.locator('.intro .first a'))],
+        ];
+        for (const part of overRoom) {
+          const { x, y } = (await page.locator(part).boundingBox())!;
+          starts.push([part, [x + 2, y + 8]]);
+        }
+        for (const { id } of projects) {
+          starts.push([`the monitor of ${id}`, await middle(monitor(page, id))]);
+          starts.push([`the label of ${id}`, await middle(label(page, id))]);
+        }
+        for (const [name, from] of starts) {
+          // To each side of it, past the words, the labels and the links.
+          for (const to of [[width - 3, 3], [3, height - 3], [width - 3, height - 3], [3, 3]] as Point[]) {
+            expect(await drag(page, from, to), `from ${name} to ${to}`).toBe('');
+            expect(await selected(page), `after one from ${name} to ${to}`).toBe('');
+          }
+        }
+      }
+      expect(await pickedUp(page)).toEqual([]);
+      await expect(page).toHaveURL('/lab/');
+    });
+  }
+
+  test('selects nothing with two or three clicks, and neither does Ctrl+A', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    for (const [width, height] of [[1280, 720], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      await room(page).evaluate((img: HTMLImageElement) => img.decode());
+      // With the rest of the opening too.
+      await page.getByText('About this room').click();
+      const parts = ['.view', ...overRoom.filter((part) => part !== 'summary'), '.intro details p:last-child'];
+      for (const part of parts) {
+        const { x, y } = (await page.locator(part).boundingBox())!;
+        const at: Point = part === '.view' ? [width * 0.3, height * 0.62] : [x + 12, y + 10];
+        for (const clickCount of [2, 3]) {
+          await page.mouse.click(...at, { clickCount });
+          expect(await selected(page), `${clickCount} clicks on ${part}`).toBe('');
+        }
+      }
+      await page.mouse.move(2, height / 2);
+      const before = await page.screenshot();
+      await page.keyboard.press('ControlOrMeta+a');
+      expect(await selected(page)).toBe('');
+      // The picture can turn blue without any words.
+      expect(await difference(page, [before, await page.screenshot()])).toBeLessThanOrEqual(2);
+      await page.getByText('About this room').click();
+    }
+  });
+
+  test('can still select the words in the window', async ({ page }) => {
+    await page.goto('/lab/#qui7');
+    const words = opened(page).locator('p:visible');
+    await words.click({ clickCount: 3, position: { x: 12, y: 10 } });
+    expect((await selected(page)).trim()).toBe((await words.innerText()).trim());
+  });
+
+  test.describe('with JavaScript off', () => {
+    test.use({ javaScriptEnabled: false });
+    test('can still select the words in the list', async ({ page }) => {
+      await page.goto('/lab/');
+      const words = page.locator('#qui7 .about p');
+      await words.click({ clickCount: 3, position: { x: 12, y: 10 } });
+      expect((await selected(page)).trim()).toBe((await words.innerText()).trim());
+    });
+  });
+
+  test('and the keyboard still reach what the opening has', async ({ page, hasTouch }) => {
+    await page.goto('/lab/');
+    const about = page.getByText('About this room');
+    const rest = page.getByText('The computer lab at my school');
+    await about.focus();
+    await page.keyboard.press('Enter');
+    await expect(rest).toBeVisible();
+    await (hasTouch ? about.tap() : about.click());
+    await expect(rest).toBeHidden();
+    const link = page.locator('.intro .first a');
+    const href = (await link.getAttribute('href'))!;
+    for (const follow of [() => (hasTouch ? link.tap() : link.click()), () => link.press('Enter')]) {
+      await follow();
+      await expect(page).toHaveURL(href);
+      await page.goBack();
+    }
+  });
+
+  test('opens a project when it moves a little during a click', async ({ page }) => {
+    await page.goto('/lab/');
+    for (const { id } of projects) {
+      for (const part of [monitor(page, id), label(page, id)]) {
+        const [x, y] = await middle(part);
+        await drag(page, [x, y], [x + 8, y + 5]);
+        await expect(page).toHaveURL(`/lab/#${id}`);
+        await expect(opened(page)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(opened(page)).toBeHidden();
+        await expect(page).toHaveURL('/lab/');
+      }
+    }
+  });
 });
 
 /** The window that a project opens in. */
@@ -152,6 +666,46 @@ test.describe('the window, with reduced motion', () => {
       await expect(button(page, 'Back')).toBeFocused();
       await ways[at % ways.length]();
       await expectClosed(page, project.id);
+    }
+  });
+
+  test('opens from each label and each monitor, by mouse or touch', async ({ page, hasTouch }) => {
+    await page.goto('/lab/');
+    for (const [width, height] of [[390, 844], [844, 390], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      for (const project of projects) {
+        for (const link of [label(page, project.id), monitor(page, project.id)]) {
+          // At its middle, whatever is there.
+          const box = (await link.boundingBox())!;
+          const middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
+          await (hasTouch ? page.touchscreen.tap(...middle) : page.mouse.click(...middle));
+          await expectOpen(page, project);
+          await button(page, 'Close').click();
+          await expectClosed(page, project.id);
+        }
+      }
+    }
+  });
+
+  test('a monitor is easy to hit with a finger', async ({ page }) => {
+    await page.goto('/lab/');
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      for (const { id } of projects) {
+        const box = (await monitor(page, id).boundingBox())!;
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        // Just inside a square of 44 pixels around its middle.
+        const hit = await page.evaluate(
+          ([x, y]) =>
+            [[x - 21, y], [x + 21, y], [x, y - 21], [x, y + 21]].map(
+              ([x, y]) => document.elementFromPoint(x, y)?.closest('li')?.id,
+            ),
+          [x, y],
+        );
+        expect(hit, `${width}x${height}`).toEqual([id, id, id, id]);
+      }
     }
   });
 
@@ -241,6 +795,69 @@ test.describe('the window, with reduced motion', () => {
     }
   });
 
+  test('is clear of the camera, the bottom bar and the rounded corners of a phone, and so is the page', async ({
+    page,
+    context,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const phone = await context.newCDPSession(page);
+    const none = { top: 0, right: 0, bottom: 0, left: 0 };
+    for (const [width, height, insets] of [
+      [448, 875, { ...none, bottom: 24 }],
+      // The browser's own bar is gone, so the page is behind the camera too.
+      [448, 875, { ...none, top: 48, bottom: 24 }],
+      [390, 844, none],
+      [875, 448, { ...none, left: 48, bottom: 24 }],
+      [875, 448, { ...none, right: 48, bottom: 24 }],
+      [600, 448, { ...none, left: 48, bottom: 24 }],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await phone.send('Emulation.setSafeAreaInsetsOverride', { insets });
+      for (const [address, parts, least] of [
+        ['/lab/', 'header a, h1, .experimental, summary, .label, footer a', 18],
+        ['/lab/#qui7', '.window :is(.name, button, select, .page, .bar > *)', 9],
+      ] as const) {
+        await page.goto('/projects/');
+        await page.goto(address);
+        const { checked, covered } = await page.locator('body').evaluate(
+          (body, { parts, insets, width, height }) => {
+            // How round the corners are, in pixels. The browser's own bar is above the top ones.
+            const ROUND = 50;
+            const isCovered = (x: number, y: number) => {
+              if (x < insets.left || x > width - insets.right || y < insets.top || y > height - insets.bottom) return true;
+              const across = ROUND - Math.min(x, width - x);
+              const down = ROUND - (insets.top ? Math.min(y, height - y) : height - y);
+              return across > 0 && down > 0 && Math.hypot(across, down) > ROUND;
+            };
+            const shown = [...body.querySelectorAll<HTMLElement>(parts)].filter((part) => part.checkVisibility());
+            const covered = shown.filter((part) => {
+              // Of a link, the words that show.
+              const range = document.createRange();
+              const words = [...part.childNodes].find((node) => node.nodeName === '#text' && node.textContent!.trim());
+              range.selectNodeContents(words ?? part);
+              const { left, right, top, bottom } = (part.matches('a') ? range : part).getBoundingClientRect();
+              return [left, right].some((x) => [top, bottom].some((y) => isCovered(x, y)));
+            });
+            return { checked: shown.length, covered: covered.map((part) => part.className || part.textContent!.trim()) };
+          },
+          { parts, insets, width, height },
+        );
+        const at = `${address} at ${width}x${height}, with ${JSON.stringify(insets)}`;
+        expect(checked, at).toBeGreaterThanOrEqual(least);
+        expect(covered, at).toEqual([]);
+      }
+      // It takes what's left, and nothing of it has to be scrolled to.
+      const [across, down, hidden] = await opened(page).evaluate((dialog) => {
+        const { width, height } = dialog.getBoundingClientRect();
+        return [width, height, dialog.scrollHeight - dialog.clientHeight];
+      });
+      expect(hidden).toBeLessThanOrEqual(0);
+      const whole = width <= 640;
+      expect(across).toBeCloseTo(whole ? width : width - 48 - 24, 0);
+      expect(down).toBeCloseTo(whole ? height : height - 48, 0);
+    }
+  });
+
   test("isn't on paper, where the list is", async ({ page }) => {
     await page.goto('/lab/#cluesday');
     await expect(opened(page)).toBeVisible();
@@ -254,10 +871,12 @@ test('a link still opens in its own tab with the Ctrl key', async ({ page, conte
   test.skip(isMobile, 'A phone has no Ctrl key');
   await context.route('https://**', (route) => route.fulfill({ body: 'A demo' }));
   await page.goto('/lab/');
-  const tab = context.waitForEvent('page');
-  await toTry(page, 'vanshavali').click({ modifiers: ['ControlOrMeta'] });
-  await expect(await tab).toHaveURL('https://vanshavali.aakarsh.app/mock');
-  await expect(opened(page)).toBeHidden();
+  for (const link of [label(page, 'vanshavali'), monitor(page, 'vanshavali')]) {
+    const tab = context.waitForEvent('page');
+    await link.click({ modifiers: ['ControlOrMeta'] });
+    await expect(await tab).toHaveURL('https://vanshavali.aakarsh.app/mock');
+    await expect(opened(page)).toBeHidden();
+  }
 });
 
 test.describe('the window, as it loads', () => {
@@ -492,6 +1111,13 @@ test.describe('the room', () => {
       { sources: pictures.map((picture) => picture.toString('base64')), width, height },
     );
 
+  /** Leaves only the room, because the words over it are the same in every picture. */
+  const bare = (page: Page) =>
+    page.addStyleTag({
+      content: `body > :is(header, footer), .lab :is(.intro, .screens) { visibility: hidden }
+        .lab::before, .lab::after { display: none !important }`,
+    });
+
   test('fades in over the picture, and shows the same place', async ({ page }) => {
     const problems: string[] = [];
     page.on('console', (message) => {
@@ -502,6 +1128,7 @@ test.describe('the room', () => {
     const asked = scripts(page);
     await graphics(page);
     await enter(page);
+    await bare(page);
     await room(page).evaluate((img: HTMLImageElement) => img.decode());
     const clip = (await view(page).boundingBox())!;
     const before = await page.screenshot({ clip });
@@ -521,33 +1148,28 @@ test.describe('the room', () => {
     expect(problems).toEqual([]);
   });
 
-  test('stands where the tall picture was taken once that one is showing', async ({ page }) => {
-    await page.route('**/room-tall.jpg', (route) => route.fulfill({ path: 'src/assets/lab/room-tall.jpg' }));
+  test('stands where the picture was taken that a turned phone shows, and back again', async ({ page }) => {
     await graphics(page);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 844, height: 390 });
     await enter(page);
-    await page.addStyleTag({ content: 'body > header { display: none } .lab .room { height: 100vh !important }' });
-    // It starts at the wide one, and follows when the picture changes.
+    await bare(page);
     await settled(page, 'on');
-    const clip = (await view(page).boundingBox())!;
-    const wide = await page.screenshot({ clip });
-    await room(page).evaluate(async (img: HTMLImageElement) => {
-      img.removeAttribute('srcset');
-      img.src = '/room-tall.jpg';
-      await img.decode();
-    });
-    await canvas(page).evaluate((canvas) => (canvas.style.visibility = 'hidden'));
-    const tall = await page.screenshot({ clip });
-    await canvas(page).evaluate((canvas) => (canvas.style.visibility = ''));
-    await page.clock.runFor(200);
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      await room(page).evaluate((img: HTMLImageElement) => img.decode());
+      await canvas(page).evaluate((canvas) => (canvas.style.visibility = 'hidden'));
+      const still = await page.screenshot();
+      await canvas(page).evaluate((canvas) => (canvas.style.visibility = ''));
+      await page.clock.runFor(200);
 
-    const { apart, colours } = await compare(page, [tall, await page.screenshot({ clip })], [24, 52]);
-    expect(colours).toBeGreaterThan(300);
-    expect(apart).toBeGreaterThan(0);
-    // A camera 30 cm further left or right gives about 5.
-    expect(apart).toBeLessThan(3);
-    // From the wide place it would look like this.
-    expect((await compare(page, [tall, wide], [24, 52])).apart).toBeGreaterThan(10);
+      const small: [number, number] = width < height ? [24, 52] : [52, 24];
+      const { apart, colours } = await compare(page, [still, await page.screenshot()], small);
+      expect(colours).toBeGreaterThan(300);
+      expect(apart).toBeGreaterThan(0);
+      // A camera 30 cm further left or right gives over 4.
+      expect(apart, `${width}x${height}`).toBeLessThan(3.5);
+    }
   });
 
   test('is drawn smaller when it is slow, and gives way to the picture when that is not enough', async ({ page }) => {

@@ -449,8 +449,8 @@ const lab = defineCollection({
       title: text,
       label: text,
       description: sourced,
-      picture: z.strictObject({ src: image(), alt: text, source: text }),
-      opening: told,
+      picture: z.strictObject({ src: image(), tall: image(), alt: text, source: text }),
+      opening: z.strictObject({ first: linkedText, about: text, rest: linkedText, source: text }),
       // The second link of each project, which goes to its own page.
       read: withPlaces('name'),
       // One for each screen, in order.

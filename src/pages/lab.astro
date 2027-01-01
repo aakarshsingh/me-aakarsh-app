@@ -1,12 +1,16 @@
 ---
-// A room with a screen for each of five projects. Everything here works without a script:
-// a still picture of the room, and a list where each project has a link to try it and one
-// to read about it. With one, src/lab/window.ts opens the first link in a browser window
-// from 1998 instead, and src/lab/start.ts fades the room in over its picture.
+// A room with a screen for each of five projects. It fills the window, with the site's links
+// and the words over it. Everything here works without a script: a still picture of the
+// room, a label and a monitor for each project that link to where it can be tried, and a
+// list below the room with a few words about each. With one, src/lab/window.ts opens the
+// label's link in a browser window from 1998 instead, which has the words of the list, and
+// src/lab/start.ts fades the room in over its picture.
 import { getImage, Image } from 'astro:assets';
 import { getEntry } from 'astro:content';
 import Drawing from '../components/Drawing.astro';
+import Icon from '../components/Icon.astro';
 import SiteLink from '../components/SiteLink.astro';
+import { monitors, PLACES } from '../lab/camera';
 import Base from '../layouts/Base.astro';
 import '../styles/lab.css';
 
@@ -17,8 +21,25 @@ const { title, label, description, picture, opening } = lab;
 const printed = (href: string) =>
   href.startsWith('/') ? Astro.site!.host + href : href.replace('https://', '');
 
+const tall = await getImage({ src: picture.tall, widths: [540, 810, 1080] });
+/** How wide a picture is when it fills the window, which can be wider than the window. */
+const filling = (shape: number) => `max(100vw, ${Math.ceil(shape * 100)}vh)`;
+
+// Where the camera puts things in each picture, for lab.css.
+const percent = (part: number) => `${(part * 100).toFixed(2)}%`;
+const places = Object.entries(PLACES).map(([name, place]) => {
+  const [x, y] = place.position.map(percent);
+  return {
+    style: `--${name}-shape: ${place.shape.toFixed(4)}; --${name}-x: ${x}; --${name}-y: ${y}`,
+    monitors: monitors(place).map(({ x, y, width, height }) => {
+      const edges = [y, 1 - x - width, 1 - y - height, x].map(percent).join(' ');
+      return `--${name}: ${edges}; --${name}-middle: ${percent(x + width / 2)}; --${name}-above: ${percent(1 - y)}`;
+    }),
+  };
+});
+
 const projects = await Promise.all(
-  lab.projects.map(async ({ project, text, try: { label, href } }) => {
+  lab.projects.map(async ({ project, text, try: { label, href } }, at) => {
     const { id, data } = (await getEntry(project))!;
     const links = [
       { label, href },
@@ -31,6 +52,9 @@ const projects = await Promise.all(
       name: data.name,
       text,
       links,
+      href,
+      isElsewhere: !href.startsWith('/'),
+      place: [`--at: ${at}`, ...places.map(({ monitors }) => monitors[at])].join('; '),
       address: printed(href),
       picture: own,
       crop: crop && (await getImage({ src: crop, widths: [560, crop.width] })),
@@ -49,48 +73,93 @@ const status = {
 ---
 
 <Base title={title} description={description.text} wide>
-  <div class="lab">
+  <Fragment slot="head">
+    {/* Lets the room reach the edges beside a phone's camera. It comes after the one that
+        every page has, so a browser uses this one. */}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* There's no window without a script, so the list shows. */}
+    <noscript><style is:inline>:root { --without-script: block; }</style></noscript>
+  </Fragment>
+  <div class="lab" style={places.map(({ style }) => style).join('; ')}>
     <div class="view">
-      {/* On a phone its sides are cut off, so it's asked for wider than the screen. */}
-      <Image
-        class="room"
-        src={picture.src}
-        alt={picture.alt}
-        widths={[640, 960, 1280, 1920]}
-        sizes="(max-width: 40em) 150vw, 100vw"
-        loading="eager"
-        fetchpriority="high"
-      />
+      <picture>
+        {/* The same shapes as in camera.ts and lab.css. Only for a screen, because a sheet of
+            paper is tall too, and another picture would come too late to be printed. */}
+        <source
+          media="screen and (max-aspect-ratio: 5/4)"
+          srcset={tall.srcSet.attribute}
+          sizes={filling(PLACES.tall.shape)}
+          width={tall.attributes.width}
+          height={tall.attributes.height}
+        />
+        <Image
+          class="room"
+          src={picture.src}
+          alt={picture.alt}
+          widths={[640, 960, 1280, 1920]}
+          sizes={filling(PLACES.wide.shape)}
+          loading="eager"
+          fetchpriority="high"
+          draggable="false"
+        />
+      </picture>
       {/* The same room in 3D, which the picture already describes. */}
       <canvas class="on-screen" aria-hidden="true"></canvas>
     </div>
-    <div class="inner">
-      <div class="experimental">{label}</div>
-      <h1>{title}</h1>
-      <div class="opening">
-        {opening.paragraphs.map((text) => <p><SiteLink text={text} /></p>)}
+    <div class="intro">
+      <div class="heading">
+        <div class="experimental">{label}</div>
+        <h1>{title}</h1>
       </div>
-      {/* Each one has its own address, such as /lab/#vanshavali. */}
-      <ul class="screens" role="list">
-        {
-          projects.map(({ id, name, text, links }) => (
-            <li id={id}>
-              <h2>{name}</h2>
-              <p>
-                <SiteLink text={text} />
-              </p>
-              <div class="links">
-                {links.map(({ label, href }) => (
-                  <div data-address={printed(href)}>
-                    <SiteLink text={`[${label}](${href})`} />
-                  </div>
-                ))}
+      <p class="first"><SiteLink text={opening.first} /></p>
+      <details>
+        <summary>{opening.about}</summary>
+        {/* Only where there's no height for it above. */}
+        <p class="first-again on-screen"><SiteLink text={opening.first} /></p>
+        <p><SiteLink text={opening.rest} /></p>
+      </details>
+    </div>
+    {/* Each one has its own address, such as /lab/#vanshavali. */}
+    <ul class="screens" role="list">
+      {
+        projects.map(({ id, name, text, links, href, isElsewhere, place }) => {
+          const link = {
+            href,
+            target: isElsewhere ? '_blank' : undefined,
+            rel: isElsewhere ? 'noopener' : undefined,
+            draggable: 'false' as const,
+          };
+          return (
+            <li id={id} style={place}>
+              <div class="links labels on-screen">
+                <a class="label" {...link}>
+                  {name}
+                  <Icon href={href} />
+                  {isElsewhere && <span class="new-tab">{' opens in a new tab'}</span>}
+                </a>
+              </div>
+              {/* The same link again, for a mouse or a finger. */}
+              <div class="monitors on-screen">
+                <a class="monitor" {...link} tabindex="-1" aria-hidden="true" />
+              </div>
+              <div class="about">
+                <h2>{name}</h2>
+                <p>
+                  <SiteLink text={text} />
+                </p>
+                <div class="links">
+                  {links.map(({ label, href }) => (
+                    <div data-address={printed(href)}>
+                      <SiteLink text={`[${label}](${href})`} />
+                    </div>
+                  ))}
+                </div>
               </div>
             </li>
-          ))
-        }
-      </ul>
-    </div>
+          );
+        })
+      }
+    </ul>
     {/* Closed until the script opens it, with the same words and links as the list. */}
     <dialog class="window on-screen" aria-labelledby="window-name">
       <div class="title">
@@ -160,14 +229,21 @@ const status = {
   import '../lab/window';
   import { start } from '../lab/start';
 
+  // A monitor opens what its label does.
+  for (const monitor of document.querySelectorAll<HTMLAnchorElement>('.lab .monitor')) {
+    const label = monitor.closest('li')!.querySelector<HTMLAnchorElement>('.label')!;
+    monitor.addEventListener('click', (event) => {
+      // With one of these keys, the visitor asks for a new tab or a download.
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      label.click();
+    });
+  }
+
   start();
 </script>
 
 <style>
-  .view {
-    position: relative;
-  }
-
   /* Over the picture, and only seen once start.ts says that the room is on. */
   .view canvas {
     position: absolute;

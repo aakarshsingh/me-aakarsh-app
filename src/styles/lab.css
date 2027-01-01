@@ -1,83 +1,530 @@
 /* Only for /lab/. */
 
-/* A strip across the whole page. It's lower on a phone, so that all five screens fit in it. */
-.lab .room {
-  display: block;
-  width: 100%;
-  height: min(46vh, 72vw, 34rem);
-  object-fit: cover;
-  object-position: 50% 62%;
-}
-
-.lab > .inner {
-  padding-top: 1.5rem;
-}
-
-.lab .experimental {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-  padding: 0 0.625rem;
-  border: 1px dashed;
-}
-
-.lab .screens {
-  display: grid;
-  gap: 2rem 1.75rem;
-  margin: 2rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lab .screens li {
-  padding-top: 0.875rem;
-  border-top: 1px solid var(--line);
-  scroll-margin-top: 1rem;
-}
-
-/* The one that the address is for. */
-.lab .screens li:target {
-  border-top-color: var(--ink);
-}
-
+/* Without a script, a list of the projects comes below the room. */
 .lab h2 {
   margin-bottom: 0.5rem;
   font-size: 1.375rem;
 }
 
-.lab .screens p {
+.lab .about p {
   margin-bottom: 0.5rem;
 }
 
-.lab .links a {
+.lab .about .links a {
   display: inline-block;
   min-height: 2.75rem;
   padding: 0.5rem 0;
 }
 
-/* With the script, this link opens a window here and not another site. */
-.lab .links a[aria-haspopup] .icon {
-  visibility: hidden;
-}
-
 @media screen {
-  @container (min-width: 38em) {
-    .lab .screens {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  :root {
+    --brown: #2a1c0e;
+    background: var(--brown);
+    /* The rules below compare its width with the text size, which a visitor can change. */
+    container-type: inline-size;
+  }
+
+  /* The links at the top, the opening, the labels and the links at the bottom lie over the
+     room, one under the other. When larger text makes them taller, the room grows with
+     them. The last row is the list below the room. */
+  body {
+    --rows: 5;
+    /* As wide as the gaps at the sides, and clear of a phone's camera. */
+    --side: clamp(1rem, 4vw, 3.5rem);
+    --left: max(var(--side), env(safe-area-inset-left));
+    --right: max(var(--side), env(safe-area-inset-right));
+
+    display: grid;
+    grid-template: auto 1fr calc(var(--rows) * 3.125rem) auto auto / 100%;
+    padding: 0;
+    background: none;
+    container-type: inline-size;
+  }
+
+  main,
+  .lab {
+    display: grid;
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-rows: subgrid;
+    /* Otherwise it couldn't share the rows. */
+    container-type: normal;
+  }
+
+  /* Light words on the dark brown. The window keeps the site's own colours. */
+  body > header,
+  body > footer,
+  .lab :is(.intro, .screens) {
+    --ink: #fff8ea;
+    --quiet: #fff8ea;
+    --line: #fff8ea80;
+    --link: #fff8ea;
+    --visited: #fff8ea;
+    --heading: #fff8ea;
+
+    color: var(--ink);
+  }
+
+  /* The room and everything over it is there to look at and click, so nothing of it can be
+     selected or picked up. The words in the window and in the list below the room can. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .lab :is(.about, .window) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  body > :is(header, footer) a,
+  .lab .intro a {
+    -webkit-user-drag: none;
+  }
+
+  body > .skip {
+    z-index: 2;
+  }
+
+  :root body.wide > :is(header, footer) {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1;
+    border: 0;
+  }
+
+  /* Clear of a phone's camera, and of the bar at its bottom. */
+  :root body.wide > header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  :root body.wide > footer.inner {
+    grid-row: 4;
+    margin: 0;
+    padding-block: 0 env(safe-area-inset-bottom);
+  }
+
+  body.wide :is(header > .inner, footer.inner) {
+    max-width: none;
+    padding-inline: var(--left) var(--right);
+  }
+
+  :root body.wide > footer ul {
+    padding: 0;
+    border: 0;
+    font-size: 1rem;
+  }
+
+  body > footer a:not(:hover) {
+    text-decoration: none;
+  }
+
+  body > footer li:last-child {
+    margin-left: auto;
+  }
+
+  .lab {
+    --shape: var(--wide-shape);
+    --x: var(--wide-x);
+    --y: var(--wide-y);
+
+    position: relative;
+    grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  /* The room is darker behind the words, and its light still comes through. These two are
+     behind the links at the top and the bottom. */
+  .lab::before,
+  .lab::after {
+    content: '';
+    grid-area: 1 / 1 / 2 / -1;
+    margin-bottom: -5rem;
+    background: linear-gradient(#2a1c0eb3, #2a1c0e73 45%, #2a1c0e26 78%, transparent);
+  }
+
+  .lab::after {
+    grid-row: 4 / 5;
+    margin: -4rem 0 0;
+    background: linear-gradient(to top, #2a1c0ecc, #2a1c0e99 36%, #2a1c0e33 72%, transparent);
+  }
+
+  body > header,
+  body > footer,
+  .lab .intro {
+    text-shadow: 0 0 0.25rem #2a1c0e99, 0 0 0.75rem #2a1c0e80;
+  }
+
+  .lab .view {
+    position: relative;
+    z-index: -1;
+    grid-area: 1 / 1 / 5 / -1;
+    min-height: 100dvh;
+  }
+
+  .lab .room {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--x) var(--y);
+  }
+
+  .lab .intro {
+    position: relative;
+    grid-area: 2 / 2;
+    align-self: start;
+    max-width: 30rem;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+
+  .lab .intro::before {
+    content: '';
+    position: absolute;
+    inset: -2rem -18rem -2rem -6rem;
+    z-index: -1;
+    background: linear-gradient(to right, #2a1c0e99 55%, transparent);
+    filter: blur(2.5rem);
+    pointer-events: none;
+  }
+
+  .lab .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.875rem;
+  }
+
+  .lab h1 {
+    margin: 0;
+    font-size: 2rem;
+  }
+
+  .lab .experimental {
+    order: 1;
+    padding: 0 0.5rem;
+    border: 1px dashed;
+    font-size: 0.9375rem;
+  }
+
+  .lab .intro p {
+    margin: 0.25rem 0 0;
+  }
+
+  .lab .intro .first-again {
+    display: none;
+  }
+
+  .lab summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .lab summary:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .lab details {
+    margin-top: 0.25rem;
+  }
+
+  /* It can open over the labels and the monitors. */
+  .lab details[open] {
+    position: relative;
+    z-index: 2;
+    margin-inline: -0.75rem;
+    padding: 0 0.75rem 0.75rem;
+    border-radius: 0.25rem;
+    background: #2a1c0ef2;
+  }
+
+  /* A label in its place in the list, which lies over the floor. */
+  .lab .labels {
+    position: absolute;
+    z-index: 1;
+    grid-area: 3 / 2 / 4 / 3;
+    top: calc(var(--at) * 3.125rem);
+    left: 0;
+    width: 100%;
+  }
+
+  .lab .label {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid #ffe2ae80;
+    border-radius: 0.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.15;
+    text-decoration: none;
+    background: #2a1c0ee6;
+  }
+
+  .lab .label .icon {
+    display: var(--without-script, none);
+    flex: none;
+    margin-left: 0.375em;
+  }
+
+  /* As large as the whole picture, which can be larger than the screen, and in the same
+     place. So a part of it is where that part of the picture is. */
+  .lab .monitors {
+    position: absolute;
+    grid-area: 1 / 1 / 5 / -1;
+    top: var(--y);
+    left: var(--x);
+    height: max(100%, 100cqi / var(--shape));
+    aspect-ratio: var(--shape);
+    translate: calc(-1 * var(--x)) calc(-1 * var(--y));
+    pointer-events: none;
+  }
+
+  .lab .monitor {
+    position: absolute;
+    inset: var(--wide);
+    outline: 0;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Large enough for a finger. */
+  .lab .monitor::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, (100% - 44px) / 2);
+  }
+
+  /* Also when it's the monitor that's pointed at, which has nothing drawn around it. */
+  .lab li:hover .label,
+  .lab .label:focus-visible {
+    color: var(--brown);
+    background: #fff3d6;
+  }
+
+  .lab .screens {
+    display: grid;
+    grid-area: 5 / 2;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0 1.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lab .about {
+    display: var(--without-script, none);
+    margin-block: 2rem;
+  }
+
+  .lab .screens li {
+    scroll-margin-top: 1rem;
+  }
+
+  /* The one that the address is for. */
+  .lab .screens li:target h2 {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  /* On a screen that's taller than it's wide, or nearly. */
+  @media (max-aspect-ratio: 5/4) {
+    .lab {
+      --shape: var(--tall-shape);
+      --x: var(--tall-x);
+      --y: var(--tall-y);
+    }
+
+    .lab .monitor {
+      inset: var(--tall);
     }
   }
 
-  /* Side by side like the screens, with their links level. */
-  @container (min-width: 60em) {
-    .lab .screens {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      grid-template-rows: auto auto auto;
-      row-gap: 0;
+  @container (width < 35rem) {
+    body {
+      --side: 0.875rem;
     }
 
-    .lab .screens li {
-      display: grid;
-      grid-row: span 3;
-      grid-template-rows: subgrid;
+    /* On the same line as the tile where there's room. */
+    body.wide > header > .inner {
+      column-gap: 0.75rem;
+    }
+
+    :root body.wide > header ul {
+      flex: 1 0 auto;
+      max-width: 100%;
+      gap: 0 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    /* A phone's screen can be rounded where it says that nothing is in the way. */
+    :root body.wide > footer.inner {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    :root body.wide > footer ul {
+      justify-content: space-between;
+      gap: 0 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    body > footer .icon {
+      display: none;
+    }
+  }
+
+  @container (width < 22rem) {
+    :root body.wide > header ul {
+      font-size: 0.8125rem;
+    }
+
+    .lab h1 {
+      font-size: 1.625rem;
+    }
+
+    .lab .label {
+      padding-inline: 0.5rem;
+      font-size: 1rem;
+    }
+  }
+
+  /* On a small phone the labels are in two columns, so that the monitors stay in view. */
+  @media (max-height: 46em) {
+    @container (width < 35rem) {
+      .lab .intro::before {
+        inset: -2rem -5rem -1.5rem;
+        background: #2a1c0eb3;
+        filter: blur(2rem);
+      }
+    }
+
+    @container (20rem <= width < 35rem) {
+      body {
+        --rows: 3;
+      }
+
+      .lab .labels {
+        top: calc(var(--at) / 2 * 3.125rem);
+        width: calc(50% - 0.1875rem);
+      }
+
+      .lab li:nth-child(even) .labels {
+        top: calc((var(--at) - 1) / 2 * 3.125rem);
+        left: calc(50% + 0.1875rem);
+      }
+    }
+  }
+
+  /* The labels side by side over the floor, in the same order as the monitors. */
+  @container (width >= 35rem) {
+    body {
+      --rows: 1;
+    }
+
+    .lab .labels {
+      top: 0;
+      left: calc(var(--at) * 20%);
+      width: 20%;
+      padding-inline: 0.1875rem;
+    }
+
+    .lab .label {
+      justify-content: center;
+      padding: 0 0.25rem;
+      text-align: center;
+    }
+  }
+
+  /* There's little height on a phone on its side, and on the smallest one upright. */
+  @media (max-height: 30em), (max-width: 35em) and (max-height: 37em) {
+    .lab .first {
+      display: none;
+    }
+
+    .lab .intro .first-again {
+      display: block;
+    }
+  }
+
+  /* The windows are behind the opening here. */
+  @media (max-height: 30em) {
+    .lab .intro::before {
+      inset: -2rem -18rem -1rem -6rem;
+      background: linear-gradient(to right, #2a1c0ecc 35%, transparent);
+      filter: blur(1.5rem);
+    }
+  }
+
+  @media (min-height: 50em) {
+    @container (width < 64rem) or (width >= 110rem) {
+      .lab .intro {
+        margin-top: 0.75rem;
+      }
+
+      .lab .heading {
+        flex-direction: column;
+        align-items: start;
+      }
+
+      .lab .experimental {
+        order: 0;
+      }
+    }
+  }
+
+  /* On a wide screen, each label is just above its monitor. */
+  @media (min-height: 36em) and (min-aspect-ratio: 126/100) and (max-aspect-ratio: 16/9),
+    (min-height: 36em) and (min-width: 80em) and (min-aspect-ratio: 16/9) {
+    @container (width >= 64rem) {
+      body {
+        --rows: 0;
+      }
+
+      .lab .intro {
+        justify-self: end;
+        width: 27rem;
+        margin-top: clamp(0rem, (100dvh - 38rem) / 4, 1.25rem);
+      }
+
+      .lab .intro::before {
+        inset: -2rem -12rem -3.5rem -16rem;
+        background: linear-gradient(to left, #2a1c0eb3 60%, transparent);
+        filter: blur(3rem);
+      }
+
+      .lab .labels {
+        grid-area: 1 / 1 / 5 / -1;
+        top: var(--y);
+        left: var(--x);
+        width: auto;
+        height: max(100%, 100cqi / var(--shape));
+        aspect-ratio: var(--shape);
+        padding: 0;
+        translate: calc(-1 * var(--x)) calc(-1 * var(--y));
+        pointer-events: none;
+      }
+
+      .lab .label {
+        position: absolute;
+        bottom: calc(var(--wide-above) + 0.5rem);
+        left: var(--wide-middle);
+        padding: 0 0.6875rem;
+        white-space: nowrap;
+        translate: -50%;
+        pointer-events: auto;
+      }
+    }
+
+    /* The last two monitors are close together here, so the last label is further right. */
+    @container (64rem <= width < 80rem) {
+      .lab li:last-child .label {
+        translate: -2rem;
+      }
     }
   }
 
@@ -95,9 +542,16 @@
     --raised: var(--light) var(--dark) var(--dark) var(--light);
     --sunken: var(--shade) var(--light) var(--light) var(--shade);
 
-    width: min(62rem, 100vw - 3rem);
+    /* The gaps around it, which are larger beside a phone's camera and its bottom bar. */
+    --over: max(1.5rem, env(safe-area-inset-top));
+    --after: max(1.5rem, env(safe-area-inset-right));
+    --under: max(1.5rem, env(safe-area-inset-bottom));
+    --before: max(1.5rem, env(safe-area-inset-left));
+
+    inset: var(--over) var(--after) var(--under) var(--before);
+    width: min(62rem, 100vw - var(--before) - var(--after));
     max-width: none;
-    height: min(46rem, 100dvh - 3rem);
+    height: min(46rem, 100dvh - var(--over) - var(--under));
     max-height: none;
     padding: 2px;
     border: 2px solid;
@@ -262,11 +716,20 @@
     background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px) 3px 50% / calc((100% - 6px) * var(--done, 0)) 12px no-repeat;
   }
 
-  /* The whole screen on a phone, with buttons for a finger. */
+  /* The whole screen on a phone, with buttons for a finger. Only its grey goes under the
+     camera, the bottom bar and the rounded corners, which a phone doesn't tell about. */
   @media (max-width: 40em) {
     .lab .window {
+      inset: 0;
       width: 100vw;
       height: 100dvh;
+      padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+        max(1rem, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+      border: 0;
+    }
+
+    .lab .window .bar {
+      padding-inline: 0.75rem;
     }
 
     .lab .window :is(button, select) {
@@ -289,27 +752,43 @@
 }
 
 @media print {
-  .lab .on-screen {
+  .lab .on-screen,
+  .lab summary {
     display: none;
   }
 
   .lab .room {
+    display: block;
+    width: 100%;
     height: 32mm;
+    /* The five screens are in the middle of both pictures. */
+    object-fit: cover;
   }
 
-  .lab > .inner {
+  .lab .intro {
     padding-top: 1rem;
+  }
+
+  .lab .experimental {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    padding: 0 0.625rem;
+    border: 1px dashed;
   }
 
   /* In two columns and with a low picture, so that it's one sheet on A4 and on Letter. */
   .lab .screens {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem 2rem;
-    margin-top: 1.25rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
   }
 
   .lab .screens li {
     padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
   }
 
   .lab .screens li:last-child {
@@ -317,7 +796,7 @@
   }
 
   /* Paper can't be clicked. */
-  .lab .links a {
+  .lab .about .links a {
     min-height: 0;
     padding: 0;
   }

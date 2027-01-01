@@ -75,7 +75,9 @@ uniform mat4 camera;
 uniform float time, rounded;
 // The seat of a chair in the front row, and how far it has sunk into the floor.
 uniform vec2 chair;
-out vec3 at, facing, own;
+// Measured where a triangle covers the pixel. In the middle of a pixel that a thin one only
+// touches, these were far outside the room, and so bright that the glow made a black square.
+centroid out vec3 at, facing, own;
 flat out vec3 what;
 
 void main() {
@@ -104,7 +106,7 @@ void main() {}`;
 export const room = `${HEAD}
 ${materials}
 const float SEAT_WIDTH = ${SEAT.toFixed(2)}, ROW_DEPTH = ${ROW.toFixed(2)};
-in vec3 at, facing, own;
+centroid in vec3 at, facing, own;
 flat in vec3 what;
 uniform vec3 eye;
 uniform float mirrored;
@@ -216,7 +218,11 @@ void main() {
     }
     c = mix(c, back, shine);
   }
-  colour = vec4(mix(HAZE, c, clear), min(far, 60.));
+  // One number that isn't finite would spread to a whole square in the smaller copies that
+  // photo blurs with. Nothing in the room is brighter than 5.
+  c = mix(HAZE, c, clear);
+  if (any(isnan(c)) || any(isinf(c))) c = HAZE;
+  colour = vec4(clamp(c, 0., 64.), clamp(far, 0., 60.));
 }`;
 
 /** One triangle over the whole picture, for the two below. */
