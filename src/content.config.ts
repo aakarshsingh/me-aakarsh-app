@@ -3,6 +3,7 @@ import { defineCollection, reference } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { plans, type PlanName } from './blueprint/plans.ts';
+import { ROUNDS } from './lab/cluesday.ts';
 import { linkedText, periodSchema, splitLinks } from './lib/changelog.ts';
 
 const text = z.string().trim().min(1);
@@ -441,6 +442,49 @@ const blueprint = defineCollection({
   }),
 });
 
+// Cluesday's demo, which is a page here.
+const cluesday = z.strictObject({
+  title: text,
+  description: sourced,
+  bar: z.strictObject({ note: text, reset: text }),
+  why: sourced,
+  withoutScript: text,
+  quizmaster: z.strictObject({
+    heading: text,
+    rounds: text,
+    round: withPlaces('round'),
+    done: text,
+    table: withPlaces('table'),
+    points: withPlaces('round'),
+    publish: withPlaces('round'),
+    published: withPlaces('round'),
+    update: withPlaces('round'),
+    invalid: text,
+  }),
+  scoreboard: z.strictObject({ heading: text, place: text, team: text, total: text }),
+  said: z.strictObject({
+    shown: withPlaces('round'),
+    changed: text,
+    first: withPlaces('team', 'total'),
+    reset: withPlaces('round'),
+  }),
+  teams: z
+    .array(z.strictObject({ table: z.int().min(1), name: text, points: z.array(z.number().multipleOf(0.25)) }))
+    .min(2)
+    .refine((teams) => new Set(teams.map(({ table }) => table)).size === teams.length, {
+      error: 'Two teams are at the same table',
+    })
+    // At least one round is done, and one is left to play.
+    .refine(
+      (teams) =>
+        teams.every(({ points }) => points.length === teams[0].points.length) &&
+        teams[0].points.length > 0 &&
+        teams[0].points.length < ROUNDS,
+      { error: 'Each team needs points for the same rounds, and a round has to be left' },
+    ),
+  source: text,
+});
+
 // The room on /lab/, and the link to it on the home page.
 const lab = defineCollection({
   loader: file('src/content/lab.yaml'),
@@ -466,6 +510,7 @@ const lab = defineCollection({
         .refine((all) => new Set(all.map(({ project }) => project.id)).size === all.length, {
           error: 'A project is here twice',
         }),
+      cluesday,
       waysIn: z.strictObject({ home: sourced }),
     }),
 });

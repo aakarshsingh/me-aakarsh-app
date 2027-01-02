@@ -289,7 +289,15 @@ for (const path of paths) {
       const isBlueprint = path === '/blueprint/';
       // The lab has its list of projects in a window, and below the room without one.
       const isLab = path === '/lab/';
-      const parts = isTalk ? '.slide' : isBlueprint || isLab ? 'main :is(h1, h2, p)' : undefined;
+      // Cluesday's demo says that it needs a script, in place of the quizmaster's side.
+      const isCluesday = path === '/lab/cluesday/';
+      const parts = isTalk
+        ? '.slide'
+        : isBlueprint || isLab
+          ? 'main :is(h1, h2, p)'
+          : isCluesday
+            ? 'main :is(h1, h2, p, th, td)'
+            : undefined;
       const read = async (from: Page) => {
         await from.goto(`${baseURL}${path}`);
         return {
@@ -315,6 +323,10 @@ for (const path of paths) {
         const projects = await plain.locator('.about :is(h2, p)').all();
         expect(projects).toHaveLength(10);
         for (const part of projects) await expect(part).toBeVisible();
+      }
+      if (isCluesday) {
+        await expect(plain.getByText('This demo needs JavaScript.')).toBeVisible();
+        await expect(plain.getByRole('table')).toBeVisible();
       }
       await context.close();
 

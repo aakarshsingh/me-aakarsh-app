@@ -1,4 +1,4 @@
-# The words on /lab/, and the link to it on the home page. Links are written as
+# The words on /lab/ and /lab/cluesday/, and the link to the lab on the home page. Links are written as
 # [words](address). `source` says where a fact comes from. It isn't shown on the page,
 # but this file is public.
 
@@ -62,6 +62,54 @@ lab:
         label: Go through the slides
         href: /talks/architect-typist/
       source: slides.yaml
+
+  # /lab/cluesday/, a small copy of Cluesday. {round} and the like are filled in there.
+  cluesday:
+    title: Cluesday
+    description:
+      text: Run a round of a pub quiz as the quizmaster, with made-up teams, and watch the scoreboard change.
+      source: Aakarsh on 2027-01-01
+    bar:
+      note: Demo mode · changes stay in your browser
+      reset: Reset Demo
+    why:
+      text: Cluesday's app is only needed on Tuesdays, so it sleeps when nobody is using it and doesn't use up resources. This is a small copy of it, made for the lab.
+      source: Aakarsh on 2027-01-02
+    # In place of the quizmaster's side.
+    withoutScript: This demo needs JavaScript. Without it, you can only see the scoreboard after two rounds.
+    quizmaster:
+      heading: Quizmaster
+      rounds: Rounds
+      round: Round {round}
+      done: done
+      table: Table {table}
+      points: Points for round {round}
+      publish: Mark round {round} as done
+      # Once it's done, and then when its points are changed.
+      published: Round {round} ✓
+      update: Update round {round} scores
+      invalid: Points have to be a number, such as 7 or 7.5.
+    scoreboard:
+      heading: Scoreboard
+      place: Place
+      team: Team
+      total: Total
+    # For a screen reader, and under the scoreboard.
+    said:
+      shown: Round {round} is on the scoreboard.
+      changed: The scoreboard has changed.
+      first: "In first place: {team}, with {total}."
+      reset: The demo is back at round {round}.
+    # Made up, with the points of the rounds that are done at the start. They're close, so
+    # that round 3 can change who is in front. A tie goes to the lower table number.
+    teams:
+      - { table: 2, name: Silly Point, points: [7, 8.5] }
+      - { table: 5, name: Jugaadesque, points: [8, 7.25] }
+      - { table: 7, name: Supernovas, points: [6.5, 8.75] }
+      - { table: 11, name: Les Quizérables, points: [9, 6] }
+      - { table: 14, name: Table Manners, points: [7.5, 7] }
+      - { table: 19, name: Only Guesses, points: [5, 8.25] }
+    source: Aakarsh on 2027-01-01 for the teams' names
 
   # Links to this page from others. An entry in the changelog has its own words there.
   waysIn:

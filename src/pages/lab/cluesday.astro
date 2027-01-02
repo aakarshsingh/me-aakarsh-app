@@ -1,0 +1,490 @@
+---
+// A small copy of Cluesday to play with, which the lab shows in its window. The quizmaster's
+// side and the scoreboard are both here before src/lab/cluesday.ts runs, as they are after
+// two rounds. Without a script, only the scoreboard shows.
+import { getEntry } from 'astro:content';
+import { board, quizFrom } from '../../lab/cluesday';
+import Base from '../../layouts/Base.astro';
+
+const { cluesday } = (await getEntry('lab', 'lab'))!.data;
+const { title, description, bar, why, withoutScript, quizmaster, scoreboard, said, teams } = cluesday;
+
+const quiz = quizFrom(teams);
+const round = quiz.done.indexOf(false);
+const { points, publish, published, update, invalid } = quizmaster;
+const words = { points, publish, published, update, invalid, said };
+const numbered = (words: string, at: number) => words.replace('{round}', String(at + 1));
+---
+
+<Base title={title} description={description.text} wide>
+  <Fragment slot="head">
+    {/* The lab's window has buttons of its own, so this page leaves out the site's links there. */}
+    <script is:inline>
+      if (self !== top) document.documentElement.dataset.framed = '';
+    </script>
+    <noscript><style is:inline>:root { --without-script: block; --with-script: none; }</style></noscript>
+  </Fragment>
+  <div class="cluesday" data-teams={JSON.stringify(teams)} data-words={JSON.stringify(words)}>
+    <div class="bar on-screen">
+      <div>{bar.note}</div>
+      <button type="button" class="reset">{bar.reset}</button>
+    </div>
+    <div class="all">
+      <h1>{title}</h1>
+      <div class="sides">
+        <p class="without-script on-screen">{withoutScript}</p>
+        <section class="side quizmaster on-screen" aria-labelledby="quizmaster">
+          <h2 id="quizmaster">{quizmaster.heading}</h2>
+          <div class="rounds" role="group" aria-label={quizmaster.rounds}>
+            {
+              quiz.done.map((isDone, at) => (
+                <button type="button" aria-pressed={at === round ? 'true' : 'false'}>
+                  <span aria-hidden="true">
+                    R{at + 1}
+                    <span class="done" hidden={!isDone}>✓</span>
+                  </span>
+                  <span class="unseen">
+                    {numbered(quizmaster.round, at)}
+                    <span class="done" hidden={!isDone}>, {quizmaster.done}</span>
+                  </span>
+                </button>
+              ))
+            }
+          </div>
+          <div class="points" role="group" aria-labelledby="points">
+            <div class="legend" id="points">{numbered(points, round)}</div>
+            {
+              teams.map(({ table, name }) => (
+                <div class="row">
+                  <label for={`table-${table}`}>
+                    <span class="table">{quizmaster.table.replace('{table}', String(table))}</span>{' '}
+                    <span class="name">{name}</span>
+                  </label>
+                  <input
+                    id={`table-${table}`}
+                    type="text"
+                    inputmode="decimal"
+                    enterkeyhint="next"
+                    autocomplete="off"
+                    maxlength="6"
+                    placeholder="—"
+                    aria-describedby="points-error"
+                  />
+                </div>
+              ))
+            }
+            <div class="error" id="points-error" role="alert"></div>
+          </div>
+          <button type="button" class="mark">{numbered(publish, round)}</button>
+        </section>
+        <section class="side" aria-labelledby="scoreboard">
+          <h2 id="scoreboard">{scoreboard.heading}</h2>
+          <div class="board">
+            <table aria-labelledby="scoreboard">
+              <thead>
+                <tr>
+                  <th scope="col" class="place">
+                    <span aria-hidden="true">#</span>
+                    <span class="unseen">{scoreboard.place}</span>
+                  </th>
+                  <th scope="col" class="team">{scoreboard.team}</th>
+                  {
+                    quiz.done.map((isDone, at) => (
+                      <th scope="col" class="round" hidden={!isDone}>
+                        <span aria-hidden="true">R{at + 1}</span>
+                        <span class="unseen">{numbered(quizmaster.round, at)}</span>
+                      </th>
+                    ))
+                  }
+                  <th scope="col" class="total">{scoreboard.total}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {
+                  board(quiz).map(({ name, rounds, total }, place) => (
+                    <tr>
+                      <td class="place">{place + 1}</td>
+                      <th scope="row" class="team">{name}</th>
+                      {rounds.map((points, at) => (
+                        <td class="round" hidden={!quiz.done[at]}>{points}</td>
+                      ))}
+                      <td class="total">{total}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="status on-screen" role="status"></div>
+        </section>
+      </div>
+      <p class="why">{why.text}</p>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { play } from '../../lab/cluesday';
+
+  play(document.querySelector<HTMLElement>('.cluesday')!);
+</script>
+
+<style>
+  /* In the lab's window, where the demo is the whole page. */
+  :global([data-framed]) {
+    background: #0b0d14;
+  }
+
+  :global([data-framed] body) {
+    padding: 0;
+    background: none;
+  }
+
+  :global([data-framed] body > :is(.skip, header, footer)) {
+    display: none;
+  }
+
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+  }
+
+  h2 {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+    max-width: 44rem;
+  }
+
+  .without-script {
+    display: var(--without-script, none);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    /* A name may go onto a second line, but only between its words. */
+    overflow-wrap: normal;
+  }
+
+  :is(th, td) {
+    padding: 0.35rem 0.25rem;
+    text-align: center;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .place {
+    width: 1.5rem;
+  }
+
+  .team {
+    text-align: left;
+  }
+
+  .total {
+    font-weight: 700;
+  }
+
+  @media screen {
+    .cluesday {
+      --ink: #dde1f0;
+      --heading: #dde1f0;
+      /* Lighter than the app's own greys, which are hard to read. */
+      --quiet: #a3abc9;
+      --link: #8fb0ff;
+      --edge: #262d45;
+      --control: #6f7aa5;
+      --front: #f0a500;
+      --done: #34d07a;
+      --wrong: #ff8080;
+      --numbers: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+      color-scheme: dark;
+      font: 400 0.9375rem/1.35 system-ui, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink);
+      background: #0b0d14;
+    }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem 0.875rem;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8125rem;
+      color: #ffd37a;
+      background: #1f1700;
+      border-bottom: 1px solid #5c4300;
+    }
+
+    .all {
+      margin-inline: auto;
+      max-width: 64rem;
+      padding: 0.5rem 0.625rem 0.875rem;
+    }
+
+    .sides {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.625rem;
+      margin-block: 0.375rem 0.75rem;
+    }
+
+    .side {
+      padding: 0.625rem;
+      background: #111520;
+      border: 1px solid var(--edge);
+      border-radius: 0.625rem;
+    }
+
+    .quizmaster {
+      display: var(--with-script, block);
+    }
+
+    button {
+      min-height: 2.25rem;
+      padding: 0.25rem 0.75rem;
+      font: inherit;
+      font-weight: 600;
+      color: var(--ink);
+      background: #181c2a;
+      border: 1px solid var(--control);
+      border-radius: 0.375rem;
+      cursor: pointer;
+    }
+
+    .reset {
+      min-height: 2rem;
+      color: inherit;
+      background: none;
+      border-color: currentcolor;
+    }
+
+    button:hover {
+      border-color: var(--ink);
+    }
+
+    .rounds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-block: 0.375rem;
+    }
+
+    .rounds button {
+      flex: 1 1 2.625rem;
+      padding-inline: 0;
+      font: 400 0.8125rem var(--numbers);
+      color: var(--quiet);
+    }
+
+    .rounds button[aria-pressed='true'] {
+      font-weight: 700;
+      color: var(--front);
+      background: #1a1300;
+      border-color: var(--front);
+    }
+
+    .rounds .done {
+      color: var(--done);
+    }
+
+    .legend,
+    .table,
+    thead th,
+    .place {
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--quiet);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.25rem 0.5rem;
+      padding-block: 0.125rem;
+    }
+
+    .row label {
+      flex: 1 1 8rem;
+    }
+
+    .table {
+      display: inline-block;
+      min-width: 3.75rem;
+    }
+
+    .name {
+      font-weight: 600;
+    }
+
+    /* 16px or more, or an iPhone zooms in on it. */
+    input {
+      width: 5.5rem;
+      max-width: 100%;
+      height: 2.125rem;
+      padding: 0 0.25rem;
+      font: 400 1rem var(--numbers);
+      text-align: center;
+      color: var(--ink);
+      background: #181c2a;
+      border: 1px solid var(--control);
+      border-radius: 0.25rem;
+    }
+
+    input::placeholder {
+      color: var(--quiet);
+      opacity: 1;
+    }
+
+    input[aria-invalid] {
+      color: var(--wrong);
+      border: 2px solid var(--wrong);
+    }
+
+    .error {
+      color: var(--wrong);
+    }
+
+    .mark {
+      width: 100%;
+      margin-top: 0.375rem;
+      color: var(--done);
+      background: #0f2d18;
+      border-color: var(--done);
+    }
+
+    .mark[aria-disabled] {
+      background: none;
+      border-color: transparent;
+      cursor: default;
+    }
+
+    /* Only very large text makes it wider than its side. */
+    .board {
+      position: relative;
+      margin-top: 0.5rem;
+      overflow-x: auto;
+    }
+
+    td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    :is(th, td):is(.round, .total) {
+      border-left: 1px solid var(--edge);
+    }
+
+    tbody .team {
+      font-weight: 600;
+      color: #8fa9ff;
+    }
+
+    td.total {
+      font-size: 1.0625rem;
+    }
+
+    thead .total {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    tbody tr:first-child {
+      background: #1a1300;
+    }
+
+    tbody tr:first-child :is(.team, .total) {
+      color: var(--front);
+    }
+
+    /* With more than three rounds, they all still have to fit on a phone. */
+    table.many :is(th, td) {
+      padding-inline: 0.1rem;
+      font-size: 0.75rem;
+    }
+
+    .many .place {
+      width: 1rem;
+    }
+
+    .status {
+      min-height: 1.35em;
+      margin-top: 0.5rem;
+    }
+
+    .why {
+      font-size: 0.875rem;
+      color: var(--quiet);
+    }
+
+    /* A finger needs more room than a mouse. */
+    @media (pointer: coarse) {
+      button,
+      .reset,
+      input {
+        min-height: 2.75rem;
+      }
+    }
+
+    /* So the words and the button share a line on a small phone. */
+    @container (max-width: 24rem) {
+      .bar {
+        column-gap: 0.5rem;
+        padding-inline: 0.375rem;
+        font-size: 0.75rem;
+      }
+
+      .reset {
+        padding-inline: 0.5rem;
+      }
+    }
+
+    /* Next to each other, once there's room for both. It follows the text size too. */
+    @container (min-width: 42rem) {
+      .sides {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .without-script {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  @media print {
+    .cluesday {
+      --edge: var(--line);
+    }
+
+    .on-screen {
+      display: none;
+    }
+
+    .board {
+      margin-block: 0.5rem 1rem;
+    }
+  }
+</style>
