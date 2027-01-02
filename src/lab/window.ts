@@ -1,8 +1,11 @@
 // Opens a project in a browser window from 1998, in place of following its link. The words
 // come first, and then the picture, in blocks that get sharper, as on a slow connection.
-// Where the room runs, its camera flies to the project's monitor first. Each project's own
-// address, such as /lab/#vanshavali, opens its window at once. Without this script the links
-// go straight to the demos. lab.astro has the parts it uses.
+// Where the room runs, its camera flies to the project's monitor first, and the window is on
+// the glass of that monitor. Otherwise it's over the picture of the room, and on a phone it
+// takes the whole screen. Each project's own address, such as /lab/#vanshavali, opens its
+// window at once. Without this script the links go straight to the demos. lab.astro has the
+// parts it uses.
+import { glassIn } from './camera';
 import { flyBack, flyTo } from './start';
 
 const lab = document.querySelector<HTMLElement>('.lab')!;
@@ -24,9 +27,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const WORDS = 900;
 const PICTURE = 1500;
 /** How long the picture takes, in seconds. */
-const LONG = 5;
+const LONG = 3.75;
 /** The size of the blocks each time the picture comes in. The last time, it's sharp. */
-const BLOCKS = [24, 12, 6, 1];
+const BLOCKS = [24, 8, 1];
 /** How much of the picture comes in at once, from the top. */
 const ROW = 24;
 
@@ -35,6 +38,8 @@ let current = projects[0];
 /** What's going on: nothing, its window waits for the camera, its window is open, or the browser
     is still going back to the address of the list, which takes a moment. */
 let state: 'list' | 'coming' | 'open' | 'returning' = 'list';
+/** Whether the camera flew to a monitor for the window that's open. */
+let isAtMonitor = false;
 /** The one that was chosen while the browser was going back. */
 let next: HTMLElement | undefined;
 let frame = 0;
@@ -183,9 +188,17 @@ function load() {
   tick();
 }
 
+/** Puts the window where it belongs at this size of the page. lab.css has the three places. */
+function fit() {
+  const { fills, ...glass } = glassIn(innerWidth, innerHeight);
+  dialog.dataset.place = fills ? 'screen' : isAtMonitor ? 'glass' : 'room';
+  for (const [name, value] of Object.entries(glass)) dialog.style.setProperty(`--glass-${name}`, `${value}px`);
+}
+
 function open(project: HTMLElement) {
   current = project;
   state = 'open';
+  fit();
   heading.textContent = project.querySelector('h2')!.textContent;
   address.value = project.dataset.project!;
   if (!dialog.open) dialog.showModal();
@@ -196,7 +209,10 @@ function open(project: HTMLElement) {
 function visit(project: HTMLElement) {
   current = project;
   state = 'coming';
-  flyTo(projects.indexOf(project), () => open(project));
+  flyTo(projects.indexOf(project), (isThere) => {
+    isAtMonitor = isThere;
+    open(project);
+  });
 }
 
 /** Starts a visit from the list. */
@@ -266,6 +282,10 @@ stop.addEventListener('click', () => {
 });
 part('.refresh').addEventListener('click', load);
 for (const name of ['.back', '.close']) part(name).addEventListener('click', () => dialog.close());
+
+addEventListener('resize', () => {
+  if (dialog.open) fit();
+});
 
 // Also after Escape, and after the browser's own Back.
 dialog.addEventListener('close', settle);

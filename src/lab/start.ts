@@ -150,12 +150,12 @@ function fading() {
     for all five, and what to do once it is. */
 let isOn = false;
 let goal = -1;
-let then: (() => void) | undefined;
+let then: ((isThere: boolean) => void) | undefined;
 
 /** Flies to the monitor of a project, and calls `arrived` once the camera is there. Without the
-    room that's at once. */
-export function flyTo(project: number, arrived: () => void) {
-  if (!isOn) return arrived();
+    room that's at once, and then it says that the camera isn't there. */
+export function flyTo(project: number, arrived: (isThere: boolean) => void) {
+  if (!isOn) return arrived(false);
   goal = project;
   then = arrived;
 }
@@ -169,7 +169,7 @@ export function flyBack() {
 function arrive() {
   const now = then;
   then = undefined;
-  now?.();
+  now?.(isOn);
 }
 
 /** Fades the room in over the picture, if it may run, and back out once it can't. */

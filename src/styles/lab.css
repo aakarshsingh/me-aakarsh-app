@@ -606,7 +606,13 @@
     overflow: hidden;
   }
 
-  /* A browser window from 1998, on a desktop of its time. */
+  /* Only the room is around the window. The words would stick out from behind it. */
+  html:has(.lab .window[open]) :is(body > header, body > footer, .lab .intro, .lab .labels) {
+    visibility: hidden;
+  }
+
+  /* A browser window from 1998, over the picture of the room. window.ts says when it's on
+     the glass of a monitor or takes the whole screen, which are further down. */
   .lab .window {
     --light: #fff;
     --face: #c0c0c0;
@@ -641,7 +647,7 @@
   }
 
   .lab .window::backdrop {
-    background: #008080;
+    background: none;
   }
 
   .lab .window .title {
@@ -789,37 +795,57 @@
     background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px) 3px 50% / calc((100% - 6px) * var(--done, 0)) 12px no-repeat;
   }
 
+  /* On the glass of the monitor that the camera is in front of, as long as the room runs.
+     camera.ts works out where that is. */
+  .lab .view[data-room='on'] ~ .window[data-place='glass'] {
+    inset: var(--glass-y) auto auto var(--glass-x);
+    width: var(--glass-width);
+    height: var(--glass-height);
+    margin: 0;
+  }
+
   /* The whole screen on a phone, with buttons for a finger. Only its grey goes under the
      camera, the bottom bar and the rounded corners, which a phone doesn't tell about. */
-  @media (max-width: 40em) {
-    .lab .window {
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
-        max(1rem, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
-      border: 0;
+  .lab .window[data-place='screen'] {
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    border: 0;
+  }
+
+  .lab .window[data-place='screen'] .bar {
+    padding-inline: 0.75rem;
+  }
+
+  .lab .window[data-place='screen'] :is(button, select) {
+    min-height: 2.75rem;
+  }
+
+  .lab .window[data-place='screen'] .close {
+    min-width: 2.75rem;
+  }
+
+  /* Smaller than this, and a phone zooms in when it's touched. */
+  .lab .window[data-place='screen'] select {
+    font-size: 1rem;
+  }
+
+  .lab .window[data-place='screen'] .page {
+    padding: 0.75rem;
+  }
+
+  /* On its side there's little height, so the buttons and the address share a row. */
+  @media (min-width: 35em) and (max-height: 30em) {
+    .lab .window[data-place='screen'][open] {
+      display: grid;
+      grid-template: auto auto minmax(10rem, 1fr) auto / auto minmax(0, 1fr);
     }
 
-    .lab .window .bar {
-      padding-inline: 0.75rem;
-    }
-
-    .lab .window :is(button, select) {
-      min-height: 2.75rem;
-    }
-
-    .lab .window .close {
-      min-width: 2.75rem;
-    }
-
-    /* Smaller than this, and a phone zooms in when it's touched. */
-    .lab .window select {
-      font-size: 1rem;
-    }
-
-    .lab .window .page {
-      padding: 0.75rem;
+    .lab .window[data-place='screen'] > :not(.tools) {
+      grid-column: 1 / -1;
+      min-height: 0;
     }
   }
 }
