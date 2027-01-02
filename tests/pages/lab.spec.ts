@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { cropOf, monitors, placeFor, PLACES } from '../../src/lab/camera';
+import { cropOf, glassIn, inFront, monitors, placeFor, PLACES, type Vector } from '../../src/lab/camera';
 
 // In the order on the page. Without a script, each label, monitor and link to try one goes
 // straight to its demo, and Architect-Typist's goes to its slides.
@@ -183,9 +183,11 @@ test.describe('with JavaScript off', () => {
     }
   });
 
-  test("a project's label and its monitor both go to its demo", async ({ page, context }) => {
-    await context.route('https://**', (route) => route.fulfill({ body: 'A demo' }));
-    for (const { id, demo } of projects) {
+  // One test for each, and no tab is left open. Every tab is a program of its own, and with
+  // eight of them and little memory free, a new one took up to 11 seconds to be ready.
+  for (const { id, name, demo } of projects) {
+    test(`the label and the monitor of ${name} both go to its demo`, async ({ page, context }) => {
+      await context.route('https://**', (route) => route.fulfill({ body: 'A demo' }));
       for (const link of [label(page, id), monitor(page, id)]) {
         await page.goto('/lab/');
         if (demo.startsWith('/')) {
@@ -193,12 +195,14 @@ test.describe('with JavaScript off', () => {
           await expect(page).toHaveURL(demo);
           continue;
         }
-        const tab = context.waitForEvent('page');
+        const opening = context.waitForEvent('page');
         await link.click();
-        await expect(await tab).toHaveURL(demo);
+        const tab = await opening;
+        await expect(tab).toHaveURL(demo);
+        await tab.close();
       }
-    }
-  });
+    });
+  }
 
   test("goes to one project at that project's address", async ({ page }) => {
     for (const { id, name } of projects) {
@@ -240,10 +244,12 @@ test.describe('the layout', () => {
     await settled(page, 'on');
     for (const [width, height] of [...SIZES, [390, 844], [844, 390], [390, 844]] as const) {
       await expectFits(page, width, height);
-      // What's drawn has the same shape as the window.
-      await page.clock.runFor(200);
-      const shape = await canvas(page).evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
-      expect(Math.abs(shape / (width / height) - 1), `${width}x${height}`).toBeLessThan(0.01);
+      // What's drawn has the same shape as the window. The browser tells the room about its new
+      // size in a picture of its own, which the clock of the test doesn't wait for.
+      const off = () => canvas(page).evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height / (innerWidth / innerHeight) - 1);
+      await expect
+        .poll(() => page.clock.runFor(50).then(off).then(Math.abs), { message: `${width}x${height}`, intervals: [20] })
+        .toBeLessThan(0.01);
     }
     await expect(view(page)).toHaveAttribute('data-room', 'on');
   });
@@ -961,6 +967,23 @@ test.describe('the window, with reduced motion', () => {
     }
   });
 
+  test('opens again when it is chosen as it closes', async ({ page }) => {
+    await page.goto('/lab/');
+    await toTry(page, 'vanshavali').press('Enter');
+    await expectOpen(page, projects[2]);
+    const before = await page.evaluate(() => history.length);
+    for (const project of [projects[2], projects[3]]) {
+      await page.evaluate((id) => {
+        document.querySelector<HTMLDialogElement>('.lab .window')!.close();
+        document.querySelector<HTMLElement>(`#${id} .label`)!.click();
+      }, project.id);
+      await expectOpen(page, project);
+    }
+    expect(await page.evaluate(() => history.length)).toBe(before);
+    await page.keyboard.press('Escape');
+    await expectClosed(page, 'cluesday');
+  });
+
   test('keeps the Tab key inside, and reaches every part', async ({ page }) => {
     await page.goto('/lab/#qui7');
     await expectOpen(page, projects[1]);
@@ -1519,6 +1542,401 @@ test.describe('the room', () => {
     await page.emulateMedia({ media: 'print' });
     await expect(canvas(page)).toBeHidden();
     await expect(room(page)).toBeVisible();
+  });
+});
+
+test.describe('the flight to a monitor', () => {
+  /** Notes where the camera is in each picture of the room, and how many there are. */
+  const watch = (page: Page) =>
+    page.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      const { getUniformLocation, uniform3fv, fenceSync } = gl;
+      const eyes = new WeakSet<WebGLUniformLocation>();
+      const seen = Object.assign(window, { eye: [0, 0, 0], pictures: 0 });
+      gl.getUniformLocation = function (program, name) {
+        const place = getUniformLocation.call(this, program, name);
+        if (place && name === 'eye') eyes.add(place);
+        return place;
+      };
+      gl.uniform3fv = function (place, values, ...rest) {
+        if (place && eyes.has(place)) seen.eye = [...values];
+        return uniform3fv.call(this, place, values, ...rest);
+      };
+      gl.fenceSync = function (...all) {
+        seen.pictures++;
+        return fenceSync.apply(this, all);
+      };
+    });
+  const camera = (page: Page) => page.evaluate(() => (window as unknown as { eye: Vector }).eye);
+  const pictures = (page: Page) => page.evaluate(() => (window as unknown as { pictures: number }).pictures);
+  const apart = (a: Vector, b: Vector) => Math.hypot(...a.map((value, i) => value - b[i]));
+
+  /** Where the camera should stop for a project, in the window that the page has now. */
+  function stopFor(page: Page, id: string) {
+    const { width, height } = page.viewportSize()!;
+    const at = projects.findIndex((project) => project.id === id);
+    return inFront(at, placeFor(width, height), { x: 0, y: 0, width, height }, width, height).from;
+  }
+  const expectInFront = async (page: Page, id: string) => expect(apart(await camera(page), stopFor(page, id))).toBeLessThan(0.001);
+  /** In its place again, where it moves by a few centimetres. */
+  async function expectAtRest(page: Page) {
+    const { width, height } = page.viewportSize()!;
+    const { from } = placeFor(width, height);
+    // It only moves up, down and sideways there.
+    const away = () => page.clock.runFor(100).then(() => camera(page)).then(([, , z]) => Math.abs(z - from[2]));
+    await expect.poll(away, { intervals: [20] }).toBeLessThan(0.00001);
+    expect(apart(await camera(page), from)).toBeLessThan(0.3);
+    for (const part of await words(page)) expect(part).toBe('1');
+  }
+  /** How much of each part over the room shows. */
+  const words = (page: Page) =>
+    page.evaluate(() => {
+      const parts = ['body > header', 'body > footer', '.lab .intro', '.lab .screens'].map((part) => document.querySelector(part)!);
+      const lab = document.querySelector('.lab')!;
+      return [...parts.map((part) => getComputedStyle(part)), getComputedStyle(lab, '::before'), getComputedStyle(lab, '::after')].map(
+        ({ opacity }) => opacity,
+      );
+    });
+
+  /** Opens the room, which isn't really drawn. */
+  async function prepare(page: Page) {
+    await graphics(page, { empty: true });
+    await watch(page);
+    await enter(page);
+    await settled(page, 'on');
+  }
+
+  /** The window only opens once the camera is there. */
+  async function expectFlight(page: Page, project: (typeof projects)[number]) {
+    await page.clock.runFor(900);
+    await expect(page).toHaveURL(`/lab/#${project.id}`);
+    await expect(opened(page)).toBeHidden();
+    expect(apart(await camera(page), stopFor(page, project.id))).toBeGreaterThan(0.1);
+    await page.clock.runFor(900);
+    await expect(opened(page)).toHaveAccessibleName(project.name);
+    await expect(button(page, 'Back')).toBeFocused();
+    await expectInFront(page, project.id);
+    for (const part of await words(page)) expect(part).toBe('0');
+  }
+
+  for (const [width, height] of [[390, 844], [844, 390], [1280, 720]]) {
+    test(`goes to each from its monitor and its label, and back, at ${width}x${height}`, async ({ page, hasTouch }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height });
+      await prepare(page);
+      const ways = [
+        () => page.keyboard.press('Escape'),
+        () => (hasTouch ? button(page, 'Close').tap() : button(page, 'Close').click()),
+        () => button(page, 'Back').press('Enter'),
+        () => page.goBack(),
+      ];
+      let way = 0;
+      for (const project of projects) {
+        for (const choose of [
+          async () => {
+            const { x, y, width, height } = (await monitor(page, project.id).boundingBox())!;
+            const middle = [x + width / 2, y + height / 2] as const;
+            await (hasTouch ? page.touchscreen.tap(...middle) : page.mouse.click(...middle));
+          },
+          async () => {
+            await toTry(page, project.id).press('Enter');
+            await page.clock.runFor(100);
+            await expect(toTry(page, project.id)).toBeFocused();
+          },
+        ]) {
+          await choose();
+          await expectFlight(page, project);
+          await ways[way++ % ways.length]();
+          await expectClosed(page, project.id);
+          await expectAtRest(page);
+        }
+      }
+    });
+  }
+
+  test('ends with the glass where the camera says, and the casing around it', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The glass fills a phone');
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await graphics(page);
+    await enter(page);
+    await settled(page, 'on');
+    await expect(canvas(page)).toHaveCSS('opacity', '1', { timeout: 30_000 });
+    await toTry(page, 'bill-splitter').press('Enter');
+    // The one in which it arrives has to be drawn, whichever it is.
+    await draw(page, 46);
+    for (let i = 0; i < 10 && !(await opened(page).isVisible()); i++) await page.clock.fastForward(30);
+    await expect(opened(page)).toBeVisible();
+    await page.addStyleTag({ content: '.lab .window, .lab .window::backdrop { visibility: hidden; background: none !important }' });
+    const picture = (await page.screenshot({ scale: 'css' })).toString('base64');
+    const glass = glassIn(1280, 720);
+    /** How much more blue than red a row of dots has, at a height of the glass from 0 to 1. */
+    const blue = (down: number) =>
+      page.evaluate(
+        async ({ picture, x, y, width }) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${picture}`;
+          await image.decode();
+          const sheet = new OffscreenCanvas(width, 1).getContext('2d')!;
+          sheet.drawImage(image, -x, -y);
+          const { data } = sheet.getImageData(0, 0, width, 1);
+          let sum = 0;
+          for (let i = 0; i < data.length; i += 4) sum += data[i + 2] - data[i];
+          return sum / width;
+        },
+        {
+          picture,
+          x: Math.round(glass.x + glass.width * 0.4),
+          y: Math.round(glass.y + glass.height * down),
+          width: Math.round(glass.width * 0.4),
+        },
+      );
+    // The page on the glass starts with a dark blue bar, and the casing is yellowish.
+    expect(await blue(0.045)).toBeGreaterThan(30);
+    expect(await blue(-0.04)).toBeLessThan(5);
+    expect(await blue(1.04)).toBeLessThan(5);
+  });
+
+  test('can be called off on the way, with Escape or the way back of the browser', async ({ page }) => {
+    await prepare(page);
+    for (const back of [() => page.keyboard.press('Escape'), () => page.goBack()]) {
+      await toTry(page, 'cluesday').press('Enter');
+      await page.clock.runFor(700);
+      const halfway = await camera(page);
+      await back();
+      await expectClosed(page, 'cluesday');
+      // It turns round where it is.
+      await page.clock.runFor(70);
+      expect(apart(await camera(page), halfway)).toBeLessThan(0.5);
+      await expectAtRest(page);
+      await page.clock.runFor(2000);
+      await expect(opened(page)).toBeHidden();
+    }
+    // And another one can be chosen before it's back.
+    await toTry(page, 'cluesday').press('Enter');
+    await page.clock.runFor(700);
+    await page.keyboard.press('Escape');
+    await expectClosed(page, 'cluesday');
+    await page.clock.runFor(200);
+    await toTry(page, 'qui7').press('Enter');
+    await expectFlight(page, projects[1]);
+  });
+
+  test('a second click on the way changes nothing', async ({ page }) => {
+    await prepare(page);
+    const before = await page.evaluate(() => history.length);
+    await toTry(page, 'vanshavali').press('Enter');
+    await page.clock.runFor(300);
+    await toTry(page, 'vanshavali').press('Enter');
+    await toTry(page, 'qui7').press('Enter');
+    await page.clock.runFor(2500);
+    await expectOpen(page, projects[2]);
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    await button(page, 'Close').click();
+    await expectClosed(page, 'vanshavali');
+  });
+
+  /** Closes the window in the same moment as something is chosen, before anything else happens. */
+  const closeAndChoose = (page: Page, id: string) =>
+    page.evaluate((id) => {
+      document.querySelector<HTMLDialogElement>('.lab .window')!.close();
+      document.querySelector<HTMLElement>(`#${id} .label`)!.click();
+    }, id);
+
+  test('opens a project again that was closed before the room drew another picture', async ({ page }) => {
+    await prepare(page);
+    await toTry(page, 'vanshavali').press('Enter');
+    await expectFlight(page, projects[2]);
+    const before = await page.evaluate(() => history.length);
+    const again: [string, (typeof projects)[number], () => Promise<unknown>][] = [
+      ['Escape and then Enter', projects[2], () => page.keyboard.press('Escape').then(() => page.keyboard.press('Enter'))],
+      ['a click as it closes', projects[2], () => closeAndChoose(page, 'vanshavali')],
+      ['back and forward', projects[2], () => page.goBack().then(() => page.goForward())],
+      ['another one as it closes', projects[4], () => closeAndChoose(page, 'architect-typist')],
+      ['the first one as it closes', projects[0], () => closeAndChoose(page, 'bill-splitter')],
+    ];
+    for (const [how, project, reopen] of again) {
+      // The clock stands still, so the room draws nothing until it's chosen again.
+      await reopen();
+      await expect(page, how).toHaveURL(`/lab/#${project.id}`);
+      await page.clock.runFor(1800);
+      await expect(opened(page), how).toHaveAccessibleName(project.name);
+      await expectInFront(page, project.id);
+      expect(await page.evaluate(() => history.length), how).toBe(before);
+    }
+    // One step back is still the list, and nothing opens by itself after that.
+    await page.keyboard.press('Escape');
+    await expectClosed(page, 'bill-splitter');
+    await expectAtRest(page);
+    await page.clock.runFor(2000);
+    await expect(opened(page)).toBeHidden();
+  });
+
+  test('a click after a project was closed or called off starts from the beginning', async ({ page }) => {
+    await prepare(page);
+    /** It opens, with nothing of its page there yet, and then it loads to its end. */
+    async function expectFresh(project: (typeof projects)[number], how: string) {
+      await expect.poll(() => page.clock.runFor(50).then(() => opened(page).isVisible()), { message: how, intervals: [20] }).toBe(true);
+      await expect(status(page), how).toHaveText(/^Connecting/);
+      await expect(opened(page), how).toHaveAccessibleName(project.name);
+      await expect(opened(page).getByRole('heading'), how).toHaveCount(0);
+      await expect(blocks(page), how).toHaveCount(0);
+      await expect(button(page, 'Stop'), how).toHaveAttribute('aria-disabled', 'false');
+      expect(await opened(page).locator('.page').evaluate((part) => part.scrollTop), how).toBe(0);
+    }
+    /** Loads about half of its picture. */
+    async function loadHalf() {
+      await page.clock.runFor(1000);
+      await expect
+        .poll(() => opened(page).locator('img:visible').evaluateAll((all) => all.every((img) => (img as HTMLImageElement).complete)))
+        .toBe(true);
+      await page.clock.runFor(2500);
+      await expect(status(page)).toHaveText('1 picture left...');
+      await expect(blocks(page)).toHaveCount(1);
+      await opened(page).locator('.page').evaluate((part) => part.scrollTo(0, 40));
+    }
+
+    await toTry(page, 'qui7').press('Enter');
+    await expectFresh(projects[1], 'the first time');
+    for (const [how, leave] of [
+      ['closed halfway', () => button(page, 'Close').click()],
+      ['stopped, and then closed', () => button(page, 'Stop').click().then(() => button(page, 'Close').click())],
+      ['closed once it was all there', () => page.clock.runFor(8000).then(() => button(page, 'Close').click())],
+    ] as const) {
+      await loadHalf();
+      await leave();
+      await expectClosed(page, 'qui7');
+      // The camera is still on its way back.
+      await page.clock.runFor(300);
+      expect(Math.abs((await camera(page))[2])).toBeLessThan(3);
+      await toTry(page, 'qui7').press('Enter');
+      await expectFresh(projects[1], how);
+    }
+
+    await loadHalf();
+    await closeAndChoose(page, 'qui7');
+    await expectFresh(projects[1], 'closed and chosen at once');
+
+    // Called off on the way, and chosen again before the camera is back.
+    await page.keyboard.press('Escape');
+    await expectAtRest(page);
+    await toTry(page, 'qui7').press('Enter');
+    await page.clock.runFor(700);
+    await page.keyboard.press('Escape');
+    await expectClosed(page, 'qui7');
+    await page.clock.runFor(100);
+    await toTry(page, 'qui7').press('Enter');
+    await expectFlight(page, projects[1]);
+    await page.clock.runFor(1000);
+    await expectOpen(page, projects[1]);
+  });
+
+  test('the room stands still while a project is open, and follows the window', async ({ page }) => {
+    await prepare(page);
+    await toTry(page, 'qui7').press('Enter');
+    await page.clock.runFor(1800);
+    await expect(opened(page)).toBeVisible();
+    const before = await pictures(page);
+    await page.clock.runFor(3000);
+    expect(await pictures(page)).toBe(before);
+
+    // Another one in its list doesn't move the camera, and closing it goes back to that one.
+    await opened(page).getByRole('combobox', { name: 'Address' }).selectOption('cluesday');
+    await page.clock.runFor(500);
+    expect(await pictures(page)).toBe(before);
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect.poll(() => page.clock.runFor(50).then(() => pictures(page))).toBe(before + 1);
+    await expectInFront(page, 'qui7');
+    await page.clock.runFor(1000);
+    expect(await pictures(page)).toBe(before + 1);
+
+    await button(page, 'Close').click();
+    await expectClosed(page, 'cluesday');
+    await expectAtRest(page);
+    await page.clock.runFor(500);
+    expect(await pictures(page)).toBeGreaterThan(before + 10);
+  });
+
+  test('goes on when the window changes on the way', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await prepare(page);
+    await toTry(page, 'vanshavali').press('Enter');
+    await page.clock.runFor(600);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.clock.runFor(1200);
+    await expect(opened(page)).toBeVisible();
+    await expectInFront(page, 'vanshavali');
+
+    // Also when it was called off before that.
+    await page.keyboard.press('Escape');
+    await expectClosed(page, 'vanshavali');
+    await expectAtRest(page);
+    await toTry(page, 'vanshavali').press('Enter');
+    await page.clock.runFor(700);
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(100);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectAtRest(page);
+  });
+
+  test('paper has the words of the page while a project is open', async ({ page }) => {
+    await prepare(page);
+    await toTry(page, 'qui7').press('Enter');
+    await page.clock.runFor(1800);
+    await expect(opened(page)).toBeVisible();
+    expect(new Set(await words(page))).toEqual(new Set(['0']));
+    await page.emulateMedia({ media: 'print' });
+    await expect.poll(async () => new Set(await words(page))).toEqual(new Set(['1']));
+    await page.emulateMedia({ media: null });
+    await expect.poll(async () => new Set(await words(page))).toEqual(new Set(['0']));
+  });
+
+  test('ends at once when the room has to stop, and the window opens', async ({ page }) => {
+    for (const [reason, end] of [
+      [
+        'lost',
+        () =>
+          canvas(page).evaluate((canvas: HTMLCanvasElement) =>
+            canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(),
+          ),
+      ],
+      ['reduced motion', () => page.emulateMedia({ reducedMotion: 'reduce' })],
+    ] as const) {
+      await page.goto('about:blank');
+      await prepare(page);
+      await toTry(page, 'qui7').press('Enter');
+      await page.clock.runFor(600);
+      await expect(opened(page)).toBeHidden();
+      await end();
+      await expect(view(page)).toHaveAttribute('data-room', reason);
+      await expect(opened(page)).toHaveAccessibleName('QUI7');
+      expect(new Set(await words(page))).toEqual(new Set(['1']));
+      await page.keyboard.press('Escape');
+      await expectClosed(page, 'qui7');
+    }
+  });
+
+  test("the room isn't asked for at a project's own address, until its window is closed", async ({ page }) => {
+    const asked = scripts(page);
+    await graphics(page, { empty: true });
+    await watch(page);
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
+    await page.goto('/lab/#vanshavali', { waitUntil: 'networkidle' });
+    await expect(opened(page)).toHaveAccessibleName('Vanshavali');
+    await page.clock.runFor(8000);
+    await expect(view(page)).not.toHaveAttribute('data-room');
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.filter((file) => roomCode.includes(file))).toEqual([]);
+
+    await button(page, 'Close').click();
+    await expectClosed(page, 'vanshavali');
+    await settled(page, 'on');
+    expect(asked.filter((file) => roomCode.includes(file))).toEqual(roomCode);
+    await expectAtRest(page);
+    await toTry(page, 'vanshavali').press('Enter');
+    await expectFlight(page, projects[2]);
   });
 });
 

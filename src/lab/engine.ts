@@ -1,6 +1,21 @@
 // Draws the room from shapes.ts with the shaders in shaders.ts, over the still picture and
 // from the same place. start.ts decides whether it runs, and asks for this file only then.
-import { cropOf, dot, facing, minus, monitors, PLACES, TALLEST, unitOf, type Part, type Place, type Vector } from './camera';
+import {
+  between,
+  cropOf,
+  dot,
+  facing,
+  inFront,
+  minus,
+  monitors,
+  PLACES,
+  TALLEST,
+  unitOf,
+  type Part,
+  type Place,
+  type Vector,
+  type View,
+} from './camera';
 import { depth, everywhere, haze, photo, placing, room } from './shaders';
 import { drawScreen, SCREEN } from './screens';
 import { boxes, NUMBERS, unit } from './shapes';
@@ -12,7 +27,16 @@ interface Options {
   projects: { id: string; name: string }[];
   /** Which of them is chosen now, or -1. */
   chosen: () => number;
-  /** How far each monitor is from where the still picture has it, as parts of that picture. */
+  /** Which of them the camera should be in front of, or -1 for its place with all five. */
+  goal: () => number;
+  /** The camera is in front of a monitor. It can be called again while it stays there. */
+  arrived: () => void;
+  /** Whether the room stands still, with its last picture. */
+  paused: () => boolean;
+  /** How close the camera is to a monitor, from 0 in its place to 1 in front of it. */
+  near: (share: number) => void;
+  /** How far each monitor is from where the still picture has it, as parts of that picture.
+      It's for the camera's place, also while the camera is somewhere else. */
   moved: (by: [number, number][]) => void;
   /** Takes how long a picture took, and gives the size for the next one. */
   pace: (ms: number) => number | 'slow';
@@ -28,6 +52,9 @@ interface Options {
 const BETWEEN = 26;
 /** The most dots that are drawn. */
 const DOTS = 2e6;
+/** How long the camera flies to a monitor, and back to its place, in seconds. */
+const THERE = 1.5;
+const BACK = 1.1;
 const NEAR = 0.08;
 const FAR = 70;
 /** The floor's reflection and the haze are drawn smaller. Larger ones are what's slow. */
@@ -79,7 +106,7 @@ function viewOf(picture: HTMLImageElement) {
 /** Draws the room until `signal` stops it. */
 export async function run(
   gl: WebGL2RenderingContext,
-  { picture, projects, chosen, moved, pace, signal, shown, slow }: Options,
+  { picture, projects, chosen, goal, arrived, paused, near: nearing, moved, pace, signal, shown, slow }: Options,
 ) {
   const canvas = gl.canvas as HTMLCanvasElement;
   // The light is brighter than a screen, and needs numbers with a fraction.
@@ -298,15 +325,48 @@ export async function run(
     ]));
   }
 
-  function drawRoom({ full, small, soft, textures, framebuffers, place, monitors: before, crop }: ReturnType<typeof makeSizes>) {
-    const { shape, from, to, zoom } = place;
-    const eye: Vector = [
-      from[0] + followed[0] * 0.2 + Math.sin(time * 0.31) * 0.048,
-      from[1] + followed[1] * 0.12 + Math.sin(time * 0.43) * 0.032,
-      from[2],
+  /** The view from the camera's place, where it's never quite still. */
+  function atRest({ place, crop, monitors: before }: ReturnType<typeof makeSizes>): View {
+    const { shape, from: [x, y, z], to, zoom } = place;
+    const from: Vector = [
+      x + followed[0] * 0.2 + Math.sin(time * 0.31) * 0.048,
+      y + followed[1] * 0.12 + Math.sin(time * 0.43) * 0.032,
+      z,
     ];
-    follow(place, before, eye);
-    const { right, up, ahead, matrix } = look(eye, unitOf(minus(to, eye)));
+    follow(place, before, from);
+    return { from, ahead: unitOf(minus(to, from)), zoom, shape, crop };
+  }
+
+  /** The flight that the camera is on, or the last one. It starts at a monitor, at its place,
+      which is -1, or at a view in the middle of another flight. `done` goes from 0 to 1. */
+  let flight: { start: number | View; end: number; done: number } = { start: -1, end: -1, done: 1 };
+  let view: View | undefined;
+
+  /** Moves the camera on, and gives what it sees. */
+  function fly(sizes: ReturnType<typeof makeSizes>, seconds: number, turned: boolean) {
+    const end = goal();
+    if (end !== flight.end) flight = { start: flight.done < 1 && view ? view : flight.end, end, done: 0 };
+    // A view from before the window changed has another shape than the room has now.
+    else if (turned && typeof flight.start !== 'number') flight.done = 1;
+    else flight.done = Math.min(1, flight.done + seconds / (end < 0 ? BACK : THERE));
+    const rest = atRest(sizes);
+    if (flight.done === 1 && end < 0) view = rest;
+    else {
+      const room = canvas.getBoundingClientRect();
+      const viewAt = (monitor: number) =>
+        monitor < 0 ? rest : inFront(monitor, sizes.place, room, innerWidth, innerHeight);
+      const start = typeof flight.start === 'number' ? viewAt(flight.start) : flight.start;
+      view = between(start, viewAt(end), flight.done);
+    }
+    nearing(1 - view.from[2] / rest.from[2]);
+    return view;
+  }
+
+  function drawRoom(
+    { full, small, soft, textures, framebuffers }: ReturnType<typeof makeSizes>,
+    { from: eye, ahead: way, zoom, shape, crop }: View,
+  ) {
+    const { right, up, ahead, matrix } = look(eye, way);
     // Only the part in view is drawn, so it's the same as in the still picture.
     const { x, width, height } = crop;
     // The shaders measure it from the bottom.
@@ -397,26 +457,33 @@ export async function run(
         if (size === 'slow') return slow();
         scale = size;
       }
-      // The first picture is drawn even out of view, so that it's there to fade in.
-      if ((drawn && !inView) || now - last < BETWEEN || !canvas.clientWidth || !canvas.clientHeight) return;
-      const passed = Math.min(0.1, (now - last) / 1000);
+      // The first picture is drawn even out of view, so that it's there to fade in. One more is
+      // needed when the size changes while the room stands still.
+      if (drawn && (!inView || (paused() && !resized))) return;
+      if (now - last < BETWEEN || !canvas.clientWidth || !canvas.clientHeight) return;
+      const seconds = (now - last) / 1000;
+      const passed = Math.min(0.1, seconds);
       // Nothing has moved yet in the first picture, which is what the still one shows.
       if (drawn) time += passed;
       last = now;
       for (const i of [0, 1]) followed[i] += (mouse[i] - followed[i]) * passed * 2;
-      const lit = chosen();
+      const lit = goal() < 0 ? chosen() : goal();
       for (const i of brightness.keys()) {
         brightness[i] += ((i === lit ? 1 : REST) - brightness[i]) * (1 - Math.exp(-passed * 14));
       }
+      const turned = resized;
       if (!sizes || resized || sizes.scale !== scale) {
         sizes?.free();
         sizes = makeSizes(scale);
         resized = false;
       }
-      drawRoom(sizes);
+      // However slow the room is, a flight takes no longer.
+      drawRoom(sizes, fly(sizes, seconds, turned));
       fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       asked = now;
+      // It may never have left, when a project is closed and opened again between two pictures.
+      if (flight.done === 1 && flight.end >= 0) arrived();
     };
     const next = (now: number) => {
       if (signal.aborted) return;

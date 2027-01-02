@@ -1,5 +1,6 @@
 // Decides whether the room on /lab/ runs. The still picture is there first, and it stays
 // whenever the room can't run well. The room's own code is only asked for when it may run.
+// window.ts asks it to fly to a monitor before its window opens, and back once that closes.
 
 /** Why the picture stays. */
 export type Reason = 'reduced motion' | 'no WebGL2' | 'software' | 'failed' | 'lost' | 'slow';
@@ -110,14 +111,80 @@ function choosing(items: HTMLElement[], dialog: HTMLElement) {
   return () => (chosen ? items.indexOf(chosen) : -1);
 }
 
+/** Fades what lies over the room as the camera leaves, so that it isn't in the way, and brings
+    it back with the camera. Takes how close the camera is to a monitor, from 0 to 1. */
+function fading() {
+  const lab = document.querySelector<HTMLElement>('.lab')!;
+  const paper = matchMedia('print');
+  let fades: Animation[] = [];
+  let hidden = 0;
+  const change = () => {
+    // Paper always has the words.
+    if (!hidden || paper.matches) {
+      for (const fade of fades) fade.cancel();
+      fades = [];
+      return;
+    }
+    if (!fades.length) {
+      const fade = (element: Element, pseudoElement?: string) => {
+        const made = element.animate({ opacity: [1, 0] }, { duration: 1, fill: 'both', pseudoElement });
+        made.pause();
+        return made;
+      };
+      const words = document.querySelectorAll('body > :is(header, footer), .lab > :is(.intro, .screens)');
+      fades = [...words].map((element) => fade(element));
+      // The darker parts behind the words.
+      fades.push(fade(lab, '::before'), fade(lab, '::after'));
+    }
+    for (const fade of fades) fade.currentTime = hidden;
+  };
+  paper.addEventListener('change', change);
+  return (near: number) => {
+    const before = hidden;
+    hidden = Math.min(1, Math.max(0, near * 2.5));
+    if (hidden !== before) change();
+  };
+}
+
+/** Whether the room is there, which project's monitor its camera should be in front of, or -1
+    for all five, and what to do once it is. */
+let isOn = false;
+let goal = -1;
+let then: (() => void) | undefined;
+
+/** Flies to the monitor of a project, and calls `arrived` once the camera is there. Without the
+    room that's at once. */
+export function flyTo(project: number, arrived: () => void) {
+  if (!isOn) return arrived();
+  goal = project;
+  then = arrived;
+}
+
+/** Flies back to all five, also from halfway. */
+export function flyBack() {
+  goal = -1;
+  then = undefined;
+}
+
+function arrive() {
+  const now = then;
+  then = undefined;
+  now?.();
+}
+
 /** Fades the room in over the picture, if it may run, and back out once it can't. */
 export function start() {
+  const dialog = document.querySelector<HTMLDialogElement>('.lab .window')!;
+  // Somebody who came straight to a project doesn't see the room until they close it.
+  if (dialog.open) return dialog.addEventListener('close', start, { once: true });
+
   const view = document.querySelector<HTMLElement>('.lab .view')!;
   const canvas = view.querySelector('canvas')!;
   const picture = view.querySelector('img')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const items = [...document.querySelectorAll<HTMLElement>('.lab .screens li')];
-  const chosen = choosing(items, document.querySelector<HTMLElement>('.lab .window')!);
+  const chosen = choosing(items, dialog);
+  const near = fading();
   const over = new AbortController();
   const { signal } = over;
   let gl: WebGL2RenderingContext | null = null;
@@ -129,6 +196,11 @@ export function start() {
     over.abort();
     clearTimeout(timer);
     view.dataset.room = reason;
+    isOn = false;
+    goal = -1;
+    near(0);
+    // Whoever is on the way to a project gets its window now.
+    arrive();
     // The picture has the monitors where they were at first.
     for (const { style } of items) for (const side of ['x', 'y']) style.removeProperty(`--move-${side}`);
     // Lost graphics leave nothing to fade.
@@ -160,6 +232,10 @@ export function start() {
       picture,
       projects: items.map((item) => ({ id: item.id, name: item.querySelector('h2')!.textContent })),
       chosen,
+      goal: () => goal,
+      arrived: arrive,
+      paused: () => dialog.open,
+      near,
       moved(by) {
         for (const [i, [x, y]] of by.entries()) {
           items[i].style.setProperty('--move-x', `${(x * 100).toFixed(3)}%`);
@@ -170,6 +246,7 @@ export function start() {
       signal,
       shown() {
         view.dataset.room = 'on';
+        isOn = true;
         clearTimeout(timer);
       },
       slow: () => keep('slow'),

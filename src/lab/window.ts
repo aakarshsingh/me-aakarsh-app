@@ -1,10 +1,9 @@
 // Opens a project in a browser window from 1998, in place of following its link. The words
 // come first, and then the picture, in blocks that get sharper, as on a slow connection.
-// Each project's own address, such as /lab/#vanshavali, opens its window at once. Without
-// this script the links go straight to the demos. lab.astro has the parts it uses.
-
-// Makes this a module, so its names are its own.
-export {};
+// Where the room runs, its camera flies to the project's monitor first. Each project's own
+// address, such as /lab/#vanshavali, opens its window at once. Without this script the links
+// go straight to the demos. lab.astro has the parts it uses.
+import { flyBack, flyTo } from './start';
 
 const lab = document.querySelector<HTMLElement>('.lab')!;
 const dialog = lab.querySelector<HTMLDialogElement>('.window')!;
@@ -33,6 +32,11 @@ const ROW = 24;
 
 /** The project in the window. */
 let current = projects[0];
+/** What's going on: nothing, its window waits for the camera, its window is open, or the browser
+    is still going back to the address of the list, which takes a moment. */
+let state: 'list' | 'coming' | 'open' | 'returning' = 'list';
+/** The one that was chosen while the browser was going back. */
+let next: HTMLElement | undefined;
 let frame = 0;
 /** Goes up when a load starts or ends, so that a late picture can tell it's too late. */
 let turn = 0;
@@ -181,10 +185,62 @@ function load() {
 
 function open(project: HTMLElement) {
   current = project;
+  state = 'open';
   heading.textContent = project.querySelector('h2')!.textContent;
   address.value = project.dataset.project!;
   if (!dialog.open) dialog.showModal();
   load();
+}
+
+/** Opens a project once the camera is at its monitor. */
+function visit(project: HTMLElement) {
+  current = project;
+  state = 'coming';
+  flyTo(projects.indexOf(project), () => open(project));
+}
+
+/** Starts a visit from the list. */
+function choose(project: HTMLElement) {
+  // The window can have closed just now, without its event.
+  settle();
+  // A second click while the camera is on its way changes nothing.
+  if (state === 'coming') return;
+  // The address of a new visit has to come after that of the list.
+  if (state === 'returning') {
+    next = project;
+    return;
+  }
+  history.pushState({ fromList: true }, '', `#${project.dataset.project}`);
+  visit(project);
+}
+
+/** Goes back to the list and to all five monitors, from the window or on the way to it. */
+function leave() {
+  halt();
+  state = 'list';
+  flyBack();
+  linkTo(current).focus();
+  if (!named()) return;
+  // Somebody who came straight to this address has no list to go back to.
+  if (!history.state?.fromList) return history.replaceState(null, '', location.pathname + location.search);
+  // Going back also returns to where the page was scrolled, which another project can be far from.
+  addEventListener('hashchange', () => linkTo(current).scrollIntoView({ block: 'nearest' }), { once: true });
+  state = 'returning';
+  history.back();
+}
+
+/** Leaves a window that has closed, once. Its event can come after the next visit has started. */
+function settle() {
+  if (state === 'open' && !dialog.open) leave();
+}
+
+/** The browser is back at the list, where another one may have been chosen already. */
+function returned() {
+  if (state !== 'returning') return;
+  state = 'list';
+  const project = next;
+  next = undefined;
+  if (project) choose(project);
 }
 
 for (const project of projects) {
@@ -197,8 +253,7 @@ for (const project of projects) {
     // With one of these keys, the visitor asks for a new tab or a download.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    history.pushState({ fromList: true }, '', `#${project.dataset.project}`);
-    open(project);
+    choose(project);
   });
 }
 
@@ -213,22 +268,30 @@ part('.refresh').addEventListener('click', load);
 for (const name of ['.back', '.close']) part(name).addEventListener('click', () => dialog.close());
 
 // Also after Escape, and after the browser's own Back.
-dialog.addEventListener('close', () => {
-  halt();
-  linkTo(current).focus();
-  if (!named()) return;
-  // Somebody who came straight to this address has no list to go back to.
-  if (!history.state?.fromList) return history.replaceState(null, '', location.pathname + location.search);
-  // Going back also returns to where the page was scrolled, which another project can be far from.
-  addEventListener('hashchange', () => linkTo(current).scrollIntoView({ block: 'nearest' }), { once: true });
-  history.back();
+dialog.addEventListener('close', settle);
+addEventListener('keydown', ({ key }) => {
+  if (key !== 'Escape') return;
+  next = undefined;
+  if (state === 'coming') leave();
+});
+addEventListener('popstate', returned);
+// A page that's kept while the visitor is elsewhere may never have got back to the list.
+addEventListener('pageshow', ({ persisted }) => {
+  if (persisted) returned();
 });
 
 /** Shows what the address asks for. */
 function follow() {
   const project = named();
-  if (project) open(project);
-  else dialog.close();
+  // It's there already, when it was chosen while the browser was going back.
+  if (project === current && (state === 'coming' || state === 'open')) return;
+  if (project && dialog.open) open(project);
+  else if (project) visit(project);
+  else if (state === 'coming') leave();
+  else {
+    dialog.close();
+    settle();
+  }
 }
 addEventListener('hashchange', follow);
 if (named()) follow();
