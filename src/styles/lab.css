@@ -281,7 +281,7 @@
     left: var(--x);
     height: max(100%, 100cqi / var(--shape));
     aspect-ratio: var(--shape);
-    translate: calc(-1 * var(--x)) calc(-1 * var(--y));
+    translate: calc(var(--move-x, 0%) - var(--x)) calc(var(--move-y, 0%) - var(--y));
     pointer-events: none;
   }
 
@@ -291,6 +291,74 @@
     outline: 0;
     pointer-events: auto;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The still picture has all five screens at half brightness. The chosen one comes on fully,
+     and throws more light on the desk. The room does this itself, in engine.ts, and these
+     numbers make the picture look like it. */
+  .lab .monitor::before,
+  .lab .monitors::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .lab .monitor::before {
+    clip-path: polygon(var(--wide-glass));
+    background: #2975ff29;
+    backdrop-filter: contrast(1.9) brightness(1.18) saturate(0.87);
+  }
+
+  .lab .monitors::before {
+    inset: var(--wide);
+    scale: 2;
+    backdrop-filter: brightness(1.28) saturate(0.85);
+    mask: radial-gradient(36% 17% at 50% 86%, #000, #0007 50%, transparent);
+  }
+
+  .lab .view:not([data-room='on']) ~ .screens li[data-chosen] :is(.monitor, .monitors)::before {
+    opacity: 1;
+  }
+
+  @media (scripting: none) {
+    .lab .screens li:is(:hover, :has(.label:focus)) :is(.monitor, .monitors)::before {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lab :is(.monitor, .monitors)::before {
+      transition: opacity 0.2s;
+    }
+  }
+
+  /* The corners of each screen in the two pictures, as parts of its monitor. They're worked
+     out from the camera in lab-camera.test.ts, which fails when they no longer fit. */
+  .lab .screens li:nth-child(1) {
+    --wide-glass: 10.4% 16.8%, 80.7% 12.5%, 85.7% 74.0%, 16.6% 79.8%;
+    --tall-glass: 10.1% 13.5%, 81.1% 12.0%, 86.4% 76.7%, 16.4% 78.7%;
+  }
+
+  .lab .screens li:nth-child(2) {
+    --wide-glass: 10.0% 16.1%, 88.7% 12.3%, 91.0% 74.5%, 13.4% 79.5%;
+    --tall-glass: 9.8% 13.2%, 86.9% 12.0%, 89.5% 77.0%, 13.4% 78.6%;
+  }
+
+  .lab .screens li:nth-child(3) {
+    --wide-glass: 12.5% 15.3%, 90.2% 12.2%, 89.0% 75.1%, 12.3% 79.3%;
+    --tall-glass: 9.8% 12.8%, 90.4% 11.9%, 89.7% 77.3%, 10.1% 78.4%;
+  }
+
+  .lab .screens li:nth-child(4) {
+    --wide-glass: 28.8% 14.6%, 90.9% 12.1%, 87.2% 75.6%, 25.9% 79.0%;
+    --tall-glass: 15.9% 12.5%, 90.1% 11.9%, 86.2% 77.6%, 13.0% 78.3%;
+  }
+
+  .lab .screens li:nth-child(5) {
+    --wide-glass: 44.7% 14.9%, 91.9% 11.8%, 86.9% 75.2%, 40.1% 79.3%;
+    --tall-glass: 30.9% 13.0%, 90.9% 11.8%, 85.1% 77.1%, 25.8% 78.5%;
   }
 
   /* Large enough for a finger. */
@@ -340,8 +408,13 @@
       --y: var(--tall-y);
     }
 
-    .lab .monitor {
+    .lab .monitor,
+    .lab .monitors::before {
       inset: var(--tall);
+    }
+
+    .lab .monitor::before {
+      clip-path: polygon(var(--tall-glass));
     }
   }
 
@@ -505,7 +578,7 @@
         height: max(100%, 100cqi / var(--shape));
         aspect-ratio: var(--shape);
         padding: 0;
-        translate: calc(-1 * var(--x)) calc(-1 * var(--y));
+        translate: calc(var(--move-x, 0%) - var(--x)) calc(var(--move-y, 0%) - var(--y));
         pointer-events: none;
       }
 

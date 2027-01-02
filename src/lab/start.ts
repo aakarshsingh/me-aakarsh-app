@@ -70,12 +70,54 @@ function chipOf(gl: WebGL2RenderingContext) {
   return String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
 }
 
+/** Notes which project is chosen: the one that was last pointed at, tapped or reached with the
+    Tab key. lab.css lights up its monitor in the still picture, and the room asks for it. */
+function choosing(items: HTMLElement[], dialog: HTMLElement) {
+  let chosen: HTMLElement | undefined;
+  let pointed: HTMLElement | undefined;
+  let focused: HTMLElement | undefined;
+  const itemOf = (target: EventTarget | null) => items.find((item) => target instanceof Node && item.contains(target));
+  // In the window nothing is chosen, so the one that it was opened from stays lit.
+  const isInside = (target: EventTarget | null) => target instanceof Node && dialog.contains(target);
+  const choose = (item: HTMLElement | undefined) => {
+    delete chosen?.dataset.chosen;
+    chosen = item;
+    if (chosen) chosen.dataset.chosen = '';
+  };
+  const point = (target: EventTarget | null) => {
+    const item = itemOf(target);
+    if (isInside(target) || item === pointed) return;
+    pointed = item;
+    choose(pointed ?? focused);
+  };
+  const focus = (target: EventTarget | null) => {
+    const item = itemOf(target);
+    if (isInside(target) || item === focused) return;
+    focused = item;
+    choose(focused ?? pointed);
+  };
+
+  document.addEventListener('pointerover', ({ target }) => point(target));
+  document.addEventListener('pointerout', ({ target, relatedTarget, pointerType }) => {
+    // A finger that's lifted has chosen something, and a mouse that leaves the page hasn't.
+    if (pointerType === 'mouse' && !relatedTarget && !isInside(target)) point(null);
+  });
+  document.addEventListener('focusin', ({ target }) => focus(target));
+  document.addEventListener('focusout', ({ target, relatedTarget }) => {
+    if (!isInside(target)) focus(relatedTarget);
+  });
+  focus(document.activeElement);
+  return () => (chosen ? items.indexOf(chosen) : -1);
+}
+
 /** Fades the room in over the picture, if it may run, and back out once it can't. */
 export function start() {
   const view = document.querySelector<HTMLElement>('.lab .view')!;
   const canvas = view.querySelector('canvas')!;
   const picture = view.querySelector('img')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const items = [...document.querySelectorAll<HTMLElement>('.lab .screens li')];
+  const chosen = choosing(items, document.querySelector<HTMLElement>('.lab .window')!);
   const over = new AbortController();
   const { signal } = over;
   let gl: WebGL2RenderingContext | null = null;
@@ -87,6 +129,8 @@ export function start() {
     over.abort();
     clearTimeout(timer);
     view.dataset.room = reason;
+    // The picture has the monitors where they were at first.
+    for (const { style } of items) for (const side of ['x', 'y']) style.removeProperty(`--move-${side}`);
     // Lost graphics leave nothing to fade.
     if (reason === 'lost') canvas.hidden = true;
     await Promise.allSettled(canvas.getAnimations().map(({ finished }) => finished));
@@ -114,6 +158,14 @@ export function start() {
     const { run } = await import('./engine');
     await run(gl, {
       picture,
+      projects: items.map((item) => ({ id: item.id, name: item.querySelector('h2')!.textContent })),
+      chosen,
+      moved(by) {
+        for (const [i, [x, y]] of by.entries()) {
+          items[i].style.setProperty('--move-x', `${(x * 100).toFixed(3)}%`);
+          items[i].style.setProperty('--move-y', `${(y * 100).toFixed(3)}%`);
+        }
+      },
       pace: pacer(),
       signal,
       shown() {

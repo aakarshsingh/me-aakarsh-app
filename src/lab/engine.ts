@@ -1,12 +1,19 @@
 // Draws the room from shapes.ts with the shaders in shaders.ts, over the still picture and
 // from the same place. start.ts decides whether it runs, and asks for this file only then.
-import { cropOf, dot, facing, minus, placeFor, PLACES, unitOf, type Vector } from './camera';
+import { cropOf, dot, facing, minus, monitors, PLACES, TALLEST, unitOf, type Part, type Place, type Vector } from './camera';
 import { depth, everywhere, haze, photo, placing, room } from './shaders';
+import { drawScreen, SCREEN } from './screens';
 import { boxes, NUMBERS, unit } from './shapes';
 
 interface Options {
   /** The still picture under the room, which shows which part of it is in view. */
   picture: HTMLImageElement;
+  /** The projects on the five screens, from left to right. */
+  projects: { id: string; name: string }[];
+  /** Which of them is chosen now, or -1. */
+  chosen: () => number;
+  /** How far each monitor is from where the still picture has it, as parts of that picture. */
+  moved: (by: [number, number][]) => void;
   /** Takes how long a picture took, and gives the size for the next one. */
   pace: (ms: number) => number | 'slow';
   /** Stops it. */
@@ -27,9 +34,11 @@ const FAR = 70;
 const REFLECTION = 0.4;
 const HAZE = 1 / 3;
 const SHADOWS = [2048, 1024] as const;
-/** The pictures on the five screens. */
-const SCREEN = [640, 512] as const;
-const SCREENS = 5;
+/** How bright a screen is that isn't chosen. The chosen one is at 1. lab.css does the same to
+    the still picture, which has all five like this. */
+const REST = 0.5;
+/** A screen's brightness as light, which is what the shaders add up. */
+const lightOf = (brightness: number) => brightness ** 2.2;
 
 /** Multiplies two matrices, which are by column. */
 function times(a: ArrayLike<number>, b: ArrayLike<number>) {
@@ -58,39 +67,20 @@ const FROM_SUN = times(
   look([-0.3, 0.7, 4], [0.8165, -0.5062, 0.2776]).matrix,
 );
 
-/** The place that the picture that's showing was taken from, and the part of it in view. */
+/** The place for this window, and the part of its picture in view. It's chosen as in lab.css,
+    so the links are over their monitors even while a turned phone still loads its picture. */
 function viewOf(picture: HTMLImageElement) {
-  const { naturalWidth, naturalHeight, clientWidth, clientHeight } = picture;
-  // One that hasn't arrived has no size yet.
-  const place = naturalWidth
-    ? PLACES[naturalWidth < naturalHeight ? 'tall' : 'wide']
-    : placeFor(clientWidth, clientHeight);
+  const { clientWidth, clientHeight } = picture;
+  const place = PLACES[matchMedia(`(max-aspect-ratio: ${TALLEST})`).matches ? 'tall' : 'wide'];
   const [x, y] = getComputedStyle(picture).objectPosition.split(' ').map((part) => parseFloat(part) / 100);
-  return { place, crop: cropOf(place, clientWidth, clientHeight, [x, y]) };
-}
-
-/** An empty page in a browser window of the time. */
-function emptyPage() {
-  const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = SCREEN;
-  const page = canvas.getContext('2d')!;
-  const fill = (colour: string, x: number, y: number, width: number, height: number) => {
-    page.fillStyle = colour;
-    page.fillRect(x, y, width, height);
-  };
-  fill('#008080', 0, 0, 640, 512);
-  fill('#404040', 22, 22, 600, 440);
-  fill('#c0c0c0', 20, 20, 600, 440);
-  fill('#000080', 24, 24, 592, 28);
-  fill('#c0c0c0', 590, 28, 22, 20);
-  fill('#fff', 86, 62, 524, 22);
-  fill('#fff', 26, 94, 588, 342);
-  fill('#c0c0c0', 0, 478, 640, 34);
-  return canvas;
+  return { place, monitors: monitors(place), crop: cropOf(place, clientWidth, clientHeight, [x, y]) };
 }
 
 /** Draws the room until `signal` stops it. */
-export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, shown, slow }: Options) {
+export async function run(
+  gl: WebGL2RenderingContext,
+  { picture, projects, chosen, moved, pace, signal, shown, slow }: Options,
+) {
   const canvas = gl.canvas as HTMLCanvasElement;
   // The light is brighter than a screen, and needs numbers with a fraction.
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) {
@@ -121,6 +111,7 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
         for (const [name, value] of Object.entries(values)) {
           if (typeof value === 'number') gl.uniform1f(place(name), value);
           else if (value.length === 16) gl.uniformMatrix4fv(place(name), false, Float32Array.from(value));
+          else if (value.length === 5) gl.uniform1fv(place(name), Float32Array.from(value));
           else if (value.length === 4) gl.uniform4fv(place(name), Float32Array.from(value));
           else if (value.length === 3) gl.uniform3fv(place(name), Float32Array.from(value));
           else gl.uniform2fv(place(name), Float32Array.from(value));
@@ -229,11 +220,10 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
 
   const screens = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, screens);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, ...SCREEN, SCREENS);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, ...SCREEN, projects.length);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  const page = emptyPage();
-  for (let screen = 0; screen < SCREENS; screen++) {
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, screen, ...SCREEN, 1, gl.RGBA, gl.UNSIGNED_BYTE, page);
+  for (const [at, project] of projects.entries()) {
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, at, ...SCREEN, 1, gl.RGBA, gl.UNSIGNED_BYTE, drawScreen(project));
   }
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
 
@@ -296,14 +286,26 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
   /** Where the mouse is, from -1 to 1, and how far the camera has followed it. */
   const mouse = [0, 0];
   const followed = [0, 0];
+  /** How bright each screen is now. */
+  const brightness = projects.map(() => REST);
 
-  function drawRoom({ full, small, soft, textures, framebuffers, place, crop }: ReturnType<typeof makeSizes>) {
+  /** Says how far the monitors have moved in the picture, now that the camera has. */
+  function follow(place: Place, before: Part[], from: Vector) {
+    const now = monitors({ ...place, from });
+    moved(before.map((was, i) => [
+      now[i].x + now[i].width / 2 - was.x - was.width / 2,
+      now[i].y + now[i].height / 2 - was.y - was.height / 2,
+    ]));
+  }
+
+  function drawRoom({ full, small, soft, textures, framebuffers, place, monitors: before, crop }: ReturnType<typeof makeSizes>) {
     const { shape, from, to, zoom } = place;
     const eye: Vector = [
       from[0] + followed[0] * 0.2 + Math.sin(time * 0.31) * 0.048,
       from[1] + followed[1] * 0.12 + Math.sin(time * 0.43) * 0.032,
       from[2],
     ];
+    follow(place, before, eye);
     const { right, up, ahead, matrix } = look(eye, unitOf(minus(to, eye)));
     // Only the part in view is drawn, so it's the same as in the still picture.
     const { x, width, height } = crop;
@@ -325,7 +327,7 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
     gl.useProgram(room.program);
     room.texture('shadows', 0, shadows);
     room.texture('screens', 1, screens, gl.TEXTURE_2D_ARRAY);
-    room.set({ time, eye, fromSun: FROM_SUN, chair: [0, 0] });
+    room.set({ time, eye, fromSun: FROM_SUN, chair: [0, 0], power: brightness.map(lightOf) });
 
     // What the floor reflects. It can't be read while it's drawn.
     room.texture('reflection', 2, null);
@@ -402,6 +404,10 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
       if (drawn) time += passed;
       last = now;
       for (const i of [0, 1]) followed[i] += (mouse[i] - followed[i]) * passed * 2;
+      const lit = chosen();
+      for (const i of brightness.keys()) {
+        brightness[i] += ((i === lit ? 1 : REST) - brightness[i]) * (1 - Math.exp(-passed * 14));
+      }
       if (!sizes || resized || sizes.scale !== scale) {
         sizes?.free();
         sizes = makeSizes(scale);
@@ -424,8 +430,6 @@ export async function run(gl: WebGL2RenderingContext, { picture, pace, signal, s
 
     const size = new ResizeObserver(() => (resized = true));
     size.observe(canvas);
-    // Another picture can come later than the change that it's for, such as a turned phone.
-    picture.addEventListener('load', () => (resized = true), { signal });
     const view = new IntersectionObserver(([{ isIntersecting }]) => {
       inView = isIntersecting;
       forget();

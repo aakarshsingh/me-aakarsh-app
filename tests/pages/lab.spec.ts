@@ -55,10 +55,15 @@ async function expectFilled(page: Page, width: number, height: number) {
   // Each monitor's link is over its monitor.
   const crop = cropOf(place, width, height);
   for (const [at, { x, y, ...part }] of monitors(place).entries()) {
-    const box = (await monitor(page, projects[at].id).boundingBox())!;
+    const link = monitor(page, projects[at].id);
+    const box = (await link.boundingBox())!;
+    // The camera in the room is never quite still, and the links go with it.
+    const [right, down] = await link.evaluate((a) =>
+      ['x', 'y'].map((side) => parseFloat(a.closest('li')!.style.getPropertyValue(`--move-${side}`) || '0') / 100),
+    );
     const expected = [
-      ((x - crop.x) / crop.width) * width,
-      ((y - crop.y) / crop.height) * height,
+      ((x + right - crop.x) / crop.width) * width,
+      ((y + down - crop.y) / crop.height) * height,
       (part.width / crop.width) * width,
       (part.height / crop.height) * height,
     ];
@@ -355,11 +360,13 @@ test.describe('the layout', () => {
 
   for (const [width, height] of [[390, 844], [844, 390], [1280, 720]]) {
     test(`its words have enough contrast with the lightest spot of the room, at ${width}x${height}`, async ({ page }) => {
+      test.slow();
       await page.setViewportSize({ width, height });
       await graphics(page);
       await enter(page);
       await settled(page, 'on');
-      await expect(canvas(page)).toHaveCSS('opacity', '1');
+      // Drawn in software it can take longer than the usual five seconds.
+      await expect(canvas(page)).toHaveCSS('opacity', '1', { timeout: 30_000 });
       await expectContrast(page, `${width}x${height}`);
     });
   }
@@ -423,48 +430,293 @@ function difference(page: Page, pictures: Buffer[]) {
   );
 }
 
-test('nothing is drawn around a monitor, whether it or its label is pointed at, has focus or is pressed', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/lab/');
-  for (const [width, height] of [[1280, 720], [390, 844]]) {
-    await page.setViewportSize({ width, height });
-    await expectFilled(page, width, height);
-    await room(page).evaluate((img: HTMLImageElement) => img.decode());
-    for (const { id } of projects) {
-      const { x, y, width: across, height: down } = (await monitor(page, id).boundingBox())!;
-      // The label's own outline comes to 3 pixels above it.
-      const clip = { x: x - 6, y: y - 2, width: across + 12, height: down + 8 };
-      await page.mouse.move(2, height / 2);
-      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-      const before = await page.screenshot({ clip });
-      // The browser can round a colour differently when it draws the same thing again.
-      const same = async (when: string) =>
-        expect(
-          await difference(page, [before, await page.screenshot({ clip })]),
-          `${id}, ${when}, at ${width}x${height}`,
-        ).toBeLessThanOrEqual(2);
+/** How light each dot of a part of the page is, from 0 to 255, row by row. */
+async function lights(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const picture = (await page.screenshot({ clip, scale: 'css' })).toString('base64');
+  return page.evaluate(async (picture) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${picture}`;
+    await image.decode();
+    const { width, height } = image;
+    const sheet = new OffscreenCanvas(width, height).getContext('2d')!;
+    sheet.drawImage(image, 0, 0);
+    const { data } = sheet.getImageData(0, 0, width, height);
+    const rows = Array.from({ length: height }, (_, y) =>
+      Array.from({ length: width }, (_, x) => {
+        const at = (y * width + x) * 4;
+        return 0.2126 * data[at] + 0.7152 * data[at + 1] + 0.0722 * data[at + 2];
+      }),
+    );
+    return rows;
+  }, picture);
+}
 
-      await label(page, id).hover();
-      await same('with its label pointed at');
-      await monitor(page, id).hover();
-      await same('pointed at');
-      await page.mouse.down();
-      await same('pressed');
-      // Let go somewhere else, so that it isn't opened.
-      await page.mouse.move(2, height / 2);
-      await page.mouse.up();
-      // A key before it, so that the browser shows where the focus is.
-      await page.keyboard.press('Shift');
-      await monitor(page, id).focus();
-      await same('with focus');
-      await label(page, id).focus();
-      await expect(label(page, id)).toHaveCSS('outline-style', 'solid');
-      await expect(label(page, id)).toHaveCSS('outline-width', '2px');
-      await same('with focus on its label');
+const mean = (all: number[]) => all.reduce((sum, value) => sum + value, 0) / all.length;
+
+/** How light the glass of each monitor is, without its edges. Only the lightest quarter of it
+    counts, because some pages are dark. */
+async function glasses(page: Page) {
+  const all: number[] = [];
+  for (const { id } of projects) {
+    const { x, y, width, height } = (await monitor(page, id).boundingBox())!;
+    const clip = { x: x + width * 0.25, y: y + height * 0.2, width: width * 0.5, height: height * 0.45 };
+    const sorted = (await lights(page, clip)).flat().sort((a, b) => b - a);
+    all.push(mean(sorted.slice(0, sorted.length / 4)));
+  }
+  return all;
+}
+
+/** Only one monitor is brighter than at rest, or none. */
+async function expectLit(page: Page, rest: number[], id: string | undefined, when: string) {
+  for (const [at, light] of (await glasses(page)).entries()) {
+    const message = `${projects[at].id}, ${when}`;
+    if (projects[at].id === id) expect(light / rest[at], message).toBeGreaterThan(1.15);
+    else expect(Math.abs(light / rest[at] - 1), message).toBeLessThan(0.05);
+  }
+}
+
+/** Goes through every way to choose a monitor. `settle` waits until the light has changed. */
+async function expectEachLights(page: Page, settle: () => Promise<unknown>) {
+  const away = () => page.mouse.move(2, page.viewportSize()!.height * 0.75);
+  await away();
+  await settle();
+  const rest = await glasses(page);
+  for (const { id } of projects) {
+    for (const [when, part] of [['pointed at', monitor(page, id)], ['with its label pointed at', label(page, id)]] as const) {
+      await part.hover();
+      await settle();
+      await expectLit(page, rest, id, when);
     }
   }
+  await away();
+  await settle();
+  await expectLit(page, rest, undefined, 'with the mouse gone');
+
+  await page.getByText('About this room').focus();
+  for (const { id } of projects) {
+    await page.keyboard.press('Tab');
+    await expect(label(page, id)).toBeFocused();
+    await settle();
+    await expectLit(page, rest, id, 'with the Tab key at its label');
+  }
+  // The last thing that somebody did counts, and the label still has focus after that.
+  await monitor(page, 'qui7').hover();
+  await settle();
+  await expectLit(page, rest, 'qui7', 'pointed at while another has focus');
+  await away();
+  await settle();
+  await expectLit(page, rest, 'architect-typist', 'with focus, and the mouse gone');
+  await page.keyboard.press('Tab');
+  await settle();
+  await expectLit(page, rest, undefined, 'with focus on the next link');
+}
+
+test.describe('the chosen monitor', () => {
+  for (const [width, height] of [[1280, 720], [844, 390], [390, 844]]) {
+    test(`is the only bright one in the still picture, at ${width}x${height}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/lab/');
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      await room(page).evaluate((img: HTMLImageElement) => img.decode());
+      await expectEachLights(page, async () => {});
+    });
+  }
+
+  test('is the only bright one in the room', async ({ page }) => {
+    test.setTimeout(300_000);
+    if (page.viewportSize()!.width > 390) await page.setViewportSize({ width: 844, height: 390 });
+    await graphics(page);
+    // What the shader is told about the five screens.
+    await page.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      const { uniform1fv } = gl;
+      gl.uniform1fv = function (place, values, ...rest) {
+        Object.assign(window, { power: [...values] });
+        return uniform1fv.call(this, place, values, ...rest);
+      };
+    });
+    await enter(page);
+    await settled(page, 'on');
+    await expect(canvas(page)).toHaveCSS('opacity', '1', { timeout: 30_000 });
+    const power = await page.evaluate(() => (window as unknown as { power: number[] }).power);
+    expect(power).toHaveLength(projects.length);
+    expect(new Set(power).size).toBe(1);
+    await expectEachLights(page, () => draw(page, LIGHT));
+  });
+
+  test('stays bright after its window is closed, until something else is touched', async ({ page, hasTouch }) => {
+    test.skip(!hasTouch, 'Needs a finger');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    await room(page).evaluate((img: HTMLImageElement) => img.decode());
+    const rest = await glasses(page);
+    for (const { id } of projects) {
+      for (const part of [monitor(page, id), label(page, id)]) {
+        await part.tap();
+        await expect(opened(page)).toBeVisible();
+        await button(page, 'Close').tap();
+        await expect(opened(page)).toBeHidden();
+        await expectLit(page, rest, id, 'after a tap');
+      }
+    }
+    await page.touchscreen.tap(195, 200);
+    await expectLit(page, rest, undefined, 'after a tap on the room');
+  });
+
+  test.describe('with JavaScript off', () => {
+    test.use({ javaScriptEnabled: false });
+    test('is bright too, in the still picture', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'A finger points at nothing');
+      await page.goto('/lab/');
+      const box = (await monitor(page, 'vanshavali').boundingBox())!;
+      const before = await page.screenshot({ clip: box });
+      const light = () => page.locator('#vanshavali .monitor').evaluate((a) => getComputedStyle(a, '::before').opacity);
+      expect(await light()).toBe('0');
+      await monitor(page, 'vanshavali').hover();
+      await expect.poll(light).toBe('1');
+      expect((await page.screenshot({ clip: box })).equals(before)).toBe(false);
+      await expect.poll(() => page.locator('#qui7 .monitor').evaluate((a) => getComputedStyle(a, '::before').opacity)).toBe('0');
+    });
+  });
+
+  test('has no line or square around it, whether it or its label is pointed at, has focus or is pressed', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/lab/');
+    for (const [width, height] of [[1280, 720], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expectFilled(page, width, height);
+      await room(page).evaluate((img: HTMLImageElement) => img.decode());
+      for (const { id } of projects) {
+        const box = (await monitor(page, id).boundingBox())!;
+        // The label's own outline comes to 3 pixels above it.
+        const [x, y] = [Math.floor(box.x) - 6, Math.ceil(box.y) - 2];
+        const clip = { x, y, width: Math.ceil(box.width) + 12, height: Math.ceil(box.height) + 8 };
+        await page.mouse.move(2, height / 2);
+        await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+        const before = await lights(page, clip);
+        const expectSoft = async (when: string) => {
+          const more = (await lights(page, clip)).map((row, down) => row.map((light, across) => light - before[down][across]));
+          // How much the light changes from one dot to the next, at the edge of the monitor and
+          // around it. Its glass starts further in.
+          let sharpest = 0;
+          for (const [down, row] of more.entries()) {
+            for (const [across, light] of row.entries()) {
+              if (across > 6 && across < row.length - 7 && down > 2 && down < more.length - 7) continue;
+              for (const next of [row[across + 1], more[down + 1]?.[across]]) {
+                if (next !== undefined) sharpest = Math.max(sharpest, Math.abs(next - light));
+              }
+            }
+          }
+          const message = `${id}, ${when}, at ${width}x${height}`;
+          expect(sharpest, message).toBeLessThan(14);
+          expect(Math.min(...more.flat()), message).toBeGreaterThan(-4);
+          expect(mean(more.flat()), message).toBeGreaterThan(5);
+        };
+
+        await label(page, id).hover();
+        await expectSoft('with its label pointed at');
+        await monitor(page, id).hover();
+        await expectSoft('pointed at');
+        await page.mouse.down();
+        await expectSoft('pressed');
+        // Let go somewhere else, so that it isn't opened.
+        await page.mouse.move(2, height / 2);
+        await page.mouse.up();
+        // A key before it, so that the browser shows where the focus is.
+        await page.keyboard.press('Shift');
+        await monitor(page, id).focus();
+        await expectSoft('with focus');
+        await label(page, id).focus();
+        await expect(label(page, id)).toHaveCSS('outline-style', 'solid');
+        await expect(label(page, id)).toHaveCSS('outline-width', '2px');
+        await expectSoft('with focus on its label');
+      }
+    }
+  });
+});
+
+/** Goes on by a few pictures of the room, as fast as it does by itself. Slower ones would make
+    it smaller. Only the last one is really drawn, because in software that takes long. */
+async function draw(page: Page, pictures: number) {
+  const skip = (skips: boolean) => page.evaluate((skips) => Object.assign(window, { skipsDrawing: skips }), skips);
+  await skip(true);
+  for (let i = 1; i < pictures; i++) await page.clock.fastForward(30);
+  await skip(false);
+  await page.clock.fastForward(30);
+}
+
+/** How many it takes until the light of a screen has changed. */
+const LIGHT = 12;
+
+/** Lights up each screen in turn, and expects that light at the link of its own monitor. */
+async function expectLinksOverScreens(page: Page) {
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await draw(page, LIGHT);
+  for (const { id } of projects) {
+    let box = (await monitor(page, id).boundingBox())!;
+    // With room beside it, to see where the light is if it's somewhere else. The label is above.
+    const x = Math.max(0, Math.floor(box.x - box.width / 2));
+    const width = Math.min(page.viewportSize()!.width - x, Math.ceil(box.width * 2));
+    const clip = { x, y: Math.ceil(box.y), width, height: Math.floor(box.height) };
+    const before = await lights(page, clip);
+    await label(page, id).focus();
+    await draw(page, LIGHT);
+    const after = await lights(page, clip);
+    // The camera is never quite still.
+    box = (await monitor(page, id).boundingBox())!;
+    const more = after.map((row, down) => row.map((light, across) => light - before[down][across]));
+    const most = Math.max(...more.flat());
+    expect(most, id).toBeGreaterThan(25);
+    const columns = more[0].map((_, across) => Math.max(...more.map((row) => row[across]))).map((light) => light > most / 2);
+    const middle = x + (columns.indexOf(true) + columns.lastIndexOf(true) + 1) / 2;
+    // The middle of its glass, which isn't the middle of a monitor that's seen from the side.
+    const glass = await monitor(page, id).evaluate((a) => {
+      const corners = getComputedStyle(a, '::before').clipPath.match(/[\d.]+(?=% [\d.]+%)/g)!;
+      return corners.reduce((sum, across) => sum + Number(across) / 100, 0) / corners.length;
+    });
+    expect(Math.abs(middle - box.x - box.width * glass), `the middle of ${id}`).toBeLessThan(4);
+    expect(columns.lastIndexOf(true) - columns.indexOf(true), `the width of ${id}`).toBeLessThan(box.width);
+  }
+}
+
+test('the links stay over the monitors while the camera follows the mouse', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no mouse');
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await graphics(page);
+  await enter(page);
+  await settled(page, 'on');
+  const places = async () =>
+    Promise.all(projects.map(async ({ id }) => [(await monitor(page, id).boundingBox())!, (await label(page, id).boundingBox())!]));
+  const before = await places();
+  for (const [x, y] of [[1275, 300], [5, 700]]) {
+    await page.mouse.move(x, y);
+    await draw(page, 90);
+    const now = await places();
+    for (const [i, [link, words]] of now.entries()) {
+      const across = link.x + link.width / 2 - before[i][0].x - before[i][0].width / 2;
+      expect(Math.abs(across), projects[i].id).toBeGreaterThan(2);
+      // Its label goes with it.
+      expect(Math.abs(words.x - before[i][1].x - across), projects[i].id).toBeLessThan(1);
+    }
+    await expectLinksOverScreens(page);
+  }
+});
+
+test('the links are over the monitors straight after a turn, before the other picture is there', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.route(/room-tall/, () => {});
+  await graphics(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await enter(page);
+  await settled(page, 'on');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await draw(page, 3);
+  await expect(room(page)).toHaveJSProperty('complete', false);
+  await expectLinksOverScreens(page);
 });
 
 test.describe('the mouse', () => {
@@ -1027,7 +1279,15 @@ const graphics = (page: Page, { chip = 'A graphics chip', takes = 0, empty = fal
         this.finish();
         return this.CONDITION_SATISFIED;
       };
-      if (empty) gl.drawElementsInstanced = gl.drawArrays = gl.generateMipmap = gl.blitFramebuffer = () => {};
+      const page = Object.assign(window, { skipsDrawing: empty });
+      for (const name of ['drawElementsInstanced', 'drawArrays', 'generateMipmap', 'blitFramebuffer'] as const) {
+        const real = gl[name] as (...all: unknown[]) => void;
+        Object.assign(gl, {
+          [name](this: WebGL2RenderingContext, ...all: unknown[]) {
+            if (!page.skipsDrawing) real.apply(this, all);
+          },
+        });
+      }
     },
     { chip, takes, empty },
   );

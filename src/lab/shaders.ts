@@ -114,6 +114,8 @@ uniform mat4 fromSun;
 uniform sampler2DShadow shadows;
 uniform sampler2D reflection;
 uniform sampler2DArray screens;
+// How bright each of the five screens is, from left to right.
+uniform float power[5];
 out vec4 colour;
 
 // How far a point is from a rectangle.
@@ -189,8 +191,11 @@ void main() {
   // The five screens light up what's around them.
   if (cell.y < .5 && abs(cell.x) < 2.5 && m != SCREEN) {
     vec3 glow = vec3(cell.x * SEAT_WIDTH, 1.08, -.09) - w;
-    float away = dot(glow, glow);
-    c += paint * vec3(.78, .9, 1.) * max(dot(n, normalize(glow)), 0.) * .07 / (.045 + away) * step(w.z, .02) * open;
+    float away = dot(glow, glow), side = w.x / SEAT_WIDTH - cell.x;
+    // Halfway to the next one it's as bright as both together, so there's no edge between them.
+    int seat = int(cell.x) + 2, next = clamp(seat + (side < 0. ? -1 : 1), 0, 4);
+    float on = mix(power[seat], power[next], .5 * smoothstep(.25, .5, abs(side)));
+    c += paint * vec3(.78, .9, 1.) * on * max(dot(n, normalize(glow)), 0.) * .07 / (.045 + away) * step(w.z, .02) * open;
   }
   if (m == WALL && w.x < 0.) c = mix(c, SUN * 1.5 + vec3(.01, .02, .028), window(w.zy, .01 + px));
   if (m == SCREEN) {
@@ -201,7 +206,7 @@ void main() {
     if (what.z == 0. && abs(what.y) < 2.5 && n.z < -.5) {
       vec2 u = own.xy / vec2(.356, .282) + .5, border = smoothstep(.5, .47, abs(u - .5));
       vec3 shown = pow(texture(screens, vec3(u.x, 1. - u.y, what.y + 2.)).rgb, vec3(2.2));
-      c += shown * 1.15 * border.x * border.y * (.97 + .03 * sin(time * 61. + what.y * 9.));
+      c += shown * 1.15 * power[int(what.y) + 2] * border.x * border.y * (.97 + .03 * sin(time * 61. + what.y * 9.));
     }
   }
 
